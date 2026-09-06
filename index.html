@@ -1264,6 +1264,7 @@ const World = {
     this.buildPhones();
     this.buildFx();
     Band.init(this.scene);
+    Festival.init(this.scene);
     Post.init(this.renderer);
 
     addEventListener('resize', () => {
@@ -1974,6 +1975,7 @@ const World = {
     this.crowdArms.instanceMatrix.needsUpdate = true;
 
     Band.update(t);
+    Festival.update(t, dt);
     Director.update(dt);
 
     /* the play camera only breathes — a moving highway is an unreadable one */
@@ -1998,6 +2000,29 @@ const World = {
     r.render(this.play, this.playCam);      // highway: locked camera, on top
     if(Post.on) Post.run(r);
     r.setRenderTarget(null);
+  }
+};
+
+/* ==========================================================================
+   MODULE: Festival — sky, skyline, far crowd, totems
+   Everything that turns the venue from a room into an outdoor festival.
+   Owns only objects it creates; the stage, truss and band belong to World.
+   ========================================================================== */
+const Festival = {
+  ready:false,
+  skyMat:null, stars:null, starPhase:null, starCol:null,
+  wheel:null, wheelCol:null, wheelBase:null,
+  farCrowd:null, farArr:null, farPhase:null, farTick:0,
+  totems:null, totemArr:null, totemX:null, totemY:null,
+  totemZ:null, totemPhase:null, totemScale:null,
+  glows:[], towerLamps:null,
+
+  init(scene){
+    this.ready = true;
+  },
+
+  update(t, dt){
+    if(!this.ready) return;
   }
 };
 
