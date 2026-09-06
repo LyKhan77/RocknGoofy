@@ -2010,11 +2010,12 @@ const Festival = {
   farCrowd:null, farArr:null, farPhase:null, farTick:0,
   totems:null, totemArr:null, totemX:null, totemY:null,
   totemZ:null, totemPhase:null, totemScale:null,
-  glows:[], towerLamps:null,
+  glows:[], towerLamps:null, towerCol:null,
 
   init(scene){
     this.buildSky(scene);
     this.buildWheel(scene);
+    this.buildSkyline(scene);
     this.ready = true;
   },
 
@@ -2159,6 +2160,104 @@ const Festival = {
     scene.add(this.wheel);
   },
 
+  /* Palms, the glow of a stage happening elsewhere, and four light masts.
+     All silhouette work: near-black basic material, fog does the depth. */
+  buildSkyline(scene){
+    const M = new THREE.Matrix4(), E = new THREE.Euler(), Qt = new THREE.Quaternion();
+    const P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
+
+    /* --- one palm, merged: trunk + 7 fronds --- */
+    const parts = [];
+    const trunk = new THREE.CylinderGeometry(0.28, 0.55, 11, 6);
+    P.set(0, 5.5, 0); E.set(0, 0, 0.06); Qt.setFromEuler(E); S.set(1, 1, 1);
+    parts.push({ geo: trunk, matrix: M.clone().compose(P, Qt, S) });
+    const frond = new THREE.ConeGeometry(0.7, 5.2, 4);
+    for(let i = 0; i < 7; i++){
+      const a = (i / 7) * Math.PI * 2;
+      P.set(Math.cos(a) * 1.9, 11.6, Math.sin(a) * 1.9);
+      E.set(Math.sin(a) * 1.05, -a, Math.cos(a) * 1.05 + Math.PI);
+      Qt.setFromEuler(E); S.set(1, 1, 0.28);
+      parts.push({ geo: frond, matrix: M.clone().compose(P, Qt, S) });
+    }
+    const palmGeo = mergeParts(parts);
+
+    const palms = new THREE.InstancedMesh(palmGeo,
+      new THREE.MeshBasicMaterial({ color: 0x04060a }), Q.palms);
+    palms.frustumCulled = false;
+    const half = Q.palms >> 1;
+    for(let i = 0; i < Q.palms; i++){
+      let x, z;
+      if(i < half){
+        /* field: scattered behind and beside the crowd */
+        z = 30 + Math.random() * 70;
+        x = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 60);
+      } else {
+        /* flanking: beyond the stage, visible past the truss towers in
+           every existing shot */
+        z = -55 - Math.random() * 30;
+        x = (Math.random() < 0.5 ? -1 : 1) * (44 + Math.random() * 12);
+      }
+      P.set(x, -7.2, z);
+      E.set(0, Math.random() * Math.PI * 2, 0);
+      Qt.setFromEuler(E);
+      const s = 0.8 + Math.random() * 0.6;
+      S.set(s, s, s);
+      palms.setMatrixAt(i, M.clone().compose(P, Qt, S));
+    }
+    palms.instanceMatrix.needsUpdate = true;
+    scene.add(palms);
+
+    /* --- the glow of another stage, off in the field --- */
+    this.glows = [];
+    if(Q.glows){
+      const spec = [[-70, 0xff6a2a, 0.9], [70, 0x2a7aff, 1.4]];
+      for(const [x, hex, speed] of spec){
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(46, 26),
+          new THREE.MeshBasicMaterial({
+            color: hex, transparent: true, opacity: 0.05,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+          })
+        );
+        m.position.set(x, 2, 70);
+        m.renderOrder = 1;
+        m.frustumCulled = false;
+        scene.add(m);
+        this.glows.push({ mesh: m, phase: Math.random() * 6.28, speed });
+      }
+    }
+
+    /* --- four light masts with blinking aircraft lamps --- */
+    const mastParts = [];
+    const mast = new THREE.CylinderGeometry(0.22, 0.34, 30, 5);
+    const lampPos = new Float32Array(4 * 3);
+    const lampCol = new Float32Array(4 * 3);
+    const spots = [[-58, 55], [58, 62], [-34, 88], [36, 78]];
+    for(let i = 0; i < 4; i++){
+      const [x, z] = spots[i];
+      P.set(x, 7.8, z); E.set(0, 0, 0); Qt.setFromEuler(E); S.set(1, 1, 1);
+      mastParts.push({ geo: mast, matrix: M.clone().compose(P, Qt, S) });
+      const o = i * 3;
+      lampPos[o] = x; lampPos[o + 1] = 22.8; lampPos[o + 2] = z;
+    }
+    const masts = new THREE.Mesh(mergeParts(mastParts),
+      new THREE.MeshBasicMaterial({ color: 0x04060a }));
+    masts.frustumCulled = false;
+    scene.add(masts);
+
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(lampPos, 3));
+    lg.setAttribute('color', new THREE.BufferAttribute(lampCol, 3));
+    this.towerCol = lampCol;
+    this.towerLamps = new THREE.Points(lg, new THREE.PointsMaterial({
+      size: 2.0, sizeAttenuation: true, vertexColors: true,
+      map: Highway.initTextures(), transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    this.towerLamps.frustumCulled = false;
+    scene.add(this.towerLamps);
+  },
+
   update(t, dt){
     if(!this.ready) return;
     const bass = G.bassLevel;
@@ -2186,6 +2285,21 @@ const Festival = {
       wc[o] = v; wc[o + 1] = v * 0.72; wc[o + 2] = v * 0.34;
     }
     this.wheel.children[1].geometry.attributes.color.needsUpdate = true;
+
+    /* distant stage glows breathe out of phase with each other */
+    for(let i = 0; i < this.glows.length; i++){
+      const g2 = this.glows[i];
+      g2.mesh.material.opacity = 0.035 + Math.abs(Math.sin(t * g2.speed * 0.35 + g2.phase)) * 0.055;
+    }
+
+    /* aircraft lamps: slow red blink, each mast on its own beat */
+    const tc = this.towerCol;
+    for(let i = 0; i < 4; i++){
+      const o = i * 3;
+      const v = Math.sin(t * 1.4 + i * 1.9) > 0.72 ? 1.0 : 0.06;
+      tc[o] = v; tc[o + 1] = v * 0.08; tc[o + 2] = v * 0.05;
+    }
+    this.towerLamps.geometry.attributes.color.needsUpdate = true;
   }
 };
 
