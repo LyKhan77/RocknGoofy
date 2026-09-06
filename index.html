@@ -2007,7 +2007,7 @@ const Festival = {
   ready:false,
   skyMat:null, stars:null, starPhase:null, starCol:null,
   wheel:null, wheelCol:null, wheelBase:null,
-  farCrowd:null, farArr:null, farPhase:null, farTick:0,
+  farCrowd:null, farArr:null, farPhase:null, farTick:0, farX:null, farZ:null,
   totems:null, totemArr:null, totemX:null, totemY:null,
   totemZ:null, totemPhase:null, totemScale:null,
   glows:[], towerLamps:null, towerCol:null,
@@ -2016,6 +2016,7 @@ const Festival = {
     this.buildSky(scene);
     this.buildWheel(scene);
     this.buildSkyline(scene);
+    this.buildFarCrowd(scene);
     this.ready = true;
   },
 
@@ -2300,6 +2301,87 @@ const Festival = {
       tc[o] = v; tc[o + 1] = v * 0.08; tc[o + 2] = v * 0.05;
     }
     this.towerLamps.geometry.attributes.color.needsUpdate = true;
+
+    /* far crowd: one float per instance, every third frame. The near crowd
+       in World writes ~50 floats per instance every frame; this must not. */
+    if(this.farCrowd && (++this.farTick % 3) === 0){
+      const F = this.farArr, amp = 0.25 + G.bassLevel * 0.9;
+      for(let i = 0; i < this.farZ.length; i++){
+        F[i * 16 + 13] = -6.4 + Math.max(0, Math.sin(t * 6.2 + this.farPhase[i] * 0.7)) * amp;
+      }
+      this.farCrowd.instanceMatrix.needsUpdate = true;
+    }
+  },
+
+  /* The far field. One instanced mesh, body and head merged, no arms — they
+     do not read past ~30 units under fog, and dropping them removes a whole
+     instance buffer. Placement is a wedge widening with distance.
+     ponytail: Y-bob only, written every 3rd frame from JS. If this ever
+     shows up in a profile, move the bob into a vertex shader and stop
+     touching the matrix buffer at all. */
+  buildFarCrowd(scene){
+    const N = Q.farCrowd;
+    this.farX = new Float32Array(N);
+    this.farZ = new Float32Array(N);
+    this.farPhase = new Float32Array(N);
+    if(N === 0){ this.farCrowd = null; return; }
+
+    const T = new THREE.Matrix4();
+    const geo = mergeParts([
+      { geo: new THREE.CylinderGeometry(0.30, 0.40, 1.25, 5, 1),
+        matrix: T.clone().makeTranslation(0, 0.30, 0) },
+      { geo: new THREE.SphereGeometry(0.27, 6, 4),
+        matrix: T.clone().makeTranslation(0, 1.16, 0) }
+    ]);
+
+    /* Lifted from World's SHIRTS/SKINS: at this fog depth the originals
+       render as pure black. */
+    const SHIRTS = [0x0a0c12, 0x0c0e14, 0x120e0a, 0x090d15, 0x140a0b,
+                    0x0d0d10, 0x1a0a05, 0x081018, 0x070a0d, 0x121009];
+    const col = new THREE.Color();
+
+    this.farCrowd = new THREE.InstancedMesh(geo,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 }), N);
+    this.farCrowd.frustumCulled = false;
+    this.farArr = this.farCrowd.instanceMatrix.array;
+
+    const M = new THREE.Matrix4(), E = new THREE.Euler(), Qt = new THREE.Quaternion();
+    const P = new THREE.Vector3(), S = new THREE.Vector3();
+    for(let i = 0; i < N; i++){
+      /* pow < 1 biases toward the front, so the field thins with distance */
+      const z = 18 + Math.pow(Math.random(), 0.7) * 54;
+      const x = (Math.random() - 0.5) * (34 + (z - 18) * 1.9);
+      this.farX[i] = x;
+      this.farZ[i] = z;
+      this.farPhase[i] = Math.random() * Math.PI * 2;
+      const s = 0.85 + Math.random() * 0.35;
+      P.set(x, -6.4, z);
+      E.set(0, (Math.random() - 0.5) * 0.9, 0);
+      Qt.setFromEuler(E);
+      S.set(s, s, s);
+      M.compose(P, Qt, S);
+      M.toArray(this.farArr, i * 16);
+      this.farCrowd.setColorAt(i, col.setHex(SHIRTS[(Math.random() * SHIRTS.length) | 0]));
+    }
+    this.farCrowd.instanceColor.needsUpdate = true;
+    this.farCrowd.instanceMatrix.needsUpdate = true;
+    scene.add(this.farCrowd);
+  },
+
+  /** Placement invariants for the far field. Throws on violation.
+      Run from the console: Festival.selfCheck() */
+  selfCheck(){
+    const N = this.farX.length;
+    if(N !== Q.farCrowd) throw new Error('far crowd count ' + N + ' != Q.farCrowd ' + Q.farCrowd);
+    for(let i = 0; i < N; i++){
+      const z = this.farZ[i], x = this.farX[i];
+      if(z < 18 || z > 72) throw new Error('i=' + i + ' z=' + z + ' outside [18,72]');
+      /* nobody may stand in front of the barricade at z = -14 */
+      if(z <= -14) throw new Error('i=' + i + ' z=' + z + ' is in front of the barricade');
+      const halfW = (34 + (z - 18) * 1.9) * 0.5;
+      if(Math.abs(x) > halfW + 1e-6) throw new Error('i=' + i + ' x=' + x + ' outside wedge ±' + halfW);
+    }
+    return true;
   }
 };
 
