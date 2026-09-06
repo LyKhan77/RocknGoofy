@@ -460,8 +460,8 @@ const CROWD        = 1200;
    construction, so changing the setting reloads the page rather than
    rebuilding the scene. LOW is the integrated-GPU configuration. */
 const QUALITY = {
-  low:  { farCrowd:0,    palms:16, phones:130, stars:200, wheelChase:false, glows:false },
-  high: { farCrowd:4000, palms:36, phones:400, stars:500, wheelChase:true,  glows:true  }
+  low:  { farCrowd:0,    palms:16, phones:200, stars:200, wheelChase:false, glows:false },
+  high: { farCrowd:4000, palms:36, phones:900, stars:500, wheelChase:true,  glows:true  }
 };
 let QNAME = 'high';
 try { if(localStorage.getItem('rockgoofy.quality') === 'low') QNAME = 'low'; }
@@ -1770,7 +1770,7 @@ const World = {
       const o = i * 3;
       /* 60% in the pit, 40% out in the far field — from the stage the phone
          sea is the shot, and it has to reach past the barricade rows */
-      if(Festival.farX.length === 0 || Math.random() < 0.6){
+      if(Festival.farX.length === 0 || Math.random() < 0.42){
         const j = (Math.random() * CROWD) | 0;
         pos[o]     = this.crowdX[j] + (Math.random() - 0.5) * 0.5;
         pos[o + 1] = this.crowdBaseY + 1.75 + Math.random() * 0.5;
@@ -1781,9 +1781,14 @@ const World = {
         pos[o + 1] = this.crowdBaseY + 1.75 + Math.random() * 0.5;
         pos[o + 2] = Festival.farZ[j];
       }
-      this.phoneBase[o] = 0.62 + Math.random() * 0.38;
-      this.phoneBase[o + 1] = 0.70 + Math.random() * 0.30;
-      this.phoneBase[o + 2] = 1.0;
+      /* sizeAttenuation shrinks a 0.26-unit point to ~1 px at 90 units, and
+         the sprite is a soft gradient, so a far phone contributes almost no
+         coverage. Pay it back in brightness — additive blending turns the
+         far field into a glow instead of nothing. */
+      const gain = pos[o + 2] > 17 ? 2.4 : 1.0;
+      this.phoneBase[o] = (0.62 + Math.random() * 0.38) * gain;
+      this.phoneBase[o + 1] = (0.70 + Math.random() * 0.30) * gain;
+      this.phoneBase[o + 2] = 1.0 * gain;
       this.phonePhase[i] = Math.random() * Math.PI * 2;
       col[o] = col[o + 1] = col[o + 2] = 0;
     }
@@ -1792,7 +1797,7 @@ const World = {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.phoneCol = col;
     this.phones = new THREE.Points(g, new THREE.PointsMaterial({
-      size: 0.20, sizeAttenuation: true, vertexColors: true,
+      size: 0.26, sizeAttenuation: true, vertexColors: true,
       map: Highway.initTextures(), transparent: true,
       blending: THREE.AdditiveBlending, depthWrite: false
     }));
@@ -2012,11 +2017,18 @@ const World = {
    Everything that turns the venue from a room into an outdoor festival.
    Owns only objects it creates; the stage, truss and band belong to World.
    ========================================================================== */
+/* Far-field width at depth z. The near crowd's own law is
+   width = 26 + 1.7 * row where row = (z + 12) / 0.92, which reaches ~81 at
+   z = 18. Starting the far wedge any narrower pinches the crowd to an
+   hourglass exactly at the seam, which is what a hard-coded 34 did. */
+const FAR_W = z => 81 + (z - 18) * 1.9;
+
 const Festival = {
   ready:false,
   skyMat:null, stars:null, starPhase:null, starCol:null,
   wheel:null, wheelCol:null, wheelBase:null,
   farCrowd:null, farArr:null, farPhase:null, farTick:0, farX:null, farZ:null,
+  farHeads:null, farHeadArr:null, farY:null,
   totems:null, totemArr:null, totemX:null, totemY:null,
   totemZ:null, totemPhase:null, totemScale:null,
   glows:[], towerLamps:null, towerCol:null,
@@ -2316,11 +2328,14 @@ const Festival = {
     /* far crowd: one float per instance, every third frame. The near crowd
        in World writes ~50 floats per instance every frame; this must not. */
     if(this.farCrowd && (++this.farTick % 3) === 0){
-      const F = this.farArr, amp = 0.25 + G.bassLevel * 0.9;
+      const F = this.farArr, H = this.farHeadArr, amp = 0.25 + G.bassLevel * 0.9;
       for(let i = 0; i < this.farZ.length; i++){
-        F[i * 16 + 13] = -6.4 + Math.max(0, Math.sin(t * 6.2 + this.farPhase[i] * 0.7)) * amp;
+        const y = -6.4 + Math.max(0, Math.sin(t * 6.2 + this.farPhase[i] * 0.7)) * amp;
+        F[i * 16 + 13] = y;
+        H[i * 16 + 13] = y;
       }
       this.farCrowd.instanceMatrix.needsUpdate = true;
+      this.farHeads.instanceMatrix.needsUpdate = true;
     }
 
     /* 34 full matrix writes is free; sway scales with the mids */
@@ -2354,31 +2369,44 @@ const Festival = {
     this.farPhase = new Float32Array(N);
     if(N === 0){ this.farCrowd = null; return; }
 
+    /* Body and head are SEPARATE instanced meshes, matching World.buildCrowd.
+       Merged into one, setColorAt paints the head with the shirt colour and
+       every body reads as a featureless post instead of a person. */
     const T = new THREE.Matrix4();
-    const geo = mergeParts([
+    const bodyGeo = mergeParts([
       { geo: new THREE.CylinderGeometry(0.30, 0.40, 1.25, 5, 1),
-        matrix: T.clone().makeTranslation(0, 0.30, 0) },
+        matrix: T.clone().makeTranslation(0, 0.30, 0) }
+    ]);
+    const headGeo = mergeParts([
       { geo: new THREE.SphereGeometry(0.27, 6, 4),
         matrix: T.clone().makeTranslation(0, 1.16, 0) }
     ]);
 
-    /* Lifted from World's SHIRTS/SKINS: at this fog depth the originals
-       render as pure black. */
-    const SHIRTS = [0x0a0c12, 0x0c0e14, 0x120e0a, 0x090d15, 0x140a0b,
-                    0x0d0d10, 0x1a0a05, 0x081018, 0x070a0d, 0x121009];
+    /* Warm, and lifted well above World's SHIRTS/SKINS. The near crowd is lit
+       by the rim, blinder and strobe point lights, all of which die inside
+       ~80 units; out here only the cool ambient and hemisphere reach, so an
+       unlifted cold palette renders blue against a warm-brown near crowd. */
+    const SHIRTS = [0x0e1018, 0x11131c, 0x181310, 0x0d1119, 0x1a1012,
+                    0x14141a, 0x24100a, 0x0e1620, 0x0c0f14, 0x1a170e];
+    const SKINS  = [0x2e2318, 0x261c12, 0x1c150d, 0x352a1e, 0x221a11];
     const col = new THREE.Color();
 
-    this.farCrowd = new THREE.InstancedMesh(geo,
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 }), N);
+    const mat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 });
+    this.farCrowd = new THREE.InstancedMesh(bodyGeo, mat(), N);
+    this.farHeads = new THREE.InstancedMesh(headGeo, mat(), N);
     this.farCrowd.frustumCulled = false;
+    this.farHeads.frustumCulled = false;
     this.farArr = this.farCrowd.instanceMatrix.array;
+    this.farHeadArr = this.farHeads.instanceMatrix.array;
 
     const M = new THREE.Matrix4(), E = new THREE.Euler(), Qt = new THREE.Quaternion();
     const P = new THREE.Vector3(), S = new THREE.Vector3();
     for(let i = 0; i < N; i++){
-      /* pow < 1 biases toward the front, so the field thins with distance */
-      const z = 18 + Math.pow(Math.random(), 0.7) * 54;
-      const x = (Math.random() - 0.5) * (34 + (z - 18) * 1.9);
+      /* pow > 1 packs the field toward the FRONT, so density falls with
+         distance. pow < 1 does the opposite and leaves a sparse gap right
+         where the far field has to meet the near crowd. */
+      const z = 18 + Math.pow(Math.random(), 1.35) * 54;
+      const x = (Math.random() - 0.5) * FAR_W(z);
       this.farX[i] = x;
       this.farZ[i] = z;
       this.farPhase[i] = Math.random() * Math.PI * 2;
@@ -2389,11 +2417,16 @@ const Festival = {
       S.set(s, s, s);
       M.compose(P, Qt, S);
       M.toArray(this.farArr, i * 16);
+      M.toArray(this.farHeadArr, i * 16);
       this.farCrowd.setColorAt(i, col.setHex(SHIRTS[(Math.random() * SHIRTS.length) | 0]));
+      this.farHeads.setColorAt(i, col.setHex(SKINS[(Math.random() * SKINS.length) | 0]));
     }
     this.farCrowd.instanceColor.needsUpdate = true;
+    this.farHeads.instanceColor.needsUpdate = true;
     this.farCrowd.instanceMatrix.needsUpdate = true;
+    this.farHeads.instanceMatrix.needsUpdate = true;
     scene.add(this.farCrowd);
+    scene.add(this.farHeads);
   },
 
   /** Placement invariants for the far field. Throws on violation.
@@ -2406,7 +2439,7 @@ const Festival = {
       if(z < 18 || z > 72) throw new Error('i=' + i + ' z=' + z + ' outside [18,72]');
       /* nobody may stand in front of the barricade at z = -14 */
       if(z <= -14) throw new Error('i=' + i + ' z=' + z + ' is in front of the barricade');
-      const halfW = (34 + (z - 18) * 1.9) * 0.5;
+      const halfW = FAR_W(z) * 0.5;
       if(Math.abs(x) > halfW + 1e-6) throw new Error('i=' + i + ' x=' + x + ' outside wedge ±' + halfW);
     }
     return true;
