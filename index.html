@@ -2801,10 +2801,17 @@ const SHOTS = [
   { n:'drums',   fov:46, a:[  5.5,  3.2,-24.0,  5.8,-0.2,-40.5], b:[  4.2,  2.6,-26.0,  5.8,-0.2,-40.5], d:[3.0, 6.0] },
   { n:'singer',  fov:36, a:[  4.2,  0.6,-13.5,  2.9,-0.9,-22.7], b:[  3.2,  1.0,-15.2,  2.9,-0.9,-22.7], d:[3.0, 5.0] },
   { n:'crane',   fov:60, a:[ -5.0, 14.5,  7.0,  2.6, 1.0,-32.0], b:[ -3.0,  6.8, 11.0,  2.4, 2.2,-30.0], d:[5.0, 8.0] },
-  { n:'back',    fov:48, a:[ 18.0,  2.2,-11.0, -6.0, 0.0,-30.0], b:[ 13.0,  1.0, -9.0, -4.0,-0.5,-28.0], d:[4.0, 6.0] }
+  { n:'back',    fov:48, a:[ 18.0,  2.2,-11.0, -6.0, 0.0,-30.0], b:[ 13.0,  1.0, -9.0, -4.0,-0.5,-28.0], d:[4.0, 6.0] },
+  /* Turn around. Everything behind the crowd — the far field, the totems,
+     the phone sea, the wheel — exists only because these two shots see it. */
+  { n:'reverse', fov:62, a:[ -3.0, -1.0,-17.5,   2.0,-3.0, 30.0],
+                         b:[  3.0, -0.4,-19.0,  -2.0,-2.4, 36.0], d:[4.0, 6.5] },
+  { n:'skyline', fov:50, a:[  0.0,  9.0,-22.0,  14.0, 2.0, 70.0],
+                         b:[  6.0, 11.0,-24.0,  22.0, 4.0, 80.0], d:[4.0, 6.0] }
 ];
 /* where the follow spot points during each shot */
-const SHOT_FOCUS = { gtr:[-9, -1, -25], bass:[9, -1, -25], singer:[0.3, -1, -21.5], drums:[0, 0.4, -37.5] };
+const SHOT_FOCUS = { gtr:[-9, -1, -25], bass:[9, -1, -25], singer:[0.3, -1, -21.5], drums:[0, 0.4, -37.5],
+                     reverse:[0, -4, 10] };
 
 const Director = {
   i:-1, t:0, dur:5, left:0, grace:0, bag:[],
