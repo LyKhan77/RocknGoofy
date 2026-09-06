@@ -1264,10 +1264,10 @@ const World = {
     this.buildProps();
     this.buildHaze();
     this.buildBlinders();
+    Festival.init(this.scene);
     this.buildPhones();
     this.buildFx();
     Band.init(this.scene);
-    Festival.init(this.scene);
     Post.init(this.renderer);
 
     addEventListener('resize', () => {
@@ -1761,17 +1761,26 @@ const World = {
 
   /* Phone screens in the pit: one additive Points cloud, twinkling. */
   buildPhones(){
-    const N = 130;
+    const N = Q.phones;
     const pos = new Float32Array(N * 3);
     const col = new Float32Array(N * 3);
     this.phonePhase = new Float32Array(N);
     this.phoneBase = new Float32Array(N * 3);
     for(let i = 0; i < N; i++){
-      const j = (Math.random() * CROWD) | 0;
       const o = i * 3;
-      pos[o]     = this.crowdX[j] + (Math.random() - 0.5) * 0.5;
-      pos[o + 1] = this.crowdBaseY + 1.75 + Math.random() * 0.5;
-      pos[o + 2] = this.crowdZ[j];
+      /* 60% in the pit, 40% out in the far field — from the stage the phone
+         sea is the shot, and it has to reach past the barricade rows */
+      if(Festival.farX.length === 0 || Math.random() < 0.6){
+        const j = (Math.random() * CROWD) | 0;
+        pos[o]     = this.crowdX[j] + (Math.random() - 0.5) * 0.5;
+        pos[o + 1] = this.crowdBaseY + 1.75 + Math.random() * 0.5;
+        pos[o + 2] = this.crowdZ[j];
+      } else {
+        const j = (Math.random() * Festival.farX.length) | 0;
+        pos[o]     = Festival.farX[j] + (Math.random() - 0.5) * 0.5;
+        pos[o + 1] = this.crowdBaseY + 1.75 + Math.random() * 0.5;
+        pos[o + 2] = Festival.farZ[j];
+      }
       this.phoneBase[o] = 0.62 + Math.random() * 0.38;
       this.phoneBase[o + 1] = 0.70 + Math.random() * 0.30;
       this.phoneBase[o + 2] = 1.0;
