@@ -2227,6 +2227,7 @@ const Festival = {
           new THREE.PlaneGeometry(46, 26),
           new THREE.MeshBasicMaterial({
             color: hex, transparent: true, opacity: 0.05,
+            map: Highway.initTextures(),
             blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
           })
         );
