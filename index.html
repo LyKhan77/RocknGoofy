@@ -2014,6 +2014,7 @@ const Festival = {
 
   init(scene){
     this.buildSky(scene);
+    this.buildWheel(scene);
     this.ready = true;
   },
 
@@ -2087,6 +2088,77 @@ const Festival = {
     scene.add(this.stars);
   },
 
+  /* Off-axis on purpose: centred it reads as a logo, off-axis as a place.
+     Near-black under fog, so it is a silhouette with lamps on it. */
+  buildWheel(scene){
+    const R = 22, SPOKES = 24;
+    const parts = [];
+    const M = new THREE.Matrix4(), E = new THREE.Euler(), Qt = new THREE.Quaternion();
+    const P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
+    const put = (geo, x, y, z, rz, sy) => {
+      P.set(x, y, z); E.set(0, 0, rz || 0); Qt.setFromEuler(E);
+      S.set(1, sy === undefined ? 1 : sy, 1);
+      parts.push({ geo, matrix: M.clone().compose(P, Qt, S) });
+    };
+
+    const spoke = new THREE.CylinderGeometry(0.16, 0.16, 1, 5);
+    const gond  = new THREE.BoxGeometry(1.5, 1.6, 1.2);
+    const hub   = new THREE.CylinderGeometry(1.5, 1.5, 1.6, 10);
+    const rimSeg = new THREE.CylinderGeometry(0.18, 0.18, 1, 5);
+
+    put(hub, 0, 0, 0, Math.PI / 2, 1.6);
+
+    for(let i = 0; i < SPOKES; i++){
+      const a = (i / SPOKES) * Math.PI * 2;
+      /* spoke: centred halfway out, rotated to point at the rim */
+      put(spoke, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, 0, a - Math.PI / 2, R);
+      put(gond,  Math.cos(a) * R,       Math.sin(a) * R,       0, 0, 1);
+      /* rim chord between this spoke tip and the next */
+      const a2 = ((i + 1) / SPOKES) * Math.PI * 2;
+      const mx = (Math.cos(a) + Math.cos(a2)) * 0.5 * R;
+      const my = (Math.sin(a) + Math.sin(a2)) * 0.5 * R;
+      const len = Math.hypot(Math.cos(a2) - Math.cos(a), Math.sin(a2) - Math.sin(a)) * R;
+      put(rimSeg, mx, my, 0, Math.atan2(my, mx), len);
+    }
+
+    this.wheel = new THREE.Group();
+    this.wheel.position.set(42, 8, 95);
+    const frame = new THREE.Mesh(mergeParts(parts),
+      new THREE.MeshBasicMaterial({ color: 0x05070c }));
+    frame.frustumCulled = false;
+    this.wheel.add(frame);
+
+    /* lamps: one per gondola plus two per rim chord */
+    const N = SPOKES * 3;
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    this.wheelBase = new Float32Array(N);
+    let k = 0;
+    for(let i = 0; i < SPOKES; i++){
+      const a = (i / SPOKES) * Math.PI * 2;
+      const a2 = ((i + 0.33) / SPOKES) * Math.PI * 2;
+      const a3 = ((i + 0.66) / SPOKES) * Math.PI * 2;
+      for(const ang of [a, a2, a3]){
+        const o = k * 3;
+        pos[o] = Math.cos(ang) * R; pos[o + 1] = Math.sin(ang) * R; pos[o + 2] = 0.8;
+        this.wheelBase[k] = k / N;
+        k++;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.wheelCol = col;
+    const lamps = new THREE.Points(g, new THREE.PointsMaterial({
+      size: 2.6, sizeAttenuation: true, vertexColors: true,
+      map: Highway.initTextures(), transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    lamps.frustumCulled = false;
+    this.wheel.add(lamps);
+    scene.add(this.wheel);
+  },
+
   update(t, dt){
     if(!this.ready) return;
     const bass = G.bassLevel;
@@ -2102,6 +2174,18 @@ const Festival = {
       sc[o] = sc[o + 1] = sc[o + 2] = v;
     }
     this.stars.geometry.attributes.color.needsUpdate = true;
+
+    /* wheel: slow turn, warm amber lamps chasing round the rim */
+    this.wheel.rotation.z += dt * 0.05;
+    const wc = this.wheelCol, wb = this.wheelBase;
+    const chase = Q.wheelChase ? (t * 0.28) % 1 : 0;
+    for(let i = 0; i < wb.length; i++){
+      const o = i * 3;
+      let d = wb[i] - chase; d -= Math.floor(d);
+      const v = Q.wheelChase ? (0.25 + Math.pow(1 - d, 6) * 0.95) : 0.55;
+      wc[o] = v; wc[o + 1] = v * 0.72; wc[o + 2] = v * 0.34;
+    }
+    this.wheel.children[1].geometry.attributes.color.needsUpdate = true;
   }
 };
 
