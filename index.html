@@ -296,6 +296,11 @@
         <button data-diff="medium" class="sel">Medium &middot; Steady</button>
         <button data-diff="hard">Hard &middot; Fast &amp; Dense</button>
       </div>
+      <div class="row" id="qualRow" style="margin-top:10px">
+        <button data-qual="low">Quality &middot; Low</button>
+        <button data-qual="high">Quality &middot; High</button>
+      </div>
+      <div class="hint" style="margin-top:8px">Changing quality reloads the page.</div>
     </div>
 
     <div class="panel">
@@ -447,6 +452,18 @@ const GEM_POOL     = 80;
 const TAIL_POOL    = 24;
 const PARTICLES    = 90;
 const CROWD        = 1200;
+
+/* Quality tiers. Resolved once at boot: InstancedMesh counts are fixed at
+   construction, so changing the setting reloads the page rather than
+   rebuilding the scene. LOW is the integrated-GPU configuration. */
+const QUALITY = {
+  low:  { farCrowd:0,    palms:16, phones:130, stars:200, wheelChase:false, glows:false },
+  high: { farCrowd:4000, palms:36, phones:400, stars:500, wheelChase:true,  glows:true  }
+};
+let QNAME = 'high';
+try { if(localStorage.getItem('rockgoofy.quality') === 'low') QNAME = 'low'; }
+catch(e){ /* private mode: fall through to high */ }
+const Q = QUALITY[QNAME];
 
 const WIN_PERFECT = 0.045, WIN_GREAT = 0.090, WIN_OK = 0.140;
 
@@ -3267,6 +3284,13 @@ const Engine = {
       const b = e.target.closest('button'); if(!b) return;
       G.diff = b.dataset.diff;
       [...$('diffRow').children].forEach(c => c.classList.toggle('sel', c === b));
+    };
+    [...$('qualRow').children].forEach(c => c.classList.toggle('sel', c.dataset.qual === QNAME));
+    $('qualRow').onclick = e => {
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.qual === QNAME) return;
+      try { localStorage.setItem('rockgoofy.quality', b.dataset.qual); } catch(err){}
+      location.reload();
     };
     $('schemeRow').onclick = e => {
       const b = e.target.closest('button'); if(!b) return;
