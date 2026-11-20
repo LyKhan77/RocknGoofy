@@ -1,0 +1,95 @@
+# Art Bible
+
+## 1. Arah visual
+
+**Goofy-heroic stadium rock, stylized caricature.** Proporsi dilebih-lebihkan (kepala besar, tangan besar, gitar raksasa). Shading toon 3-band dengan rim light. Palet neon panggung di atas latar gelap. Tidak realistis.
+
+Alasan: toon shading dan palet terkunci menutupi perbedaan kualitas antar aset hasil AI, dan murah di GPU.
+
+## 2. Palet token
+
+| Token | Hex | Pemakaian |
+|---|---|---|
+| ink | `#0E0A14` | Latar, siluet |
+| ink-2 | `#1A1326` | Panel, bayangan |
+| magenta | `#FF2E93` | Aksen utama, lampu |
+| volt-yellow | `#FFE600` | Petir, highlight, tombol utama |
+| cyan | `#19E3FF` | Aksen sekunder, LED |
+| paper | `#F4EFE6` | Teks, kertas poster |
+| danger | `#FF3D2E` | Zona merah dial, miss |
+
+Warna lane default memakai palet Okabe-Ito yang aman untuk buta warna: `#E69F00`, `#56B4E9`, `#009E73`, `#F0E442`, `#D55E00`. Warna lane bisa diganti lewat `NeckSkin`, jadi bentuk gem selalu menjadi pembeda tambahan.
+
+Palet rambut dan outfit (8 warna) diturunkan dari token di atas, tanpa warna di luar palet.
+
+## 3. Proporsi karakter
+
+Kepala sekitar 1/3.5 tinggi badan untuk semua tipe. Angka tentatif, divalidasi saat rig dasar dibuat.
+
+| Tipe badan | Tinggi | Lebar | Kepala |
+|---|---|---|---|
+| Kurus | 1.05 | 0.80 | 1.00 |
+| Regular | 1.00 | 1.00 | 1.00 |
+| Gendut | 0.95 | 1.35 | 1.00 |
+| Tinggi | 1.20 | 0.95 | 0.95 |
+| Pendek | 0.80 | 1.00 | 1.15 |
+
+Gitar selalu sekitar 1.3 kali tinggi torso pemainnya, apa pun tipe badannya.
+
+## 4. Wardrobe bersama
+
+Satu library dipakai Gitaris, band, crowd tier A, dan crowd tier B.
+
+- **Hair (6):** jabrik (default Kiki), mohawk, panjang metal, afro, bob, botak + jenggot.
+- **Outfit (6):** metalhead (kaos band), punk (rompi), raver neon (glow stick), kemeja Hawaii + topi bucket, hoodie, kostum maskot dino.
+- **Accessory (3):** kacamata hitam, headband, topi.
+- **Prop role:** mic, bass, drum kit. Menempel terpisah dari karakter.
+
+Semua outfit punya tint yang diambil dari palet. Slot wajah punya 4–6 varian.
+
+## 5. Gitar
+
+Nama bentuk body generik karena nama model gitar populer adalah merek dagang. Jangan memakai nama merek di aset atau UI.
+
+- **Body (4):** double-cut, single-cut, V-body, Zap-body (bentuk petir, novelty).
+- **Finish (6):** solid, sunburst, sparkle, matte, pearl, gold-top, masing-masing dengan warna dari palet.
+- **Hardware:** chrome, gold, black. **Pickguard:** none, white, black, tortoise.
+- **Material kit bersama:** wood, metal, sparkle, matte. Satu set shader/texture untuk gitar dan NeckSkin.
+
+### NeckSkin
+
+- **Surface:** rosewood, maple, neon, carbon. Texture tileable dihasilkan procedural (canvas atau shader). Texture hasil AI boleh ditambahkan sebagai ekstensi lewat gate QC.
+- **Inlay:** dot, block, skull, petir. Fret glow opsional.
+- Highway memakai NeckSkin sebagai permukaan, jadi harus terbaca di bawah gem pada semua tier kualitas.
+
+## 6. Crowd
+
+Tiga tier (budget di [graphics-scalability](../tech/graphics-scalability.md)):
+
+- **A (sekitar 40):** dekat panggung, mesh khusus dari wardrobe, animasi sendiri.
+- **B (1200, pit):** satu geometri bersama. Tipe badan lewat skala per-instance, outfit lewat warna dan indeks atlas per-instance.
+- **C (4000, far):** siluet bertint, seperti sekarang.
+
+Variasi tipe badan: kurus, regular, gendut, tinggi, pendek. Perilaku mengikuti tahap energi crowd dari GDD.
+
+## 7. Venue: Festival
+
+Festival tetap procedural dan dipertahankan (sky dome, ferris wheel, skyline, palm, light mast, LED wall, truss, haze). Peningkatan slice:
+
+- 6–8 prop statis dari Genex yang dibersihkan di Blender: stack amp, speaker tower, banner pole, riser berlogo, canister pyro, flight case, mic stand, dan satu prop lagi sesuai kebutuhan.
+- Konten LED wall bergilir yang terhubung ke tahap energi crowd.
+- Pyro dan konfeti untuk Overdrive.
+- Seluruh stage dibungkus `VenueSpec` agar venue lain bisa ditambah pasca-slice.
+
+## 8. FX
+
+- **Petir Overdrive:** dari gitar Kiki ke langit, warna volt-yellow, dengan bloom. Tunduk pada "Kurangi kedipan".
+- **Amp meledak:** asap dan percikan, tanpa kedipan penuh layar.
+- Strobo dibatasi maksimal 3 kedipan per detik.
+
+## 9. Proses konsep
+
+1. Satu gambar **style anchor** dibuat dan disetujui. Semua generate berikutnya memakainya sebagai referensi.
+2. Konsep karakter dibuat sebagai turnaround sheet: depan, samping, belakang, A-pose, latar polos. Disimpan di `docs/art/`.
+3. Sheet menjadi kontrak untuk `img2threejs` saat membangun rig dasar dan part library.
+4. Provenance setiap gambar dicatat di [credit-ledger](../credit-ledger.md).
