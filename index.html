@@ -4199,9 +4199,39 @@ const Engine = {
     World.update(this.clock, dt);
     if(G.state === 'play' || G.state === 'paused') Highway.draw(G.songTime, this.clock);
     else Highway.draw(-999, this.clock);
+    if(Perf) Perf.begin();
     World.render();
+    if(Perf) Perf.end(ms);
   }
 };
+
+/* ?debug=perf: fps, p95 frame time and per-frame draw calls (Phase 0 baseline).
+   The renderer renders several times a frame, so info is reset by hand. */
+const Perf = !/[?&]debug=perf\b/.test(location.search) ? null : (() => {
+  const el = document.createElement('pre');
+  el.id = 'perf-overlay';
+  el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;margin:0;padding:6px 8px;' +
+    'background:#000a;color:#0f0;font:12px monospace;pointer-events:none';
+  document.body.appendChild(el);
+  const ft = []; let last = 0, shown = 0;
+  return {
+    begin(){ const i = World.renderer.info; i.autoReset = false; i.reset(); },
+    end(ms){
+      if(last) ft.push(ms - last);
+      last = ms;
+      if(ft.length > 240) ft.shift();
+      if(ms - shown < 500 || ft.length < 30) return;
+      shown = ms;
+      const s = ft.slice().sort((a, b) => a - b);
+      const avg = ft.reduce((a, b) => a + b) / ft.length;
+      const r = World.renderer, i = r.info.render;
+      el.textContent = 'fps ' + (1000 / avg).toFixed(1) +
+        '\np95 ' + s[Math.floor(s.length * 0.95)].toFixed(1) + ' ms' +
+        '\ncalls ' + i.calls + '\ntris ' + i.triangles + '\npoints ' + i.points +
+        '\nstate ' + G.state + '  dpr ' + r.getPixelRatio();
+    }
+  };
+})();
 
 /* ------------------------------ ignition ---------------------------------- */
 if(!window.THREE){
