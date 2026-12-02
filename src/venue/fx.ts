@@ -12,6 +12,10 @@ export class VenueFx {
   private readonly base: Float32Array;
   private readonly drag: Float32Array;
   private readonly points: THREE.Points;
+  private readonly boltLine: THREE.Line;
+  private readonly boltMat: THREE.LineBasicMaterial;
+  private readonly boltPts: Float32Array;
+  private boltLife = 0;
   private alive = false;
 
   constructor(scene: THREE.Scene, bus: EventBus) {
@@ -42,8 +46,26 @@ export class VenueFx {
     this.points.frustumCulled = false;
     scene.add(this.points);
 
+    // Overdrive Volt-Yellow lightning bolt from Kiki's guitar (-8.5, 0.5, -24.5) to sky
+    this.boltPts = new Float32Array(12 * 3);
+    const boltGeo = new THREE.BufferGeometry();
+    boltGeo.setAttribute('position', new THREE.BufferAttribute(this.boltPts, 3));
+    this.boltMat = new THREE.LineBasicMaterial({
+      color: 0xffe600,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.boltLine = new THREE.Line(boltGeo, this.boltMat);
+    this.boltLine.visible = false;
+    this.boltLine.frustumCulled = false;
+    scene.add(this.boltLine);
+
     bus.on('fx:pyro', () => this.pyro());
     bus.on('fx:confetti', () => this.confetti());
+    bus.on('fx:lightning', () => this.lightningBolt());
+    bus.on('fx:ampBlown', () => this.ampBlown());
   }
 
   private spawn(
@@ -104,7 +126,40 @@ export class VenueFx {
     }
   }
 
+  lightningBolt(): void {
+    // Jagged volt-yellow lightning bolt rising from Kiki's guitar up to the festival sky
+    const startX = -8.5;
+    const startY = 0.2;
+    const startZ = -24.5;
+    for (let i = 0; i < 12; i++) {
+      const f = i / 11;
+      const jitter = i === 0 || i === 11 ? 0 : (1 - Math.abs(f - 0.5)) * 2.2;
+      this.boltPts[i * 3] = startX + (Math.random() - 0.5) * jitter;
+      this.boltPts[i * 3 + 1] = startY + f * 24;
+      this.boltPts[i * 3 + 2] = startZ + (Math.random() - 0.5) * jitter;
+    }
+    (this.boltLine.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    this.boltLife = 0.36;
+    this.boltLine.visible = true;
+    this.boltMat.opacity = 1;
+    // Volt sparks bursting at Kiki's guitar tip
+    this.spawn(45, startX, startY + 0.6, startZ, 1.4, 9.5, 0.75, 1.0, 0.90, 0.08, 1.3);
+  }
+
+  ampBlown(): void {
+    // Smoke + orange fuse sparks bursting from left & right amp stacks (no full-screen flash)
+    for (const sx of [-1, 1]) {
+      this.spawn(60, sx * 13.5, 0.8, -32.0, 2.2, 8.5, 1.4, 1.0, 0.34, 0.08, 1.4);
+      this.spawn(45, sx * 13.5, 1.2, -32.0, 2.8, 5.2, 2.1, 0.32, 0.30, 0.36, 0.7);
+    }
+  }
+
   update(dt: number): void {
+    if (this.boltLife > 0) {
+      this.boltLife = Math.max(0, this.boltLife - dt);
+      this.boltMat.opacity = Math.min(1, this.boltLife / 0.36);
+      if (this.boltLife <= 0) this.boltLine.visible = false;
+    }
     if (!this.alive) return;
     let liveCount = 0;
     const P = this.pos;

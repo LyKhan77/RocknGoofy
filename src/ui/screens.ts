@@ -1,11 +1,18 @@
 import type { DifficultyName, KeyScheme, QualityMode } from '../core/config';
 import type { EventBus, ScreenId } from '../core/eventBus';
+import { getLocale, t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
 
 function el(id: string): HTMLElement {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Missing DOM element #${id}`);
   return node;
+}
+
+function blurActiveButton(): void {
+  if (document.activeElement instanceof HTMLButtonElement) {
+    document.activeElement.blur();
+  }
 }
 
 export class ScreenManager {
@@ -16,6 +23,7 @@ export class ScreenManager {
 
   constructor(private readonly store: GameState, private readonly bus: EventBus) {
     this.screens = {
+      photo: el('photoScreen'),
       menu: el('menu'),
       loading: el('loading'),
       result: el('result'),
@@ -26,28 +34,31 @@ export class ScreenManager {
     };
 
     this.bindMenuEvents();
+    this.syncAccessibilityButtons();
 
     bus.on('screen:show', ({ screen }) => this.show(screen));
+    bus.on('accessibility:updated', () => this.syncAccessibilityButtons());
     bus.on('loading:progress', ({ text, pct }) => {
       this.loadTxt.textContent = text;
       this.barFill.style.width = `${pct.toFixed(1)}%`;
     });
-    bus.on('result:show', ({ title, color, shadow, subtitle, grade, picksEarned }) => {
+    bus.on('result:show', ({ title, color, shadow, subtitle, grade, picksEarned, peakCrowdStage }) => {
       const resTitle = el('resTitle');
       resTitle.textContent = title;
       resTitle.style.color = color;
       resTitle.style.textShadow = shadow;
       el('resSub').textContent = subtitle;
-      this.fillResults(grade, picksEarned);
+      this.fillResults(grade, picksEarned, peakCrowdStage);
     });
   }
 
   private show(screen: ScreenId): void {
+    blurActiveButton();
     for (const node of Object.values(this.screens)) node.classList.add('hidden');
     if (screen) this.screens[screen].classList.remove('hidden');
   }
 
-  private fillResults(grade?: string, picksEarned?: number): void {
+  private fillResults(grade?: string, picksEarned?: number, peakCrowdStage?: 1 | 2 | 3 | 4 | 5): void {
     const S = this.store;
     const hits = S.counts.perfect + S.counts.great + S.counts.ok;
     const acc = S.judged
@@ -61,18 +72,62 @@ export class ScreenManager {
     el('rGreat').textContent = String(S.counts.great);
     el('rOk').textContent = String(S.counts.ok);
     el('rMiss').textContent = String(S.counts.miss);
+    const stage = peakCrowdStage ?? S.peakCrowdStage;
+    el('rCrowd').textContent = t(`crowd.${stage}` as I18nKey);
     if (grade !== undefined) el('rGrade').textContent = grade;
     if (picksEarned !== undefined) el('rPicks').textContent = `+${picksEarned}`;
   }
 
+  private syncAccessibilityButtons(): void {
+    const S = this.store;
+    const flashBtn = el('btnReduceFlash');
+    flashBtn.textContent = `Reduce Flashing: ${S.reduceFlashing ? 'On (≤3Hz)' : 'Off'}`;
+    flashBtn.classList.toggle('sel', S.reduceFlashing);
+    flashBtn.setAttribute('aria-pressed', String(S.reduceFlashing));
+
+    const shakeBtn = el('btnReduceShake');
+    shakeBtn.textContent = `Reduce Shake: ${S.reduceShake ? 'On' : 'Off'}`;
+    shakeBtn.classList.toggle('sel', S.reduceShake);
+    shakeBtn.setAttribute('aria-pressed', String(S.reduceShake));
+
+    const subBtn = el('btnSubtitles');
+    const subState = !S.subtitles ? 'Off' : S.subtitleSize === 'large' ? 'Large' : 'Normal';
+    subBtn.textContent = `Subtitles: ${subState}`;
+    subBtn.classList.toggle('sel', S.subtitles);
+
+    const locBtn = el('btnLocale');
+    const loc = getLocale();
+    locBtn.textContent = `Lang: ${loc.toUpperCase()}`;
+
+    // Sync localized Photosensitivity Warning screen copy
+    el('photoTitle').textContent = `⚡ ${t('photo.title')}`;
+    el('photoBody').textContent = t('photo.body');
+    el('photoNote').textContent = t('photo.note');
+    el('btnPhotoOk').textContent = t('photo.btnRock');
+    el('btnPhotoSafe').textContent = t('photo.btnSafe');
+  }
+
   private bindMenuEvents(): void {
+    // First-run Photosensitivity Warning actions
+    el('btnPhotoOk').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:ackPhoto', { enableSafeMode: false });
+    };
+    el('btnPhotoSafe').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:ackPhoto', { enableSafeMode: true });
+    };
+
     const fileInput = el('file') as HTMLInputElement;
     const pickFile = (file: File): void => {
       this.fileNameEl.textContent = '▸ ' + file.name;
       this.bus.emit('action:loadFile', { file });
     };
 
-    el('btnDemo').onclick = () => this.bus.emit('action:startDemo');
+    el('btnDemo').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:startDemo');
+    };
     el('btnPick').onclick = () => fileInput.click();
     el('drop').onclick = () => fileInput.click();
     fileInput.onchange = () => {
@@ -104,6 +159,7 @@ export class ScreenManager {
     diffRow.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b || !b.dataset.diff) return;
+      b.blur();
       this.bus.emit('action:setDiff', { diff: b.dataset.diff as DifficultyName });
       [...diffRow.children].forEach((c) => c.classList.toggle('sel', c === b));
     };
@@ -125,6 +181,7 @@ export class ScreenManager {
     qualRow.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b || !b.dataset.qual || b.dataset.qual === this.store.qualityMode) return;
+      b.blur();
       this.bus.emit('action:setQualityMode', { mode: b.dataset.qual as QualityMode });
       syncQualButtons();
     };
@@ -133,8 +190,33 @@ export class ScreenManager {
     schemeRow.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b || !b.dataset.scheme) return;
+      b.blur();
       this.bus.emit('action:setScheme', { scheme: b.dataset.scheme as KeyScheme });
       [...schemeRow.children].forEach((c) => c.classList.toggle('sel', c === b));
+    };
+
+    // Accessibility toggles
+    el('btnReduceFlash').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:setAccessibility', { reduceFlashing: !this.store.reduceFlashing });
+    };
+    el('btnReduceShake').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:setAccessibility', { reduceShake: !this.store.reduceShake });
+    };
+    el('btnSubtitles').onclick = () => {
+      blurActiveButton();
+      if (!this.store.subtitles) {
+        this.bus.emit('action:setAccessibility', { subtitles: true, subtitleSize: 'normal' });
+      } else if (this.store.subtitleSize === 'normal') {
+        this.bus.emit('action:setAccessibility', { subtitles: true, subtitleSize: 'large' });
+      } else {
+        this.bus.emit('action:setAccessibility', { subtitles: false, subtitleSize: 'normal' });
+      }
+    };
+    el('btnLocale').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:setAccessibility', { locale: getLocale() === 'en' ? 'id' : 'en' });
     };
 
     const offset = el('offset') as HTMLInputElement;
@@ -146,7 +228,10 @@ export class ScreenManager {
     el('btnBand').onclick = () => this.bus.emit('action:openBand');
     el('btnGear').onclick = () => this.bus.emit('action:openGear');
     el('btnResGear').onclick = () => this.bus.emit('action:openGear');
-    el('btnAgain').onclick = () => this.bus.emit('action:restart');
+    el('btnAgain').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('action:restart');
+    };
     el('btnMenu').onclick = () => this.bus.emit('action:toMenu');
   }
 }

@@ -368,7 +368,8 @@ export class VenueStage {
   }
 
   update(dt: number, store: GameState): void {
-    this.ledMat.color.setHex(store.strobe > 0.5 ? C_BONE : C_CRIMSON);
+    const ampColor = !store.reduceFlashing && store.strobe > 0.5 ? C_BONE : store.overdrive ? 0xffe600 : C_CRIMSON;
+    this.ledMat.color.setHex(ampColor);
     this.ledAccum += dt;
     if (this.ledAccum >= this.ledInterval) {
       this.ledAccum %= this.ledInterval;

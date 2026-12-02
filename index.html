@@ -4,77 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rock &amp; Goofy!!!</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d1321'/%3E%3Cpath d='M18 3L7 18h8l-2 11 12-16h-8z' fill='%23ba1200'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230e0a14'/%3E%3Cpath d='M18 3L7 18h8l-2 11 12-16h-8z' fill='%23ffe600'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="webgl-canvas"></canvas>
+<div id="vignette" aria-hidden="true"></div>
 
 <div id="ui-layer">
 
+  <!-- ============ PHOTOSENSITIVITY WARNING (FIRST RUN) ============ -->
+  <div class="screen hidden" id="photoScreen" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+    <div class="photoCard">
+      <div class="photoHazardBar">
+        <div class="metal photoHazardStamp" id="photoTitle">&#9889; Photosensitivity Warning</div>
+      </div>
+      <div class="photoBody">
+        <p id="photoBody">
+          Rock &amp; Goofy features stage spotlights, overdrive lightning, and reactive visual effects.
+          A small percentage of players may experience discomfort or seizures when exposed to flashing lights.
+        </p>
+        <div class="photoNote" id="photoNote">
+          Strobe effects are capped at 3 flashes/sec (WCAG 2.3.1). You can enable &ldquo;Reduce Flashing&rdquo;
+          or &ldquo;Reduce Shake&rdquo; right now or anytime in Menu Settings.
+        </div>
+        <div class="row" style="margin-top:4px">
+          <button id="btnPhotoSafe">Enable Reduce Flashing &amp; Enter</button>
+          <button class="primary" id="btnPhotoOk">I Understand &mdash; Hit the Stage</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ MENU ============ -->
-  <div class="screen" id="menu">
-    <div class="metal" id="title">Rock &amp; <span>Goofy!!!</span></div>
-    <div id="subtitle">Thrash / Stadium / Five Lanes</div>
-    <div class="hint">Five lanes at every difficulty &mdash; only the speed, the note count and the timing windows change.</div>
+  <div class="screen hidden" id="menu">
+    <div class="brandHeader">
+      <div class="metal" id="title">Rock &amp; <span>Goofy!!!</span></div>
+      <div class="subtitleStrip">
+        <span class="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <div id="subtitle">Thrash / Festival / Amp-to-11</div>
+        <span class="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+    </div>
     <div class="rule"></div>
 
-    <div class="panel">
-      <h2>1 &mdash; Choose Weapon</h2>
+    <div class="menuGrid">
+      <div class="panel">
+        <h2>1 &mdash; Choose Weapon</h2>
+        <div class="row">
+          <button class="primary" id="btnDemo">&#9889; Play Demo Riff</button>
+          <span class="label">or</span>
+          <button id="btnPick">Load MP3 / WAV</button>
+        </div>
+        <div id="drop">Drag &amp; drop an audio file here (processed locally)</div>
+        <div id="filename"></div>
+        <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none">
+      </div>
+
+      <div class="panel accentMagenta">
+        <h2>2 &mdash; Stage, Difficulty &amp; Quality</h2>
+        <div class="row" id="diffRow">
+          <button data-diff="easy">Easy</button>
+          <button data-diff="medium" class="sel">Medium</button>
+          <button data-diff="hard">Hard</button>
+        </div>
+        <div class="row" id="qualRow" style="margin-top:10px">
+          <button data-qual="auto">Auto</button>
+          <button data-qual="low">Low</button>
+          <button data-qual="medium">Med</button>
+          <button data-qual="high">High</button>
+          <button data-qual="ultra">Ultra</button>
+        </div>
+        <div class="hint" id="qualHint" style="margin-top:8px">Auto adapts resolution and graphics tier cleanly without reloading.</div>
+      </div>
+    </div>
+
+    <div class="panel accentCyan menuWide">
+      <h2>3 &mdash; Band, Controls &amp; Accessibility</h2>
       <div class="row">
-        <button class="primary" id="btnDemo">Play Demo Riff</button>
-        <span class="label">or</span>
-        <button id="btnPick">Load MP3 / WAV</button>
-      </div>
-      <div id="drop">Drag &amp; drop an audio file here</div>
-      <div id="filename"></div>
-      <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none">
-    </div>
-
-    <div class="panel">
-      <h2>2 &mdash; Difficulty</h2>
-      <div class="row" id="diffRow">
-        <button data-diff="easy">Easy &middot; Slow &amp; Sparse</button>
-        <button data-diff="medium" class="sel">Medium &middot; Steady</button>
-        <button data-diff="hard">Hard &middot; Fast &amp; Dense</button>
-      </div>
-      <div class="row" id="qualRow" style="margin-top:10px">
-        <button data-qual="auto">Quality &middot; Auto</button>
-        <button data-qual="low">Low</button>
-        <button data-qual="medium">Medium</button>
-        <button data-qual="high">High</button>
-        <button data-qual="ultra">Ultra</button>
-      </div>
-      <div class="hint" id="qualHint" style="margin-top:8px">Auto adapts resolution and graphics tier cleanly without reloading.</div>
-    </div>
-
-    <div class="panel">
-      <h2>3 &mdash; Controls &amp; Sync</h2>
-      <div class="row" id="schemeRow">
-        <button data-scheme="ergo" class="sel">Two Hands &middot; D F J K L</button>
-        <button data-scheme="classic">One Hand &middot; A S D F Space</button>
-      </div>
-      <div class="row" style="margin-top:10px">
         <button id="btnBand">Band Lineup</button>
         <button id="btnGear">Gear &amp; Picks</button>
         <button id="btnPad">Use Controllers</button>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row" id="schemeRow" style="margin-top:10px">
+        <button data-scheme="ergo" class="sel">Two Hands &middot; D F J K L</button>
+        <button data-scheme="classic">One Hand &middot; A S D F Space</button>
+      </div>
+      <div class="row" id="a11yRow" style="margin-top:10px">
+        <button id="btnReduceFlash" aria-pressed="false">Reduce Flashing: Off</button>
+        <button id="btnReduceShake" aria-pressed="false">Reduce Shake: Off</button>
+        <button id="btnSubtitles">Subtitles: Normal</button>
+        <button id="btnLocale">Lang: EN</button>
+      </div>
+      <div class="row" style="margin-top:10px">
         <span class="label">Sync Offset</span>
         <input type="range" id="offset" min="-200" max="200" step="5" value="0">
         <span class="label" id="offsetVal">0 ms</span>
       </div>
-      <div class="hint" style="margin-top:10px">
-        Hold the key through the glowing tail on sustain notes.<br>
-        <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; negative offset = notes hit earlier<br>
-        Gamepad / guitar controller auto-detected &middot; every key and button is
-        remappable under <b>Use Controllers</b>
+      <div class="hint" style="margin-top:8px">
+        Hold through glowing tails on sustain notes &middot; Push the Amp Dial to <b>10+</b> for <b>OVERDRIVE (2x Mult + Lightning)</b><br>
+        <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; 5 unique gem shapes per lane (<kbd>&#9679;</kbd> <kbd>&#9650;</kbd> <kbd>&#9632;</kbd> <kbd>&#9670;</kbd> <kbd>&#9733;</kbd>)
       </div>
     </div>
   </div>
 
   <!-- ============ BAND LINEUP ============ -->
   <div class="screen hidden" id="bandScreen">
-    <div class="metal" style="font-size:clamp(26px,4.8vw,58px);color:var(--bone);text-shadow:3px 0 0 var(--crimson),0 0 22px rgba(186,18,0,.6),0 5px 0 #06090f">
+    <div class="metal" style="font-size:clamp(28px,4.8vw,58px);color:var(--paper);text-shadow:5px 5px 0 #000,-3px 0 0 var(--magenta)">
       Band Lineup
     </div>
     <div class="hint">Customize your Guitarist or re-roll &amp; lock your bandmates. Every member keeps a distinct silhouette.</div>
@@ -82,7 +117,7 @@
     <div id="bandCards"></div>
     <div class="row" style="margin-top:6px">
       <button id="btnRerollAll">Re-roll Unlocked</button>
-      <button class="primary" id="btnBandStart">Hit the Stage</button>
+      <button class="primary" id="btnBandStart">&#9889; Hit the Stage</button>
     </div>
   </div>
 
@@ -94,7 +129,7 @@
     </div>
     <div class="panel creatorPanel">
       <div class="creatorHeader">
-        <div class="metal" style="font-size:28px;color:var(--bone)">Character Creator</div>
+        <div class="metal" style="font-size:28px;color:var(--paper);text-shadow:3px 3px 0 #000">Character Creator</div>
         <div class="row">
           <button id="btnResetKiki">Reset Kiki</button>
           <button class="primary" id="btnCreatorDone">Done</button>
@@ -141,7 +176,7 @@
 
   <!-- ============ CONTROLLER SETUP ============ -->
   <div class="screen hidden" id="padScreen">
-    <div class="metal" style="font-size:clamp(24px,4.4vw,54px);color:var(--bone);text-shadow:3px 0 0 var(--crimson),0 0 22px rgba(186,18,0,.6),0 5px 0 #06090f">
+    <div class="metal" style="font-size:clamp(26px,4.4vw,54px);color:var(--paper);text-shadow:5px 5px 0 #000,-3px 0 0 var(--cyan)">
       Controller Setup
     </div>
     <div class="rule"></div>
@@ -152,14 +187,14 @@
       <div class="hint" id="padPrompt" style="margin-top:10px"></div>
     </div>
 
-    <div class="panel">
+    <div class="panel accentMagenta">
       <h2>Live Input</h2>
       <div class="row" id="padLanes"></div>
       <div id="padRaw"></div>
       <div class="hint" id="padAxes"></div>
     </div>
 
-    <div class="panel">
+    <div class="panel accentCyan">
       <h2>Input Bindings</h2>
       <div id="bindRows"></div>
       <div class="row" style="margin-top:12px">
@@ -179,7 +214,7 @@
 
   <!-- ============ LOADING ============ -->
   <div class="screen hidden" id="loading">
-    <div class="metal" style="font-size:clamp(24px,4vw,48px);color:var(--crimson);text-shadow:0 0 24px var(--crimson)">Charting the Riff</div>
+    <div class="metal" style="font-size:clamp(28px,4.5vw,52px);color:var(--volt);text-shadow:5px 5px 0 #000">Charting the Riff</div>
     <div id="barOuter"><div id="barFill"></div></div>
     <div id="loadTxt">Decoding&hellip;</div>
   </div>
@@ -191,7 +226,10 @@
         <div class="metal" id="score">0</div>
         <div class="label">Score</div>
       </div>
-      <div id="hudTitle" class="metal">Rock &amp; Goofy!!!<small>Live at the Void</small></div>
+      <div id="hudTitle" class="metal">
+        <span>Rock &amp; Goofy!!!</span>
+        <small>Live at the Festival</small>
+      </div>
       <div id="statBox">
         <div class="metal" id="acc">100%</div>
         <div id="notesLeft">0 / 0 notes</div>
@@ -204,12 +242,43 @@
       <div id="comboLbl">Streak</div>
     </div>
 
-    <div id="meterWrap">
-      <div id="meterOuter"><div id="meterFill"></div></div>
-      <div id="meterLbl">Rock Meter</div>
+    <!-- AMP-TO-11 ANALOG DIAL -->
+    <div id="ampDialWrap" aria-label="Amp to 11 Dial">
+      <div class="ampHeader">
+        <span class="ampBrand">AMP-TO-11</span>
+        <span class="ampJewel" aria-hidden="true"></span>
+      </div>
+      <svg class="ampGaugeSvg" viewBox="0 0 200 112" aria-hidden="true">
+        <!-- Metallic semicircular dial face -->
+        <path d="M 20 92 A 80 80 0 0 1 180 92 Z" fill="#0b0811" stroke="#000000" stroke-width="4" />
+        <!-- Zone arcs: Cold (0-3), Warm (3-7), Hot (7-10), Red Overdrive (10-11) -->
+        <path d="M 28 92 A 72 72 0 0 1 54 36" fill="none" stroke="#467599" stroke-width="9" />
+        <path d="M 54 36 A 72 72 0 0 1 129 26" fill="none" stroke="#19e3ff" stroke-width="9" />
+        <path d="M 129 26 A 72 72 0 0 1 169 72" fill="none" stroke="#ff2e93" stroke-width="9" />
+        <path d="M 169 72 A 72 72 0 0 1 172 92" fill="none" stroke="#ffe600" stroke-width="11" />
+        <path d="M 163 60 A 64 64 0 0 1 164 92" fill="none" stroke="#ff3d2e" stroke-width="4" />
+        <!-- Scale numerals -->
+        <text x="20" y="106" fill="#f4efe6" font-family="Anton, sans-serif" font-size="13">0</text>
+        <text x="48" y="54" fill="#8ca4bd" font-family="Anton, sans-serif" font-size="11">3</text>
+        <text x="95" y="34" fill="#19e3ff" font-family="Anton, sans-serif" font-size="11">6</text>
+        <text x="140" y="50" fill="#ff2e93" font-family="Anton, sans-serif" font-size="11">9</text>
+        <text x="166" y="106" fill="#ffe600" font-family="Anton, sans-serif" font-size="15">11</text>
+        <!-- Rotating analog needle (-90deg = 0, +90deg = 11) -->
+        <g id="dialNeedleGroup" style="transform: rotate(0deg)">
+          <polygon points="96,92 104,92 100,24" fill="#ffe600" stroke="#000000" stroke-width="2" />
+          <circle cx="100" cy="92" r="10" fill="#d6e0ec" stroke="#000000" stroke-width="3" />
+          <circle cx="100" cy="92" r="4" fill="#0e0a14" />
+        </g>
+      </svg>
+      <div class="ampReadoutRow">
+        <span id="dialVal">5.5</span>
+        <span id="dialZoneTag">WARM</span>
+      </div>
+      <div id="crowdStageBadge">3 &middot; JUMPING</div>
     </div>
 
     <div class="metal" id="judge"></div>
+    <div id="subtitleBar" aria-live="polite"></div>
     <div id="keyRow"></div>
     <div id="rage"></div>
     <div id="flash"></div>
@@ -230,12 +299,13 @@
         <div><span>Great</span><b id="rGreat">0</b></div>
         <div><span>Ok</span><b id="rOk">0</b></div>
         <div><span>Missed</span><b id="rMiss">0</b></div>
-        <div><span>Grade</span><b id="rGrade">—</b></div>
+        <div><span>Peak Crowd</span><b id="rCrowd">3 &middot; JUMPING</b></div>
+        <div><span>Grade</span><b id="rGrade">&mdash;</b></div>
         <div><span>Picks Earned</span><b id="rPicks">+0</b></div>
       </div>
     </div>
     <div class="row">
-      <button class="primary" id="btnAgain">Encore (Retry)</button>
+      <button class="primary" id="btnAgain">&#9889; Encore (Retry)</button>
       <button id="btnResGear">Gear Shop</button>
       <button id="btnMenu">Back Stage</button>
     </div>
@@ -250,8 +320,8 @@
     <div class="panel creatorPanel">
       <div class="creatorHeader">
         <div>
-          <div class="metal" style="font-size:28px;color:var(--bone)">Gear &amp; Picks</div>
-          <div class="label" id="gearPicks" style="color:var(--amber);margin-top:2px">50 Picks</div>
+          <div class="metal" style="font-size:28px;color:var(--paper);text-shadow:3px 3px 0 #000">Gear &amp; Picks</div>
+          <div class="label" id="gearPicks" style="color:var(--volt);margin-top:2px">50 Picks</div>
         </div>
         <button class="primary" id="btnGearDone">Done</button>
       </div>
@@ -260,7 +330,7 @@
         <button data-tab="neck">NeckSkin</button>
         <button data-tab="profile">Profile</button>
       </div>
-      <div class="hint" id="gearStatus" style="text-align:left;min-height:16px;color:var(--amber)"></div>
+      <div class="hint" id="gearStatus" style="text-align:left;min-height:16px;color:var(--volt)"></div>
 
       <div id="gearTabGuitar" class="gearTabBody">
         <div class="creatorField"><span class="label">Body Shape</span><div class="row creatorChoices" id="gBody"></div></div>
@@ -298,7 +368,16 @@
   </div>
 
   <div id="padTag"></div>
-  <div class="metal hidden" id="pauseTag">Paused</div>
+
+  <!-- ============ PAUSE OVERLAY ============ -->
+  <div class="hidden" id="pauseTag" role="dialog" aria-modal="true" aria-label="Game Paused">
+    <div class="metal pauseHeading">Paused</div>
+    <div class="row">
+      <button class="primary" id="btnResume">Resume (Esc)</button>
+      <button id="btnPauseRestart">Restart (R)</button>
+      <button id="btnPauseMenu">Back Stage</button>
+    </div>
+  </div>
 </div>
 <script type="module" src="/src/main.ts"></script>
 </body>

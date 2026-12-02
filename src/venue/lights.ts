@@ -227,7 +227,8 @@ export class VenueLights {
       const d = cinePos.distanceTo(s.pivot.position);
       if (d < 22) beat *= Math.max(0, (d - 5) / 17);
       s.mat.opacity = beat;
-      s.mat.color.setHex(store.strobe > 0.5 ? C_BONE : s.baseColor);
+      const strobeSnap = !store.reduceFlashing && store.strobe > 0.5;
+      s.mat.color.setHex(strobeSnap ? C_BONE : store.overdrive ? 0xffe600 : s.baseColor);
     }
 
     for (let i = 0; i < this.spotLights.length; i++) {
@@ -238,7 +239,9 @@ export class VenueLights {
       sl.target.position.z = -18 + Math.cos(t * 0.4 + i) * 8;
     }
 
-    if (this.strobeLight.visible) this.strobeLight.intensity = store.strobe * 4.5;
+    if (this.strobeLight.visible) {
+      this.strobeLight.intensity = store.reduceFlashing ? 0 : store.strobe * 4.5;
+    }
     if (this.rimLight.visible) this.rimLight.intensity = 0.6 + bass * 1.7;
 
     for (let i = 0; i < this.haze.length; i++) {
@@ -248,7 +251,9 @@ export class VenueLights {
     }
 
     if (this.blindersEnabled) {
-      const wantBlind = (store.phase === 'play' && store.mult >= 4 ? 0.55 : 0) + store.strobe * 0.45;
+      const wantBlind = store.reduceFlashing
+        ? 0
+        : (store.phase === 'play' && (store.mult >= 4 || store.overdrive) ? 0.55 : 0) + store.strobe * 0.45;
       store.blind += (wantBlind - store.blind) * Math.min(1, dt * 9);
       this.blindMat.opacity = store.blind * 0.85;
       this.blindLight.intensity = store.blind * 3.2;

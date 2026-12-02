@@ -1,0 +1,56 @@
+/*
+ * SHARED VISUAL STYLE BRIEF — ROCK & GOOFY!!!
+ * Direction : Thrash Neobrutalism x Heavy-Metal Amp Panel (gig-poster paper,
+ *             brushed steel amp chassis, chrome rivets, diagonal hazard tape,
+ *             thick 3px black ink borders, hard offset drop shadows).
+ * Palette   : --ink (#0e0a14), --ink-2 (#1a1326), --magenta (#ff2e93),
+ *             --volt (#ffe600), --cyan (#19e3ff), --paper (#f4efe6),
+ *             --danger (#ff3d2e), --chrome (#d6e0ec).
+ * Typography: Display = 'Anton' (self-hosted OFL), Body = 'Barlow' (self-hosted OFL).
+ * Motion    : 120ms / 240ms / 400ms snappy mechanical beats; non-essential motion
+ *             & flashes gated by body.reduce-flashing and prefers-reduced-motion.
+ */
+
+:root {
+  /* Art Bible §2 core tokens */
+  --ink: #0e0a14;
+  --ink-2: #1a1326;
+  --magenta: #ff2e93;
+  --volt: #ffe600;
+  --cyan: #19e3ff;
+  --paper: #f4efe6;
+  --danger: #ff3d2e;
+
+  /* Metallic amp-chassis & legacy aliases */
+  --chrome: #d6e0ec;
+  --chrome-dark: #6b7c93;
+  --steel-plate: linear-gradient(155deg, #272f42 0%, #141925 46%, #202838 78%, #10141f 100%);
+  --metal-bevel: linear-gradient(180deg, #ffffff 0%, #cfd8e5 44%, #7e90a8 52%, #e6edf5 100%);
+  --navy: var(--ink);
+  --crimson: var(--danger);
+  --bone: var(--paper);
+  --steel: #8ca4bd;
+  --amber: var(--volt);
+
+  /* Neobrutalist borders & hard shadows */
+  --border-ink: 3px solid #000000;
+  --shadow-sm: 3px 3px 0 #000000;
+  --shadow-md: 5px 5px 0 #000000;
+  --shadow-lg: 8px 8px 0 #000000;
+  --shadow-volt: 5px 5px 0 var(--volt);
+  --shadow-magenta: 5px 5px 0 var(--magenta);
+
+  /* Typography */
+  --font-display: 'Anton', Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  --font-body: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Spacing & motion scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --dur-fast: 120ms;
+  --dur-mid: 240ms;
+  --dur-slow: 400ms;
+}

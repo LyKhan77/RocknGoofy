@@ -86,10 +86,11 @@ export class Director {
     const b = s.b;
     const k = Math.min(1, this.t / this.dur);
     const e = k * k * (3 - 2 * k);
-    const sh = (store.phase === 'play' ? store.bassLevel : 0.18) * 0.14;
+    const sh = store.reduceShake ? 0 : (store.phase === 'play' ? store.bassLevel : 0.18) * 0.14;
+    const swayAmt = store.reduceShake ? 0.03 : 1;
     camera.position.set(
-      a[0] + (b[0] - a[0]) * e + Math.sin(this.t * 1.7) * 0.14 + Math.sin(this.t * 12.3) * sh,
-      a[1] + (b[1] - a[1]) * e + Math.cos(this.t * 1.3) * 0.10 + Math.cos(this.t * 10.7) * sh,
+      a[0] + (b[0] - a[0]) * e + Math.sin(this.t * 1.7) * 0.14 * swayAmt + Math.sin(this.t * 12.3) * sh,
+      a[1] + (b[1] - a[1]) * e + Math.cos(this.t * 1.3) * 0.10 * swayAmt + Math.cos(this.t * 10.7) * sh,
       a[2] + (b[2] - a[2]) * e,
     );
     this.look.set(

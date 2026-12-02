@@ -9,9 +9,17 @@ import {
   type ChartNote,
 } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import { t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
 import {
-  clampMeter,
+  crowdStageForDial,
+  DIAL_MAX,
+  DIAL_START,
+  effectiveMultiplier,
+  FlashRateLimiter,
+  stepDial,
+} from './dial';
+import {
   computeAccuracyRatio,
   findBestNote,
   isHoldBroken,
@@ -19,9 +27,18 @@ import {
   multiplierForCombo,
 } from './judgement';
 
+const GRADE_LABEL_KEY: Record<'perfect' | 'great' | 'ok', I18nKey> = {
+  perfect: 'judge.perfect',
+  great: 'judge.great',
+  ok: 'judge.ok',
+};
+
 export class GameSession {
   private lastBeat = -1;
   private clearInputs: () => void = () => {};
+  private readonly flashLimiter = new FlashRateLimiter();
+  private failTimer: ReturnType<typeof setTimeout> | null = null;
+  private missSubCooldown = 0;
 
   constructor(
     private readonly store: GameState,
@@ -52,10 +69,18 @@ export class GameSession {
   }
 
   toMenu(): void {
+    if (this.failTimer) {
+      clearTimeout(this.failTimer);
+      this.failTimer = null;
+    }
     this.audio.stop();
     this.store.phase = 'menu';
+    this.store.overdrive = false;
+    this.store.ampBlown = false;
     this.bus.emit('hud:visible', { on: false });
     this.bus.emit('hud:rage', { on: false });
+    this.bus.emit('hud:overdrive', { on: false });
+    this.bus.emit('hud:ampBlown', { on: false });
     this.bus.emit('hud:pause', { paused: false });
     this.bus.emit('screen:show', { screen: 'menu' });
   }
@@ -134,11 +159,22 @@ export class GameSession {
   play(): void {
     const S = this.store;
     if (!S.buffer) return;
+    if (this.failTimer) {
+      clearTimeout(this.failTimer);
+      this.failTimer = null;
+    }
+    this.flashLimiter.reset();
+    this.missSubCooldown = 0;
     S.score = 0;
     S.combo = 0;
     S.best = 0;
     S.mult = 1;
-    S.meter = 50;
+    S.dial = DIAL_START;
+    S.meter = (DIAL_START / DIAL_MAX) * 100;
+    S.overdrive = false;
+    S.ampBlown = false;
+    S.crowdStage = crowdStageForDial(S.dial, false);
+    S.peakCrowdStage = S.crowdStage;
     S.counts.perfect = S.counts.great = S.counts.ok = S.counts.miss = 0;
     S.judged = 0;
     S.windowStart = 0;
@@ -166,6 +202,8 @@ export class GameSession {
     this.bus.emit('screen:show', { screen: null });
     this.bus.emit('hud:visible', { on: true });
     this.bus.emit('hud:rage', { on: false });
+    this.bus.emit('hud:overdrive', { on: false });
+    this.bus.emit('hud:ampBlown', { on: false });
     this.bus.emit('hud:pause', { paused: false });
     this.bus.emit('hud:dirty');
   }
@@ -203,18 +241,54 @@ export class GameSession {
   }
 
   private setMult(): void {
-    this.store.mult = multiplierForCombo(this.store.combo);
+    const base = multiplierForCombo(this.store.combo);
+    this.store.mult = effectiveMultiplier(base, this.store.overdrive);
     this.bus.emit('hud:rage', { on: this.store.mult >= 4 });
   }
 
-  private addMeter(delta: number): void {
-    this.store.meter = clampMeter(this.store.meter, delta);
-    if (this.store.meter <= 0 && this.store.phase === 'play') this.fail();
+  /** Apply delta on the 0..11 Amp-to-11 Dial (scaled from 0..100 meter units). */
+  private addDial(meterUnits: number): void {
+    const S = this.store;
+    const dialDelta = (meterUnits / 100) * DIAL_MAX;
+    const res = stepDial(S.dial, S.overdrive, dialDelta);
+    S.dial = res.dial;
+    S.meter = (res.dial / DIAL_MAX) * 100;
+    S.overdrive = res.overdrive;
+    S.crowdStage = res.crowdStage;
+    if (res.crowdStage > S.peakCrowdStage) S.peakCrowdStage = res.crowdStage;
+
+    if (res.enteredOverdrive) {
+      this.setMult();
+      this.bus.emit('hud:overdrive', { on: true });
+      this.bus.emit('hud:judge', { text: t('callout.overdrive'), color: '#ffe600' });
+      this.bus.emit('hud:subtitle', { text: t('sub.overdrive') });
+      this.bus.emit('fx:lightning');
+      this.bus.emit('fx:pyro');
+    } else if (res.exitedOverdrive) {
+      this.setMult();
+      this.bus.emit('hud:overdrive', { on: false });
+    }
+
+    if (res.blown && S.phase === 'play') this.fail();
+  }
+
+  private requestStrobe(intensity: number): void {
+    const allowed = this.flashLimiter.request(this.store.clock, intensity, this.store.reduceFlashing);
+    if (allowed > 0) {
+      this.store.strobe = Math.max(this.store.strobe, allowed);
+    }
   }
 
   private flash(alpha: number): void {
-    this.store.flashAlpha = Math.max(this.store.flashAlpha, alpha);
-    this.store.strobe = Math.max(this.store.strobe, alpha * 5);
+    if (!this.store.reduceFlashing) {
+      const allowed = this.flashLimiter.request(this.store.clock, alpha * 5, false);
+      if (allowed > 0) {
+        this.store.flashAlpha = Math.max(this.store.flashAlpha, alpha);
+        this.store.strobe = Math.max(this.store.strobe, allowed);
+      }
+    } else {
+      this.requestStrobe(alpha * 2);
+    }
   }
 
   onPress(lane: number): void {
@@ -237,8 +311,8 @@ export class GameSession {
     if (S.combo > S.best) S.best = S.combo;
     this.setMult();
     S.score += outcome.pts * S.mult;
-    this.addMeter(outcome.meter);
-    this.bus.emit('hud:judge', { text: outcome.label, color: outcome.color });
+    this.addDial(outcome.meter);
+    this.bus.emit('hud:judge', { text: t(GRADE_LABEL_KEY[outcome.grade]), color: outcome.color });
 
     S.laneFlash[lane] = 1;
     this.bus.emit('fx:burst', {
@@ -247,6 +321,9 @@ export class GameSession {
       color: LANE_COLORS[lane],
     });
     if (lane === 0) this.flash(0.14);
+    if (S.overdrive && outcome.grade === 'perfect' && S.combo % 6 === 0) {
+      this.bus.emit('fx:lightning');
+    }
 
     if (n.isSustain && n.duration > 0) {
       n.holding = true;
@@ -266,8 +343,8 @@ export class GameSession {
       n.broken = true;
       S.combo = 0;
       this.setMult();
-      this.addMeter(-1 * DIFF[S.diff].drain);
-      this.bus.emit('hud:judge', { text: 'HOLD BROKEN', color: '#ba1200' });
+      this.addDial(-1 * DIFF[S.diff].drain);
+      this.bus.emit('hud:judge', { text: t('judge.holdBroken'), color: '#ff3d2e' });
     }
     S.activeSustain[lane] = null;
     this.bus.emit('hud:dirty');
@@ -275,6 +352,7 @@ export class GameSession {
 
   update(dt: number, clock: number): void {
     const S = this.store;
+    this.missSubCooldown = Math.max(0, this.missSubCooldown - dt);
     if (S.phase === 'play') {
       S.songTime = this.now();
       this.tickPlay();
@@ -289,7 +367,7 @@ export class GameSession {
         this.lastBeat = beat;
         if (this.lastBeat % 2 === 0) S.kick = 1;
         else S.snare = 1;
-        if (this.lastBeat % 4 === 0) S.strobe = 1;
+        if (this.lastBeat % 4 === 0) this.requestStrobe(0.7);
       }
     }
 
@@ -315,8 +393,12 @@ export class GameSession {
       S.counts.miss++;
       S.combo = 0;
       this.setMult();
-      this.addMeter(-6 * D.drain);
-      this.bus.emit('hud:judge', { text: 'MISS', color: '#ba1200' });
+      this.addDial(-6 * D.drain);
+      this.bus.emit('hud:judge', { text: t('judge.miss'), color: '#ff3d2e' });
+      if (this.missSubCooldown <= 0 && S.phase === 'play') {
+        this.missSubCooldown = 6;
+        this.bus.emit('hud:subtitle', { text: t('sub.miss') });
+      }
       this.bus.emit('hud:dirty');
     }
 
@@ -331,7 +413,7 @@ export class GameSession {
         n.holding = false;
         S.activeSustain[l] = null;
         this.bus.emit('fx:burst', { lane: l, count: 10, color: LANE_COLORS[l] });
-        this.bus.emit('hud:judge', { text: 'HELD!', color: '#f2f4f3' });
+        this.bus.emit('hud:judge', { text: t('judge.held'), color: '#ffe600' });
         this.bus.emit('hud:dirty');
         continue;
       }
@@ -352,7 +434,7 @@ export class GameSession {
       const hi = S.env[4][idx];
       S.bassLevel += (bass - S.bassLevel) * 0.28;
       S.midLevel += ((mid + hi) * 0.5 - S.midLevel) * 0.22;
-      if (bass > 0.82) S.strobe = 1;
+      if (bass > 0.82) this.requestStrobe(S.overdrive ? 1 : 0.75);
       for (let b = 0; b < 5; b++) S.bands[b] += (S.env[b][idx] - S.bands[b]) * 0.35;
       const top = (mid + hi) * 0.5;
       if (bass - S.bassPrev > 0.16) S.kick = 1;
@@ -361,10 +443,10 @@ export class GameSession {
       S.midPrev = top;
     }
 
-    if (S.mult >= 4 && !S.pyroFired) {
+    if ((S.mult >= 4 || S.overdrive) && !S.pyroFired) {
       S.pyroFired = true;
       this.bus.emit('fx:pyro');
-    } else if (S.mult < 4) {
+    } else if (S.mult < 4 && !S.overdrive) {
       S.pyroFired = false;
     }
 
@@ -374,10 +456,18 @@ export class GameSession {
   private fail(): void {
     const S = this.store;
     S.phase = 'over';
+    S.overdrive = false;
+    S.ampBlown = true;
     this.audio.stop();
     this.audio.boo();
-    this.bus.emit('hud:visible', { on: false });
     this.bus.emit('hud:rage', { on: false });
+    this.bus.emit('hud:overdrive', { on: false });
+    this.bus.emit('hud:ampBlown', { on: true });
+    this.bus.emit('hud:judge', { text: t('callout.ampBlown'), color: '#ff3d2e' });
+    this.bus.emit('hud:subtitle', { text: t('sub.ampBlown') });
+    this.bus.emit('fx:ampBlown');
+    this.bus.emit('hud:dirty');
+
     const acc = computeAccuracyRatio(S.counts, S.judged, 0);
     this.bus.emit('song:ended', {
       songKey: `${S.fileName || 'demo'}:${S.diff}`,
@@ -385,24 +475,34 @@ export class GameSession {
       accRatio: acc,
       cleared: false,
     });
-    this.bus.emit('result:show', {
-      title: 'Song Failed',
-      color: '#ba1200',
-      shadow: '0 0 34px #ba1200,0 8px 0 #06090f',
-      subtitle: 'The Crowd Boos',
-    });
-    this.bus.emit('screen:show', { screen: 'result' });
+
+    // Brief blown-amp beat (650 ms) before revealing result screen
+    this.failTimer = setTimeout(() => {
+      this.failTimer = null;
+      this.bus.emit('hud:visible', { on: false });
+      this.bus.emit('result:show', {
+        title: t('result.failedTitle'),
+        color: '#ff3d2e',
+        shadow: '5px 5px 0 #000',
+        subtitle: t('result.failedSub'),
+        peakCrowdStage: S.peakCrowdStage,
+      });
+      this.bus.emit('screen:show', { screen: 'result' });
+    }, 650);
   }
 
   private finish(): void {
     const S = this.store;
     S.phase = 'over';
+    S.overdrive = false;
     this.audio.stop();
     this.audio.cheer();
     this.bus.emit('fx:confetti');
     this.bus.emit('hud:visible', { on: false });
     this.bus.emit('hud:rage', { on: false });
+    this.bus.emit('hud:overdrive', { on: false });
     const acc = computeAccuracyRatio(S.counts, S.judged, 1);
+    this.bus.emit('hud:subtitle', { text: acc > 0.92 ? t('sub.encore') : t('sub.complete') });
     this.bus.emit('song:ended', {
       songKey: `${S.fileName || 'demo'}:${S.diff}`,
       score: S.score,
@@ -410,10 +510,11 @@ export class GameSession {
       cleared: true,
     });
     this.bus.emit('result:show', {
-      title: acc > 0.92 ? 'Encore Earned' : 'Song Complete',
-      color: '#f2f4f3',
-      shadow: '4px 0 0 #ba1200,0 0 26px rgba(242,244,243,.4),0 8px 0 #06090f',
+      title: acc > 0.92 ? t('result.encoreTitle') : t('result.completeTitle'),
+      color: acc > 0.92 ? '#ffe600' : '#f4efe6',
+      shadow: '5px 5px 0 #000',
       subtitle: `${S.fileName} — ${S.diff.toUpperCase()}`,
+      peakCrowdStage: S.peakCrowdStage,
     });
     this.bus.emit('screen:show', { screen: 'result' });
   }

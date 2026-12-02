@@ -6,6 +6,7 @@ import {
 } from '../characters/characterSpec';
 import { loadBandProfile, type BandLocks, type BandSeeds } from '../characters/lineup';
 import type { KeyScheme, QualityMode } from '../core/config';
+import type { Locale } from '../core/i18n';
 import { randomUint32 } from '../core/rng';
 import {
   cloneGuitarSpec,
@@ -31,6 +32,8 @@ export interface ProfileSettings {
   reduceFlashing: boolean;
   reduceShake: boolean;
   subtitles: boolean;
+  subtitleSize: 'normal' | 'large';
+  locale: Locale;
 }
 
 export interface ProfileBest {
@@ -40,6 +43,7 @@ export interface ProfileBest {
 
 export interface Profile {
   schemaVersion: 2;
+  photosensitivityAck: boolean;
   firstRunDone: boolean;
   guitarist: CharacterSpec;
   band: BandSeeds;
@@ -52,9 +56,19 @@ export interface Profile {
   bests: Record<string, ProfileBest>;
 }
 
+function prefersReducedMotion(): boolean {
+  try {
+    return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  } catch {
+    return false;
+  }
+}
+
 export function createDefaultProfile(): Profile {
+  const reduced = prefersReducedMotion();
   return {
     schemaVersion: PROFILE_SCHEMA_VERSION,
+    photosensitivityAck: false,
     firstRunDone: false,
     guitarist: cloneCharacterSpec(DEFAULT_KIKI_SPEC),
     band: {
@@ -72,9 +86,11 @@ export function createDefaultProfile(): Profile {
       keyScheme: 'ergo',
       binds: {},
       syncOffsetMs: 0,
-      reduceFlashing: false,
-      reduceShake: false,
+      reduceFlashing: reduced,
+      reduceShake: reduced,
       subtitles: true,
+      subtitleSize: 'normal',
+      locale: 'en',
     },
     bests: {},
   };
@@ -185,6 +201,8 @@ export function migrateProfile(raw: unknown): MigrationResult {
 
   const profile: Profile = {
     schemaVersion: PROFILE_SCHEMA_VERSION,
+    photosensitivityAck:
+      o.photosensitivityAck !== undefined ? Boolean(o.photosensitivityAck) : Boolean(o.firstRunDone),
     firstRunDone: Boolean(o.firstRunDone),
     guitarist,
     band: {
@@ -205,6 +223,8 @@ export function migrateProfile(raw: unknown): MigrationResult {
       reduceFlashing: Boolean(rawSettings.reduceFlashing),
       reduceShake: Boolean(rawSettings.reduceShake),
       subtitles: rawSettings.subtitles !== undefined ? Boolean(rawSettings.subtitles) : true,
+      subtitleSize: rawSettings.subtitleSize === 'large' ? 'large' : 'normal',
+      locale: rawSettings.locale === 'id' ? 'id' : 'en',
     },
     bests,
   };

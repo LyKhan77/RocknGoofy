@@ -68,6 +68,8 @@ Amp-to-11 Dial, tangga energi crowd, Overdrive, HUD baru, layar sesuai spec, per
 
 **Exit:** meter terbaca jelas pada semua tier, "Kurangi kedipan" membatasi semua efek kedip.
 
+**Status (2026-12-02):** selesai. Implementasi: logika `Amp-to-11 Dial` (0–11, hysteresis Overdrive masuk ≥10 / keluar <9, multiplier ganda saat Overdrive, fail Amp Blown pada 0), tangga energi crowd 5 tahap (`1 Bosan` → `5 Serbu Panggung` dengan crowd-surf Tier A di tahap 4 & serbu barikade di tahap 5), serta `FlashRateLimiter` WCAG 2.3.1 (≤3 kedipan/detik) di `src/gameplay/dial.ts`; kamus i18n EN/ID (`src/core/i18n.ts`); 5 bentuk gem unik per lane (`● ▲ ■ ◆ ★`) di `src/gameplay/highway.ts` & keycaps HUD; efek 3D petir Overdrive Volt-Yellow & asap/percikan Amp Meledak (`src/venue/fx.ts`); UI/HUD bergaya **Thrash Neobrutalism × Amp Panel Metal** dengan font self-hosted OFL **Anton** & **Barlow** (`src/ui/tokens.css`, `src/styles/main.css`), jarum analog SVG Amp-to-11, equalizer metal beranimasi, subtitle announcer, kartu Pause, layar peringatan fotosensitivitas run pertama, serta toggle aksesibilitas (`Reduce Flashing`, `Reduce Shake`, `Subtitles`, `Lang EN/ID`). Terverifikasi: `npm run build` bersih, 29 unit test Vitest + Playwright e2e (termasuk hit-test anti click-trap & 0 console error) + cek visual 5 screenshot.
+
 ## Phase 6: Audio dan konten
 
 Lagu original dengan stem, SFX, announcer, chart tulis tangan, stem mute, Custom Song berlabel.

@@ -21,6 +21,7 @@ export class HighwayView {
   private readonly group: THREE.Group;
   private readonly deckMat: THREE.MeshStandardMaterial;
   private readonly fretMats: THREE.MeshBasicMaterial[] = [];
+  private readonly gemGeos: THREE.BufferGeometry[] = [];
   private readonly gems: THREE.Mesh[] = [];
   private readonly tails: THREE.Mesh[] = [];
   private readonly gemMats: THREE.MeshStandardMaterial[] = [];
@@ -150,10 +151,36 @@ export class HighwayView {
       );
     }
 
-    const gemGeo = new THREE.OctahedronGeometry(0.44, 0);
+    // 5 unique gem geometries per lane (circle, triangle, square, diamond, 5-point star)
+    // so colorblind players or custom NeckSkin palettes stay 100% readable.
+    const starShape = new THREE.Shape();
+    for (let p = 0; p < 10; p++) {
+      const a = (p / 10) * Math.PI * 2 - Math.PI / 2;
+      const rad = p % 2 === 0 ? 0.50 : 0.23;
+      if (p === 0) starShape.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else starShape.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    starShape.closePath();
+    const starGeo = new THREE.ExtrudeGeometry(starShape, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.03,
+      bevelSegments: 1,
+    });
+    starGeo.rotateX(-Math.PI / 2);
+    starGeo.center();
+
+    this.gemGeos = [
+      new THREE.CylinderGeometry(0.44, 0.44, 0.28, 18), // Lane 0: Circle / Disc
+      new THREE.CylinderGeometry(0.48, 0.48, 0.28, 3),  // Lane 1: Triangle
+      new THREE.BoxGeometry(0.68, 0.28, 0.68),          // Lane 2: Square
+      new THREE.OctahedronGeometry(0.46, 0),            // Lane 3: Diamond
+      starGeo,                                          // Lane 4: 5-Point Star
+    ];
+
     for (let i = 0; i < GEM_POOL; i++) {
-      const m = new THREE.Mesh(gemGeo, this.gemMats[0]);
-      m.scale.set(1, 0.55, 1);
+      const m = new THREE.Mesh(this.gemGeos[0], this.gemMats[0]);
       m.visible = false;
       m.frustumCulled = false;
       this.group.add(m);
@@ -317,12 +344,15 @@ export class HighwayView {
       if (headZ < 2.2 && !(n.hit || n.missed) && gi < GEM_POOL) {
         const m = this.gems[gi++];
         m.visible = true;
+        m.geometry = this.gemGeos[n.lane];
         m.material = this.gemMats[n.lane];
         m.position.set(LANE_X[n.lane], 0.34, headZ);
-        m.rotation.y = t * 1.9 + i;
-        m.rotation.z = Math.sin(t * 2 + i) * 0.12;
+        // Keep triangle, square, and star silhouettes clearly recognizable while spinning gently
+        m.rotation.y = n.lane === 3 ? t * 1.9 + i : Math.sin(t * 1.8 + i) * 0.22;
+        m.rotation.z = Math.sin(t * 2 + i) * 0.08;
         const pulse = 1 + Math.max(0, 1 - Math.abs(headZ) / 3) * 0.18;
-        m.scale.set(pulse, 0.55 * pulse, pulse);
+        const sy = n.lane === 3 ? 0.58 * pulse : pulse;
+        m.scale.set(pulse, sy, pulse);
       }
     }
 

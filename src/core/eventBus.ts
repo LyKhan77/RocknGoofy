@@ -1,6 +1,7 @@
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
+import type { Locale } from './i18n';
 
-export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | 'band' | 'creator' | 'gear' | null;
+export type ScreenId = 'photo' | 'menu' | 'loading' | 'result' | 'pad' | 'band' | 'creator' | 'gear' | null;
 
 export type NpcSlotRole = 'vocalist' | 'bassist' | 'drummer';
 export type GearTabId = 'guitar' | 'neck' | 'profile';
@@ -49,6 +50,17 @@ export interface AppEvents {
   'neckSkin:updated': { laneColors: readonly string[] };
   'song:ended': { songKey: string; score: number; accRatio: number; cleared: boolean };
 
+  // Accessibility & Photosensitivity
+  'action:ackPhoto': { enableSafeMode: boolean };
+  'action:setAccessibility': {
+    reduceFlashing?: boolean;
+    reduceShake?: boolean;
+    subtitles?: boolean;
+    subtitleSize?: 'normal' | 'large';
+    locale?: Locale;
+  };
+  'accessibility:updated': void;
+
   // Input lane events
   'input:laneDown': { lane: number };
   'input:laneUp': { lane: number };
@@ -63,6 +75,9 @@ export interface AppEvents {
   'hud:pause': { paused: boolean };
   'hud:dirty': void;
   'hud:rage': { on: boolean };
+  'hud:overdrive': { on: boolean };
+  'hud:ampBlown': { on: boolean };
+  'hud:subtitle': { text: string };
   'hud:judge': { text: string; color: string };
   'result:show': {
     title: string;
@@ -71,10 +86,13 @@ export interface AppEvents {
     subtitle: string;
     grade?: string;
     picksEarned?: number;
+    peakCrowdStage?: 1 | 2 | 3 | 4 | 5;
   };
   'fx:burst': { lane: number; count: number; color: number };
   'fx:pyro': void;
   'fx:confetti': void;
+  'fx:lightning': void;
+  'fx:ampBlown': void;
 }
 
 type Handler<T> = (payload: T) => void;

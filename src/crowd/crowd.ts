@@ -366,7 +366,15 @@ export class CrowdSystem {
   update(t: number, store: GameState): void {
     const bass = store.bassLevel;
     const mid = store.midLevel;
+    const stage = store.phase === 'play' ? store.crowdStage : 3;
     const doNearStep = this.nearTick++ % this.updateEvery === 0;
+
+    // 5-stage Crowd Energy Ladder (GDD §5.4):
+    // 1 Bored -> 2 Nodding -> 3 Jumping + Phones -> 4 Crowd-Surf -> 5 Stage Invasion
+    const jumpScale = stage === 1 ? 0.14 : stage === 2 ? 0.38 : stage === 3 ? 1.0 : stage === 4 ? 1.3 : 1.55;
+    const bangScale = stage === 1 ? 0.2 : stage === 2 ? 0.75 : 1.1;
+    const phoneBright = stage <= 1 ? 0.12 : stage === 2 ? 0.35 : stage === 3 ? 0.9 : 1.15;
+    const stageSurge = stage >= 5 ? -2.2 : stage === 4 ? -1.1 : -Math.min(1, store.combo / 40) * 1.0;
 
     // Phone screens twinkle (throttled with tier update cadence)
     if (doNearStep) {
@@ -374,7 +382,7 @@ export class CrowdSystem {
       const PB = this.phoneBase;
       for (let i = 0; i < this.activePhoneCount; i++) {
         const o = i * 3;
-        const f = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + this.phonePhase[i]));
+        const f = (0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + this.phonePhase[i]))) * phoneBright;
         PC[o] = PB[o] * f;
         PC[o + 1] = PB[o + 1] * f;
         PC[o + 2] = PB[o + 2] * f;
@@ -385,9 +393,9 @@ export class CrowdSystem {
       const A = this.crowdArr;
       const H = this.crowdHeadArr;
       const R = this.crowdArmArr;
-      const jumpAmp = 0.35 + bass * 1.5;
-      const surge = -Math.min(1, store.combo / 40) * 1.5;
-      const bangAmp = 0.30 + mid * 0.75;
+      const jumpAmp = (0.35 + bass * 1.5) * jumpScale;
+      const surge = stageSurge;
+      const bangAmp = (0.30 + mid * 0.75) * bangScale;
       for (let i = 0; i < this.activeNearCount; i++) {
         const ph = this.crowdPhase[i];
         const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * jumpAmp;
@@ -414,7 +422,7 @@ export class CrowdSystem {
         A[o + 13] = CROWD_BASE_Y + jump;
         A[o + 14] = this.crowdZ[i] + surge;
         A[o + 15] = 1;
-        const up = this.crowdArmUp[i];
+        const up = stage >= 3 && this.crowdArmUp[i];
         for (let k = 0; k < 16; k++) {
           const val = A[o + k];
           H[o + k] = val;
@@ -425,16 +433,27 @@ export class CrowdSystem {
       this.crowdHeads.instanceMatrix.needsUpdate = true;
       this.crowdArms.instanceMatrix.needsUpdate = true;
 
-      // Animate featured front-row Crowd Tier A individually
+      // Animate featured front-row Crowd Tier A individually (with Stage 4+ crowd-surfing!)
       for (let i = 0; i < this.activeTierACount; i++) {
         const rig = this.tierARigs[i];
         const ph = rig.phase;
-        const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * (0.28 + bass * 1.1);
-        rig.root.position.y = rig.baseY + jump;
-        rig.head.rotation.x = Math.sin(t * 9.0 + ph) * (0.18 + mid * 0.45);
-        const cheer = -2.2 - Math.abs(Math.sin(t * 5.2 + ph)) * 0.45;
-        rig.arms[0].sh.rotation.x = cheer;
-        rig.arms[1].sh.rotation.x = cheer;
+        const isSurfer = stage >= 4 && i % 7 === 0;
+        if (isSurfer) {
+          // Lifted horizontally above the pit and drifting across the barricade
+          rig.root.position.y = rig.baseY + 2.35 + Math.sin(t * 4.5 + ph) * 0.25;
+          rig.root.rotation.z = Math.PI * 0.46 + Math.sin(t * 3.1 + ph) * 0.14;
+          rig.head.rotation.x = 0.2;
+          rig.arms[0].sh.rotation.x = -2.6;
+          rig.arms[1].sh.rotation.x = -2.6;
+        } else {
+          rig.root.rotation.z = 0;
+          const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * (0.28 + bass * 1.1) * jumpScale;
+          rig.root.position.y = rig.baseY + jump;
+          rig.head.rotation.x = Math.sin(t * 9.0 + ph) * (0.18 + mid * 0.45) * bangScale;
+          const cheer = stage <= 1 ? -0.35 : -2.2 - Math.abs(Math.sin(t * 5.2 + ph)) * 0.45;
+          rig.arms[0].sh.rotation.x = cheer;
+          rig.arms[1].sh.rotation.x = cheer;
+        }
       }
     }
 

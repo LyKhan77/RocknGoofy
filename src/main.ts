@@ -1,3 +1,7 @@
+import '@fontsource/anton/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/700.css';
+import '@fontsource/barlow/800.css';
 import './styles/main.css';
 import { AudioEngine } from './audio/context';
 import {
@@ -23,6 +27,7 @@ import {
 } from './characters/lineup';
 import type { QualityMode, QualityTier } from './core/config';
 import { EventBus, type GearTabId } from './core/eventBus';
+import { setLocale } from './core/i18n';
 import { startMainLoop } from './core/loop';
 import { createStore } from './core/store';
 import { HighwayView } from './gameplay/highway';
@@ -412,6 +417,37 @@ function boot(): void {
     applyNeckSkinLive();
     bus.emit('gear:updated', {});
   });
+  const applyAccessibility = (): void => {
+    store.reduceFlashing = profile.settings.reduceFlashing;
+    store.reduceShake = profile.settings.reduceShake;
+    store.subtitles = profile.settings.subtitles;
+    store.subtitleSize = profile.settings.subtitleSize;
+    setLocale(profile.settings.locale);
+    document.body.classList.toggle('reduce-flashing', store.reduceFlashing);
+    document.body.classList.toggle('reduce-shake', store.reduceShake);
+    bus.emit('accessibility:updated');
+  };
+
+  bus.on('action:ackPhoto', ({ enableSafeMode }) => {
+    profile.photosensitivityAck = true;
+    if (enableSafeMode) {
+      profile.settings.reduceFlashing = true;
+    }
+    saveProfile(profile);
+    applyAccessibility();
+    bus.emit('screen:show', { screen: profile.firstRunDone ? 'menu' : 'band' });
+  });
+
+  bus.on('action:setAccessibility', (patch) => {
+    if (patch.reduceFlashing !== undefined) profile.settings.reduceFlashing = patch.reduceFlashing;
+    if (patch.reduceShake !== undefined) profile.settings.reduceShake = patch.reduceShake;
+    if (patch.subtitles !== undefined) profile.settings.subtitles = patch.subtitles;
+    if (patch.subtitleSize !== undefined) profile.settings.subtitleSize = patch.subtitleSize;
+    if (patch.locale !== undefined) profile.settings.locale = patch.locale;
+    saveProfile(profile);
+    applyAccessibility();
+  });
+
   bus.on('action:importProfile', ({ text }) => {
     const res = importProfileJson(text);
     if (!res.ok) {
@@ -421,6 +457,7 @@ function boot(): void {
     profile = res.profile;
     saveProfile(profile);
     applyMode(profile.settings.quality);
+    applyAccessibility();
     rebuildBand();
     applyNeckSkinLive();
     const note = res.migratedFrom ? ` (migrated v${res.migratedFrom} → v${profile.schemaVersion})` : '';
@@ -449,10 +486,15 @@ function boot(): void {
   input.init();
   gamepad.init();
   binds.apply();
+  applyAccessibility();
   applyNeckSkinLive();
 
-  if (!profile.firstRunDone) {
+  if (!profile.photosensitivityAck) {
+    bus.emit('screen:show', { screen: 'photo' });
+  } else if (!profile.firstRunDone) {
     bus.emit('screen:show', { screen: 'band' });
+  } else {
+    bus.emit('screen:show', { screen: 'menu' });
   }
 
   startMainLoop(store, {

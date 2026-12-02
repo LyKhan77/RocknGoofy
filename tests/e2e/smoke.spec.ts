@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('first-run Band Lineup, Character Creator, Gear Shop + Picks + Profile import/export, live quality switching, and gameplay run cleanly', async ({ page }) => {
+test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Picks + Profile import/export, Accessibility, live quality switching, and gameplay run cleanly', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -9,7 +9,11 @@ test('first-run Band Lineup, Character Creator, Gear Shop + Picks + Profile impo
 
   await page.goto('/?debug=perf');
 
-  // First run lands on Band Lineup (ADR-0003)
+  // First run lands on unskippable Photosensitivity Warning (GDD §10, ui-ux-spec §3)
+  await expect(page.locator('#photoScreen')).toBeVisible();
+  await page.click('#btnPhotoOk');
+
+  // Next lands on Band Lineup (ADR-0003)
   await expect(page.locator('#bandScreen')).toBeVisible();
   await expect(page.locator('#bandCards .bandCard')).toHaveCount(4);
 
@@ -23,9 +27,27 @@ test('first-run Band Lineup, Character Creator, Gear Shop + Picks + Profile impo
   await page.click('#btnCreatorDone');
   await expect(page.locator('#bandScreen')).toBeVisible();
 
-  // Enter Main Menu
+  // Enter Main Menu & verify zero click-trap hidden overlays on visible buttons
   await page.click('#btnBandStart');
   await expect(page.locator('#menu')).toBeVisible();
+
+  const clickCheck = await page.evaluate(() => {
+    const btn = document.getElementById('btnDemo')!;
+    const r = btn.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return Boolean(top && btn.contains(top));
+  });
+  expect(clickCheck).toBe(true);
+
+  // Test Accessibility toggles ("Reduce Flashing", "Reduce Shake", "Subtitles", "Locale")
+  await page.click('#btnReduceFlash');
+  await expect(page.locator('body')).toHaveClass(/\breduce-flashing\b/);
+  await page.click('#btnReduceShake');
+  await expect(page.locator('body')).toHaveClass(/\breduce-shake\b/);
+  await page.click('#btnLocale');
+  await expect(page.locator('#btnLocale')).toContainText('Lang: ID');
+  await page.click('#btnLocale');
+  await expect(page.locator('#btnLocale')).toContainText('Lang: EN');
 
   // Open Gear & Picks shop: unlock Single-Cut (40P from 50P starter), test NeckSkin & Profile export/import
   await page.click('#btnGear');
@@ -64,15 +86,19 @@ test('first-run Band Lineup, Character Creator, Gear Shop + Picks + Profile impo
   );
   expect(stayedAlive).toBe(true);
 
-  // Start built-in demo riff and verify HUD + pause
+  // Start built-in demo riff and verify Amp-to-11 Dial HUD, unique lane glyphs, & Pause card
   await page.click('#btnDemo');
   await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 15_000 });
+  await expect(page.locator('#ampDialWrap')).toBeVisible();
+  await expect(page.locator('#dialVal')).toHaveText('5.5');
+  await expect(page.locator('#keyRow .shapeGlyph')).toHaveCount(5);
+
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(100);
   await page.keyboard.up('KeyD');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pauseTag')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.click('#btnResume');
   await expect(page.locator('#pauseTag')).toBeHidden();
 
   expect(errors).toEqual([]);

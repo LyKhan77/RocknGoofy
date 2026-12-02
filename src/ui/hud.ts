@@ -1,11 +1,21 @@
 import { LANE_COLORS } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import { t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
+
+const LANE_SHAPE_GLYPHS = ['●', '▲', '■', '◆', '★'] as const;
 
 function el(id: string): HTMLElement {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Missing DOM element #${id}`);
   return node;
+}
+
+function dialZoneKey(dial: number, overdrive: boolean): I18nKey {
+  if (overdrive || dial >= 10) return 'dial.zone.overdrive';
+  if (dial >= 7) return 'dial.zone.hot';
+  if (dial >= 3) return 'dial.zone.warm';
+  return 'dial.zone.cold';
 }
 
 export class HudView {
@@ -15,8 +25,13 @@ export class HudView {
   private readonly notesLeft = el('notesLeft');
   private readonly mult = el('mult');
   private readonly combo = el('combo');
-  private readonly meter = el('meterFill');
-  private readonly meterWrap = el('meterWrap');
+  private readonly comboBox = el('comboBox');
+  private readonly ampDialWrap = el('ampDialWrap');
+  private readonly dialNeedleGroup = el('dialNeedleGroup');
+  private readonly dialVal = el('dialVal');
+  private readonly dialZoneTag = el('dialZoneTag');
+  private readonly crowdStageBadge = el('crowdStageBadge');
+  private readonly subtitleBar = el('subtitleBar');
   private readonly judge = el('judge');
   private readonly rage = el('rage');
   private readonly flash = el('flash');
@@ -27,18 +42,56 @@ export class HudView {
   private caps: HTMLDivElement[] = [];
   private activeLaneHex: string[] = LANE_COLORS.map((c) => '#' + c.toString(16).padStart(6, '0'));
   private dirty = false;
+  private displayedScore = 0;
+  private subtitleTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingJudge: { text: string; color: string } | null = null;
 
   constructor(
     private readonly store: GameState,
-    bus: EventBus,
+    private readonly bus: EventBus,
     private readonly formatKey: (code: string | null | undefined) => string,
     private readonly onCapDown: (lane: number) => void,
     private readonly onCapUp: (lane: number) => void,
   ) {
-    bus.on('hud:visible', ({ on }) => this.hud.classList.toggle('on', on));
+    el('btnResume').onclick = (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.bus.emit('action:togglePause');
+    };
+    el('btnPauseRestart').onclick = (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.bus.emit('action:restart');
+    };
+    el('btnPauseMenu').onclick = (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.bus.emit('action:toMenu');
+    };
+
+    bus.on('hud:visible', ({ on }) => {
+      this.hud.classList.toggle('on', on);
+      if (on) {
+        this.displayedScore = this.store.score;
+        this.dirty = true;
+      } else {
+        this.hideSubtitle();
+      }
+    });
     bus.on('hud:pause', ({ paused }) => this.pauseTag.classList.toggle('hidden', !paused));
     bus.on('hud:rage', ({ on }) => this.rage.classList.toggle('on', on));
+    bus.on('hud:overdrive', ({ on }) => {
+      this.rage.classList.toggle('overdrive', on);
+      this.comboBox.classList.toggle('overdrive', on);
+      this.ampDialWrap.classList.toggle('overdrive', on);
+      this.dirty = true;
+    });
+    bus.on('hud:ampBlown', ({ on }) => {
+      this.ampDialWrap.classList.toggle('blown', on);
+    });
+    bus.on('hud:subtitle', ({ text }) => this.showSubtitle(text));
+    bus.on('accessibility:updated', () => {
+      this.subtitleBar.classList.toggle('large', this.store.subtitleSize === 'large');
+      if (!this.store.subtitles) this.hideSubtitle();
+      this.dirty = true;
+    });
     bus.on('hud:dirty', () => {
       this.dirty = true;
     });
@@ -68,12 +121,38 @@ export class HudView {
     });
   }
 
+  private showSubtitle(text: string): void {
+    if (!this.store.subtitles || !text) return;
+    this.subtitleBar.textContent = text;
+    this.subtitleBar.classList.toggle('large', this.store.subtitleSize === 'large');
+    this.subtitleBar.classList.add('show');
+    if (this.subtitleTimer) clearTimeout(this.subtitleTimer);
+    this.subtitleTimer = setTimeout(() => {
+      this.subtitleBar.classList.remove('show');
+      this.subtitleTimer = null;
+    }, 3200);
+  }
+
+  private hideSubtitle(): void {
+    if (this.subtitleTimer) {
+      clearTimeout(this.subtitleTimer);
+      this.subtitleTimer = null;
+    }
+    this.subtitleBar.classList.remove('show');
+  }
+
   private buildCaps(keys: readonly string[]): void {
     this.keyRow.innerHTML = '';
     this.caps = keys.map((code, i) => {
       const d = document.createElement('div');
       d.className = 'keyCap';
-      d.textContent = this.formatKey(code);
+      const keySpan = document.createElement('span');
+      keySpan.textContent = this.formatKey(code);
+      const glyphSpan = document.createElement('span');
+      glyphSpan.className = 'shapeGlyph';
+      glyphSpan.textContent = LANE_SHAPE_GLYPHS[i] ?? '●';
+      d.append(keySpan, glyphSpan);
+
       const hex = this.activeLaneHex[i] ?? '#' + LANE_COLORS[i].toString(16).padStart(6, '0');
       d.style.borderColor = hex;
       d.style.color = hex;
@@ -105,7 +184,12 @@ export class HudView {
   }
 
   flush(): void {
-    if (this.store.flashAlpha > 0.002) {
+    if (this.store.reduceFlashing) {
+      if (this.store.flashAlpha !== 0) {
+        this.store.flashAlpha = 0;
+        this.flash.style.opacity = '0';
+      }
+    } else if (this.store.flashAlpha > 0.002) {
       this.store.flashAlpha *= 0.82;
       this.flash.style.opacity = this.store.flashAlpha.toFixed(3);
     } else if (this.store.flashAlpha !== 0) {
@@ -113,11 +197,19 @@ export class HudView {
       this.flash.style.opacity = '0';
     }
 
+    // Smooth score count-up tween (no jarring value teleport)
+    if (this.displayedScore !== this.store.score) {
+      const diff = this.store.score - this.displayedScore;
+      this.displayedScore =
+        Math.abs(diff) <= 8 ? this.store.score : this.displayedScore + Math.round(diff * 0.35);
+      this.score.textContent = this.displayedScore.toLocaleString('en-US');
+    }
+
     if (this.pendingJudge) {
       const { text, color } = this.pendingJudge;
       this.judge.textContent = text;
       this.judge.style.color = color;
-      this.judge.style.textShadow = `0 0 26px ${color},0 5px 0 #06090f`;
+      this.judge.style.textShadow = `5px 5px 0 #000000, 0 0 22px ${color}`;
       this.judge.classList.remove('pop');
       void this.judge.offsetWidth;
       this.judge.classList.add('pop');
@@ -132,11 +224,20 @@ export class HudView {
 
   private renderStats(): void {
     const S = this.store;
-    this.score.textContent = S.score.toLocaleString('en-US');
     this.combo.textContent = String(S.combo);
-    this.mult.textContent = S.mult + 'x';
-    this.meter.style.height = S.meter + '%';
-    this.meterWrap.classList.toggle('danger', S.meter < 25);
+    this.mult.textContent = S.overdrive ? `${S.mult}x ⚡` : `${S.mult}x`;
+
+    // Amp-to-11 Analog Dial (-90deg at 0 -> +90deg at 11)
+    const angleDeg = -90 + (S.dial / 11) * 180;
+    this.dialNeedleGroup.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+    this.dialVal.textContent = S.dial.toFixed(1);
+    this.dialZoneTag.textContent = t(dialZoneKey(S.dial, S.overdrive));
+    this.crowdStageBadge.textContent = t(`crowd.${S.crowdStage}` as I18nKey);
+
+    this.ampDialWrap.classList.toggle('danger', S.dial < 3);
+    this.ampDialWrap.classList.toggle('hot', S.dial >= 7 && !S.overdrive);
+    this.ampDialWrap.classList.toggle('overdrive', S.overdrive);
+
     const hits = S.counts.perfect + S.counts.great + S.counts.ok;
     const acc = S.judged
       ? Math.round(((S.counts.perfect + S.counts.great * 0.7 + S.counts.ok * 0.4) / S.judged) * 100)

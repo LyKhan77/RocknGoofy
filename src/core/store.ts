@@ -32,6 +32,15 @@ export interface GameState {
   best: number;
   mult: number;
   meter: number;
+  dial: number;
+  overdrive: boolean;
+  crowdStage: 1 | 2 | 3 | 4 | 5;
+  peakCrowdStage: 1 | 2 | 3 | 4 | 5;
+  ampBlown: boolean;
+  reduceFlashing: boolean;
+  reduceShake: boolean;
+  subtitles: boolean;
+  subtitleSize: 'normal' | 'large';
   counts: JudgeCounts;
   totalNotes: number;
   judged: number;
@@ -79,6 +88,15 @@ export function createStore(initialMode: QualityMode, initialProfile: QualityPro
     best: 0,
     mult: 1,
     meter: 50,
+    dial: 5.5,
+    overdrive: false,
+    crowdStage: 3,
+    peakCrowdStage: 3,
+    ampBlown: false,
+    reduceFlashing: false,
+    reduceShake: false,
+    subtitles: true,
+    subtitleSize: 'normal',
     counts: { perfect: 0, great: 0, ok: 0, miss: 0 },
     totalNotes: 0,
     judged: 0,
