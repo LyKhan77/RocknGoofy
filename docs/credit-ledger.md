@@ -1,23 +1,65 @@
 # Credit Ledger
 
-Batas total: **$20 per bulan** untuk semua layanan generate (Genex dan ElevenLabs; ElevenLabs juga dipakai untuk gambar, lihat [ADR-0007](adr/0007-images-via-elevenlabs.md)). Jika salah satu layanan ternyata punya kredit terpisah, perbarui baris ini.
+Anggaran: **$20 per bulan** untuk Genex (gambar, model 3D, dan audio). Semua aset AI dari Genex ([ADR-0008](adr/0008-ai-asset-sources.md), [ADR-0009](adr/0009-props-via-genex-model.md)).
 
 ## Aturan
 
-1. Cek saldo dan harga sebelum setiap generate.
+1. Cek saldo dan harga sebelum setiap generate (`npx @genex-ai/cli-demo@latest doctor`).
 2. Setiap generate dicatat, termasuk yang ditolak.
 3. Aset diterima hanya jika lolos [gate QC](tech/asset-pipeline.md).
-4. Alokasi per layanan diisi setelah Phase 0 memverifikasi harga. Jangan melewati batas bulanan.
+4. Jangan melewati batas bulanan.
 
-## Alokasi bulan berjalan
+## Harga Genex (diverifikasi lewat `doctor`, 2026-11-20)
 
-| Layanan | Alokasi | Terpakai | Sisa |
+1 kredit = $0.01. Tidak ada langganan untuk tools. Kredit tambahan dibeli sebagai pack lewat Stripe Checkout (ukuran minimum belum diketahui). Generate yang gagal dikembalikan otomatis. Kredit gratis bisa kedaluwarsa.
+
+| Lane | Backend | Kredit per generate |
+|---|---|---|
+| `model` | Tripo | 35 (dasar; knob seperti `--texture`, `--face-limit` menambah harga di quote) |
+| `image` | fal-image | 5 |
+| `texture` | Gemini | 6 |
+| `sfx` | ElevenLabs | 2 |
+| `music` | ElevenLabs Music | 27 |
+| `voice` | ElevenLabs Voice | 12 |
+
+Lane lain (tidak dipakai): `video` 23, `character` 64, `character_motion` 46, `model_segment` 46, `model_rig` 29, `model_animation` 12.
+
+Saldo 2026-11-20: **158 kredit**, dengan refill mingguan sampai 200 (berikutnya 26 November). Diasumsikan refill mengisi sampai lantai 200, bukan menambah 200.
+Verifikasi `doctor` 2026-12-02 (CLI 1.46.6): awal **158 kredit**, setelah `prop.amp-stack` (`model`, 35 cr) tersisa **123 kredit**, 12/12 lane aktif. Harga nyata `--image --face-limit 4000 --texture standard`: **35 kredit**.
+
+Meshy tidak dipakai lagi sejak 2026-12-02 (langganan dihentikan).
+
+## Estimasi slice
+
+| Kebutuhan | Jumlah (asumsi) | Kredit |
+|---|---|---|
+| Gambar konsep (`image`) | 15–30 | 75–150 |
+| Texture (`texture`) | 6–10 | 36–60 |
+| Musik (`music`) | 3–5 generate | 81–135 |
+| SFX (`sfx`) | 30–45 | 60–90 |
+| Suara announcer (`voice`) | 25 baris, 1–1.5 percobaan | 300–450 |
+| Prop 3D (`model`) | 12–24 generate (6–8 prop × 2–3 percobaan) | 420–840+ (35 dasar per generate, belum termasuk knob) |
+| **Total Genex** | | **972–1.725+** ($9,72–$17,25+) |
+
+Total masih di bawah $20 per bulan bila knob menambah sedikit. Saldo gratis mingguan (refill ke 200) tidak cukup untuk batch prop sekaligus: cicil per minggu atau top-up. Harga nyata per kombinasi knob dicatat pada generate pertama.
+
+Yang belum diketahui: panjang maksimum dan stem pada `music`, serta apakah biaya `voice` per baris atau per panjang teks. Keduanya diukur pada generate pertama.
+
+## Alokasi bulan berjalan (batas atas, tentatif)
+
+| Lane | Alokasi | Terpakai | Sisa |
 |---|---|---|---|
-| Genex | (isi setelah Phase 0) | | |
-| ElevenLabs (audio + gambar) | (isi setelah Phase 0) | | |
+| `image` | 150 | 0 | 150 |
+| `model` | 840 | 35 | 805 |
+| `texture` | 60 | 0 | 60 |
+| `music` | 135 | 0 | 135 |
+| `sfx` | 90 | 0 | 90 |
+| `voice` | 450 | 0 | 450 |
 
 ## Catatan
 
-| Tanggal | Layanan | Subjek | Prompt (path) | Biaya | Hasil | File |
+| Tanggal | Layanan | Subjek | Prompt (path) | Kredit | Hasil | File |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-02 | MaPic (LAN, Qwen-Image 2.1) | `style-anchor` (try 1) | `docs/art/prompts/style-anchor.md` | 0 | Diterima | `docs/art/style-anchor-v1.png` |
+| 2026-12-02 | MaPic (LAN, Qwen-Image 2.1 + rembg) | `prop.amp-stack` konsep (try 1) | `docs/art/prompts/props.md` | 0 | Diterima | `inbox/prop.amp-stack-concept.png` |
+| 2026-12-02 | Genex `model` (Tripo, `--image --face-limit 4000 --texture standard`) | `prop.amp-stack` 3D (try 1, id `cmx5tupn901a43aml13g5xhym`) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender lolos, Draco) | `public/assets/models/amp-stack.glb` |

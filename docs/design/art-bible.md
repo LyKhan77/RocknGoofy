@@ -76,7 +76,7 @@ Variasi tipe badan: kurus, regular, gendut, tinggi, pendek. Perilaku mengikuti t
 
 Festival tetap procedural dan dipertahankan (sky dome, ferris wheel, skyline, palm, light mast, LED wall, truss, haze). Peningkatan slice:
 
-- 6–8 prop statis dari Genex yang dibersihkan di Blender: stack amp, speaker tower, banner pole, riser berlogo, canister pyro, flight case, mic stand, dan satu prop lagi sesuai kebutuhan.
+- 6–8 prop statis dari lane `model` Genex yang dibersihkan di Blender, dengan prompt di [docs/art/prompts](../art/prompts/props.md): stack amp, speaker tower, banner pole, riser berlogo, canister pyro, flight case, mic stand, dan satu prop lagi sesuai kebutuhan.
 - Konten LED wall bergilir yang terhubung ke tahap energi crowd.
 - Pyro dan konfeti untuk Overdrive.
 - Seluruh stage dibungkus `VenueSpec` agar venue lain bisa ditambah pasca-slice.
@@ -89,7 +89,7 @@ Festival tetap procedural dan dipertahankan (sky dome, ferris wheel, skyline, pa
 
 ## 9. Proses konsep
 
-1. Satu gambar **style anchor** dibuat dan disetujui. Semua generate berikutnya memakainya sebagai referensi.
+1. Satu gambar **style anchor** dibuat dan disetujui. Lane `image` Genex tidak punya flag referensi gaya, jadi gaya dikunci dengan blok prompt gaya yang sama di setiap generate. Anchor dipakai untuk menilai konsistensi dan sebagai input `--edit` bila perlu.
 2. Konsep karakter dibuat sebagai turnaround sheet: depan, samping, belakang, A-pose, latar polos. Disimpan di `docs/art/`.
 3. Sheet menjadi kontrak untuk `img2threejs` saat membangun rig dasar dan part library.
 4. Provenance setiap gambar dicatat di [credit-ledger](../credit-ledger.md).

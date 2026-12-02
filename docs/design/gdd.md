@@ -65,7 +65,7 @@ Satu nilai dial menggerakkan lima tahap crowd, kecerahan phone sea, konten LED w
 
 ### 5.5 Stem gitar mute saat miss
 
-Saat note meleset, stem gitar lead di-duck dan terdengar gesekan salah. Pulih saat note berikutnya kena. Butuh stem terpisah (lihat [audio-bible](audio-bible.md)).
+Saat note meleset, stem gitar lead di-duck dan terdengar gesekan salah. Pulih saat note berikutnya kena. Stem terpisah tidak tersedia dari lane `music`, jadi caranya masih terbuka (lihat [audio-bible](audio-bible.md)).
 
 ### 5.6 Callout judgement
 
@@ -137,4 +137,6 @@ Multiplayer, leaderboard online, editor stiker/decal, tangga venue, keyboardist 
 
 - Nilai tuning Amp-to-11 Dial dan multiplier Overdrive.
 - Format audio final (lihat [audio-bible](audio-bible.md)).
+- Cara mempertahankan mekanik stem mute tanpa stem terpisah.
+- Suara announcer: satu dari 6 preset lane `voice`.
 - Apakah klip sinematik Gitaris cukup sebagai keyframe track pada rig pivot ([ADR-0006](../adr/0006-animation.md)).

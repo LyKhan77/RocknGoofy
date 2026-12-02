@@ -1,6 +1,6 @@
 # ADR-0007: Gambar konsep dibuat lewat ElevenLabs
 
-Status: diterima, 2026-11-20. Menggantikan pilihan SpriteCook di rancangan awal (Q14).
+Status: digantikan oleh [ADR-0008](0008-ai-asset-sources.md), 2026-11-20. Semula menggantikan pilihan SpriteCook di rancangan awal (Q14). Alasan penggantian: Genex tidak menyediakan ElevenLabs untuk gambar, dan pemilik proyek hanya punya akun Genex.
 
 ## Konteks
 

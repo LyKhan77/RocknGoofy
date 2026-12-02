@@ -17,7 +17,9 @@ Bahasa: Bahasa Indonesia, dengan istilah teknis tetap dalam bahasa Inggris. Teks
 | [tech/graphics-scalability.md](tech/graphics-scalability.md) | Sistem grafis adaptif: tier, GpuProbe, FrameGovernor, budget |
 | [roadmap.md](roadmap.md) | Fase kerja, exit criteria, risiko |
 | [credit-ledger.md](credit-ledger.md) | Catatan pemakaian kredit AI (batas $20 per bulan) |
+| [art/prompts/](art/prompts/README.md) | Prompt generate aset: style anchor dan prop |
 | [adr/](adr/) | Architecture Decision Record untuk keputusan besar |
+| [HANDOFF/](HANDOFF/) | Dokumen serah terima antar sesi atau agent |
 
 ## Aturan dokumen
 

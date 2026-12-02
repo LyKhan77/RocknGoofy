@@ -19,10 +19,10 @@ Urutan: **fondasi dulu**, lalu fitur dalam irisan vertikal. Game harus tetap jal
 - Tambah `?debug=perf` ke prototipe (fps, p95, `renderer.info`).
 - Ukur di minimal dua perangkat berbeda kelas dan simpan di `docs/tech/baseline.md`.
 - Ambil screenshot baseline untuk pembanding visual saat upgrade three.
-- Verifikasi generator 3D di Blender, saldo kredit, dan lisensi komersial ElevenLabs.
+- Verifikasi Genex (`doctor`), saldo kredit, dan lisensi output.
 - Buat style anchor dan satu turnaround sheet percobaan.
 
-**Status (2026-11-20):** overlay `?debug=perf` selesai. Baseline mesin A dan screenshot ada di [tech/baseline.md](tech/baseline.md). Sisa: baseline di perangkat low-end dan Quality LOW, verifikasi Genex (Blender belum terhubung, addon perlu diperbarui), saldo kredit, dan lisensi ElevenLabs.
+**Status (2026-12-02):** overlay `?debug=perf` selesai. Baseline mesin A dan screenshot ada di [tech/baseline.md](tech/baseline.md). Genex terverifikasi (12/12 lane aktif, saldo awal 158 → 123 kredit setelah prop pertama), Blender 5.2.0 LTS terverifikasi headless, dan sumber aset dikunci: gambar via MaPic LAN ([ADR-0010](adr/0010-images-via-mapic.md)), prop 3D via Genex `model` ([ADR-0009](adr/0009-props-via-genex-model.md)), audio via Genex ([ADR-0008](adr/0008-ai-asset-sources.md)), stem-mute offline via Demucs ([ADR-0011](adr/0011-stem-mute-offline-split.md)). Interpretasi animasi pivot rig dikonfirmasi ([ADR-0006](adr/0006-animation.md)). **Uji pipeline aset pertama selesai dan lolos QC:** [style-anchor-v1.png](art/style-anchor-v1.png) (0 cr) → `prop.amp-stack` (35 cr, 3.790 tri, Draco) di `public/assets/models/amp-stack.glb`. Sisa Phase 0: baseline perangkat low-end & Quality LOW (di perangkat target), serta ukur biaya nyata `music`/`voice` saat masuk Phase 6.
 
 **Exit:** angka baseline tercatat, budget Phase 2 divalidasi atau direvisi, kredit dan lisensi terverifikasi.
 
@@ -68,7 +68,7 @@ Lagu original dengan stem, SFX, announcer, chart tulis tangan, stem mute, Custom
 
 ## Phase 7: Environment
 
-6–8 prop Genex lewat gate QC, konten LED, pyro dan konfeti, `VenueSpec`.
+6–8 prop hasil generator 3D lewat gate QC, konten LED, pyro dan konfeti, `VenueSpec`.
 
 **Exit:** semua aset lolos QC dan tercatat di manifest, budget tier terpenuhi.
 
@@ -83,7 +83,8 @@ Wizard kalibrasi, tutorial, perf pass, QA dua perangkat, credits dan disclosure 
 | Risiko | Mitigasi |
 |---|---|
 | Konsistensi gaya aset AI | Style anchor, gate QC, palet terkunci |
-| Generator Genex dan ElevenLabs belum terverifikasi atau tidak terhubung | Verifikasi di Phase 0, siapkan jalur manual |
+| Gaya gambar konsep (fal-image) dan model 3D (Tripo) belum teruji konsisten | Uji satu gambar dan satu prop sebelum batch |
+| Mekanik stem mute tanpa stem terpisah | Putuskan lewat ADR sebelum Phase 6 (lihat audio-bible) |
 | Angka performa adalah tebakan | Baseline Phase 0, tier tentatif |
 | Visual bergeser saat upgrade three | Screenshot baseline sebelum upgrade |
 | Scope melebar | Vertical slice dan daftar "di luar scope" di GDD |
@@ -91,3 +92,4 @@ Wizard kalibrasi, tutorial, perf pass, QA dua perangkat, credits dan disclosure 
 | Fotosensitivitas | Paket aksesibilitas wajib di Phase 5 |
 | Lisensi hosting | Vercel Hobby hanya non-komersial, lihat [ADR-0005](adr/0005-distribution.md) |
 | Format audio dan offset encoder | Verifikasi di Phase 6 |
+| Lisensi komersial output Genex belum final | Provenance di manifest, aset bisa diganti, cek ulang sebelum monetisasi atau Steam |

@@ -13,7 +13,7 @@ Pilih alat per kelas aset:
 - Band dan Gitaris: konsep gambar, lalu `img2threejs` membangun rig dasar dan part library. Karakter dibangun dari `CharacterSpec`.
 - Gitar dan NeckSkin: procedural penuh.
 - Crowd: archetype parametrik di `InstancedMesh`.
-- Prop statis: Genex → cleanup Blender → GLB (Draco, KTX2).
+- Prop statis: lane `model` Genex (lihat [ADR-0009](0009-props-via-genex-model.md)) → cleanup Blender → GLB (Draco, KTX2).
 - Blender: QC, cleanup, bake. Bukan alat authoring utama.
 
 ## Alternatif ditolak
