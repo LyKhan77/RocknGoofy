@@ -199,13 +199,17 @@ export class CrowdSystem {
     this.phones.frustumCulled = false;
     scene.add(this.phones);
 
-    // Festival totems & flags
-    const totemN = 34;
+    // Festival totems & flags — framed along the outer crowd wings so the center stage sightline stays open
+    const totemN = 28;
     const totemGeo = mergeParts([
-      { geo: new THREE.CylinderGeometry(0.05, 0.05, 3.4, 4), matrix: T.clone().makeTranslation(0, 1.7, 0) },
-      { geo: new THREE.BoxGeometry(1.1, 0.8, 0.06), matrix: T.clone().makeTranslation(0, 3.7, 0) },
+      { geo: new THREE.CylinderGeometry(0.045, 0.045, 3.2, 5), matrix: T.clone().makeTranslation(0, 1.6, 0) },
+      { geo: new THREE.BoxGeometry(0.95, 0.68, 0.06), matrix: T.clone().makeTranslation(0, 3.45, 0) },
     ]);
-    this.totems = new THREE.InstancedMesh(totemGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), totemN);
+    this.totems = new THREE.InstancedMesh(
+      totemGeo,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.14 }),
+      totemN,
+    );
     this.totems.frustumCulled = false;
     this.totemArr = this.totems.instanceMatrix.array as Float32Array;
     this.totemX = new Float32Array(totemN);
@@ -216,10 +220,11 @@ export class CrowdSystem {
 
     const ACCENT = [C_CRIMSON, C_BONE, C_STEEL, 0xe5a93b, 0x00d2ff];
     for (let i = 0; i < totemN; i++) {
-      this.totemX[i] = (Math.random() - 0.5) * 46;
-      this.totemZ[i] = -10 + Math.random() * 26;
-      this.totemY[i] = CROWD_BASE_Y + (i % 4 === 0 ? 2.6 : 1.4);
-      this.totemScale[i] = (i % 4 === 0 ? 1.35 : 0.9) + Math.random() * 0.25;
+      const side = i % 2 === 0 ? -1 : 1;
+      this.totemX[i] = side * (13.5 + Math.random() * 14.5);
+      this.totemZ[i] = -8 + Math.random() * 24;
+      this.totemY[i] = CROWD_BASE_Y + (i % 4 === 0 ? 2.0 : 1.1);
+      this.totemScale[i] = (i % 4 === 0 ? 1.05 : 0.78) + Math.random() * 0.18;
       this.totemPhase[i] = Math.random() * Math.PI * 2;
       this.totems.setColorAt(i, col.setHex(ACCENT[(Math.random() * ACCENT.length) | 0]));
     }
@@ -348,8 +353,10 @@ export class CrowdSystem {
     this.farCrowd.visible = this.activeFarCount > 0;
     this.farHeads.visible = this.activeFarCount > 0;
 
-    this.activePhoneCount = Math.min(QUALITY_POOL_MAX.phones, profile.phones);
-    this.phones.geometry.setDrawRange(0, this.activePhoneCount);
+    // Slice 1 feedback fix: disable floating white round phone-sea dots that cluttered the stage mood
+    this.activePhoneCount = 0;
+    this.phones.visible = false;
+    this.phones.geometry.setDrawRange(0, 0);
   }
 
   selfCheck(): boolean {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C_BONE, C_CRIMSON, C_HORIZON, C_NAVY, type QualityProfile } from '../core/config';
+import { C_BONE, C_HORIZON, C_NAVY, type QualityProfile } from '../core/config';
 import type { EventBus } from '../core/eventBus';
 import type { PerfHooks } from '../core/loop';
 import type { GameState } from '../core/store';
@@ -14,9 +14,10 @@ import { VenueStage } from '../venue/stage';
 import { FESTIVAL_VENUE_SPEC } from '../venue/venueSpec';
 import { Director } from './director';
 import { PostProcessor } from './post';
+import { createStageEnvironment } from './stageEnv';
 
-// shortcut: keep legacy non-color-managed pipeline during early phases for visual parity with r128 baseline; revisit when authoring PBR assets in Phase 7.
-THREE.ColorManagement.enabled = false;
+// Slice 1: Enable proper linear-workflow PBR color management (single ACES tone map in PostProcessor)
+THREE.ColorManagement.enabled = true;
 
 export class SceneHost {
   readonly renderer: THREE.WebGLRenderer;
@@ -52,31 +53,38 @@ export class SceneHost {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setClearColor(C_NAVY, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    // PostProcessor owns ACES Filmic tone mapping + sRGB conversion to avoid double tone-mapping
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.autoClear = false;
+
+    const stageEnv = createStageEnvironment(this.renderer);
 
     this.venueScene = new THREE.Scene();
     this.venueScene.background = new THREE.Color(C_HORIZON);
-    this.venueScene.fog = new THREE.Fog(C_HORIZON, 40, 220);
+    this.venueScene.fog = new THREE.FogExp2(0x191229, 0.0065);
+    this.venueScene.environment = stageEnv;
+    this.venueScene.environmentIntensity = store.quality.tier === 'low' ? 0.55 : 0.95;
 
     this.playScene = new THREE.Scene();
-    this.playScene.fog = new THREE.Fog(C_NAVY, 22, 82);
+    this.playScene.environment = stageEnv;
+    this.playScene.environmentIntensity = 0.85;
 
     const aspect = window.innerWidth / window.innerHeight;
     this.cineCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 400);
     this.cineCam.position.set(0, 6.5, 18);
     this.cineCam.lookAt(0, 3, -30);
 
-    this.playCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 400);
-    this.playCam.position.set(0, 4.6, 12);
-    this.playCam.lookAt(0, 5.4, -8);
+    this.playCam = new THREE.PerspectiveCamera(52, aspect, 0.1, 400);
+    this.playCam.position.set(0, 4.8, 11.2);
+    this.playCam.lookAt(0, 4.4, -12);
 
-    this.playScene.add(new THREE.AmbientLight(0x243352, 1.6));
-    const pk = new THREE.DirectionalLight(C_BONE, 0.75);
-    pk.position.set(0, 16, 14);
+    this.playScene.add(new THREE.AmbientLight(0x3a486b, 1.35));
+    const pk = new THREE.DirectionalLight(C_BONE, 1.25);
+    pk.position.set(2, 16, 14);
     this.playScene.add(pk);
-    this.playRim = new THREE.PointLight(C_CRIMSON, 1.2, 60, 2);
+    this.playRim = new THREE.PointLight(0xff2e93, 2.2, 60, 1.6);
     this.playRim.position.set(0, 5, -12);
     this.playScene.add(this.playRim);
 
@@ -105,6 +113,9 @@ export class SceneHost {
     this.currentRenderScale = renderScale;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.maxDpr));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.enabled = profile.tier !== 'low';
+    this.venueScene.environmentIntensity =
+      profile.tier === 'low' ? 0.55 : profile.tier === 'medium' ? 0.78 : 1.05;
     this.post.applyQuality(this.renderer, profile, renderScale);
     this.lights.applyQuality(profile);
     this.stage.applyQuality(profile);
@@ -170,14 +181,14 @@ export class SceneHost {
     }
 
     const bass = store.bassLevel;
-    const bob = (store.phase === 'play' ? bass : 0.15) * 0.035;
+    const bob = store.reduceShake ? 0 : (store.phase === 'play' ? bass : 0.15) * 0.025;
     this.playCam.position.x = Math.sin(t * 11) * bob;
-    this.playCam.position.y = 4.6 + Math.cos(t * 13) * bob;
-    this.playCam.lookAt(0, 5.4, -8);
-    this.playRim.intensity = 0.9 + bass * 2.2;
+    this.playCam.position.y = 4.8 + Math.cos(t * 13) * bob;
+    this.playCam.lookAt(0, 4.4, -12);
+    this.playRim.intensity = 1.4 + bass * 2.2;
 
     this.desiredBloomStrength =
-      0.52 + bass * 0.30 + (store.mult >= 4 ? 0.34 : 0) + store.strobe * 0.20;
+      0.38 + bass * 0.22 + (store.mult >= 4 || store.overdrive ? 0.28 : 0) + store.strobe * 0.16;
   }
 
   render(): void {

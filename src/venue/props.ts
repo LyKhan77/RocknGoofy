@@ -125,6 +125,12 @@ export class VenueProps {
           // Re-seat base cleanly onto y = 0 regardless of source pivot
           const scaledBox = new THREE.Box3().setFromObject(clone);
           clone.position.y -= scaledBox.min.y;
+          clone.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
           slot.clear();
           slot.add(clone);
         });

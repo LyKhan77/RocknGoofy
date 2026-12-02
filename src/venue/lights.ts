@@ -23,6 +23,7 @@ export class VenueLights {
   private readonly spotLights: THREE.SpotLight[] = [];
   private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.PointLight;
+  private readonly cyanRimLight: THREE.PointLight;
   private readonly strobeLight: THREE.PointLight;
   private readonly blindMesh: THREE.Mesh;
   private readonly blindMat: THREE.MeshBasicMaterial;
@@ -32,17 +33,35 @@ export class VenueLights {
   private blindersEnabled = true;
 
   constructor(scene: THREE.Scene, profile: QualityProfile) {
-    scene.add(new THREE.AmbientLight(0x1a2436, 1.1));
-    scene.add(new THREE.HemisphereLight(C_STEEL, 0x05070c, 0.55));
-    this.keyLight = new THREE.DirectionalLight(C_BONE, 0.45);
-    this.keyLight.position.set(0, 24, 14);
-    scene.add(this.keyLight);
+    // Anime-PBR stage lighting calibrated for linear ColorManagement + PMREM IBL
+    scene.add(new THREE.AmbientLight(0x282144, 0.75));
+    scene.add(new THREE.HemisphereLight(0x6d90c8, 0x181024, 0.85));
 
-    this.rimLight = new THREE.PointLight(C_CRIMSON, 1.6, 70, 2);
-    this.rimLight.position.set(0, 8, -18);
+    this.keyLight = new THREE.DirectionalLight(0xfff4e0, 1.85);
+    this.keyLight.position.set(8, 26, 6);
+    this.keyLight.target.position.set(0, -2, -28);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.camera.left = -26;
+    this.keyLight.shadow.camera.right = 26;
+    this.keyLight.shadow.camera.top = 20;
+    this.keyLight.shadow.camera.bottom = -14;
+    this.keyLight.shadow.camera.near = 4;
+    this.keyLight.shadow.camera.far = 72;
+    this.keyLight.shadow.bias = -0.0004;
+    this.keyLight.shadow.normalBias = 0.05;
+    scene.add(this.keyLight);
+    scene.add(this.keyLight.target);
+
+    // Dual anime stage rim lights: hot magenta stage-left + electric cyan stage-right
+    this.rimLight = new THREE.PointLight(0xff2e93, 28, 72, 1.6);
+    this.rimLight.position.set(-14, 7.5, -20);
     scene.add(this.rimLight);
 
-    this.strobeLight = new THREE.PointLight(C_BONE, 0, 90, 2);
+    this.cyanRimLight = new THREE.PointLight(0x19e3ff, 26, 72, 1.6);
+    this.cyanRimLight.position.set(14, 7.5, -20);
+    scene.add(this.cyanRimLight);
+
+    this.strobeLight = new THREE.PointLight(C_BONE, 0, 90, 1.6);
     this.strobeLight.position.set(0, 14, -10);
     scene.add(this.strobeLight);
 
@@ -205,9 +224,20 @@ export class VenueLights {
     this.dynamicBudget = profile.dynamicLights;
     this.blindersEnabled = profile.blinders;
 
-    // Gate dynamic lights cleanly by tier budget (2: key+rim, 4: +strobe+spot0, 6: +spot1)
+    // Tier-scaled directional PCFShadowMap (Low: off, Medium: 512, High: 1024, Ultra: 2048)
+    const mapSz =
+      profile.tier === 'ultra' ? 2048 : profile.tier === 'high' ? 1024 : profile.tier === 'medium' ? 512 : 0;
+    this.keyLight.castShadow = mapSz > 0;
+    if (mapSz > 0 && this.keyLight.shadow.mapSize.x !== mapSz) {
+      this.keyLight.shadow.mapSize.set(mapSz, mapSz);
+      this.keyLight.shadow.map?.dispose();
+      this.keyLight.shadow.map = null;
+    }
+
+    // Gate dynamic lights cleanly by tier budget
     this.keyLight.visible = true;
     this.rimLight.visible = this.dynamicBudget >= 2;
+    this.cyanRimLight.visible = this.dynamicBudget >= 2;
     this.strobeLight.visible = this.dynamicBudget >= 3;
     if (this.spotLights[0]) this.spotLights[0].visible = this.dynamicBudget >= 4;
     if (this.spotLights[1]) this.spotLights[1].visible = this.dynamicBudget >= 6;
@@ -240,9 +270,10 @@ export class VenueLights {
     }
 
     if (this.strobeLight.visible) {
-      this.strobeLight.intensity = store.reduceFlashing ? 0 : store.strobe * 4.5;
+      this.strobeLight.intensity = store.reduceFlashing ? 0 : store.strobe * 42;
     }
-    if (this.rimLight.visible) this.rimLight.intensity = 0.6 + bass * 1.7;
+    if (this.rimLight.visible) this.rimLight.intensity = 20 + bass * 28 + (store.overdrive ? 16 : 0);
+    if (this.cyanRimLight.visible) this.cyanRimLight.intensity = 18 + bass * 24;
 
     for (let i = 0; i < this.haze.length; i++) {
       const hz = this.haze[i];

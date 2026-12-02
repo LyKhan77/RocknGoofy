@@ -91,10 +91,11 @@ export class VenueStage {
     floorTex.repeat.set(16, 16);
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ map: floorTex, color: 0x090e17, roughness: 0.85, metalness: 0.45 }),
+      new THREE.MeshStandardMaterial({ map: floorTex, color: 0x161c2e, roughness: 0.78, metalness: 0.35 }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, -7.2, -20);
+    floor.receiveShadow = true;
     scene.add(floor);
 
     const deckTex = steel.clone();
@@ -102,16 +103,19 @@ export class VenueStage {
     deckTex.repeat.set(8, 4);
     const deck = new THREE.Mesh(
       new THREE.BoxGeometry(44, 2.4, 26),
-      new THREE.MeshStandardMaterial({ map: deckTex, color: 0x0b1020, roughness: 0.7, metalness: 0.6 }),
+      new THREE.MeshStandardMaterial({ map: deckTex, color: 0x202944, roughness: 0.34, metalness: 0.74 }),
     );
     deck.position.set(0, -3.4, -30);
+    deck.receiveShadow = true;
     scene.add(deck);
 
     const riser = new THREE.Mesh(
       new THREE.CylinderGeometry(5, 5.6, 1.8, 24),
-      new THREE.MeshStandardMaterial({ color: 0x080d17, roughness: 0.6, metalness: 0.7 }),
+      new THREE.MeshStandardMaterial({ color: 0x151d30, roughness: 0.48, metalness: 0.72 }),
     );
     riser.position.set(0, -1.3, -38);
+    riser.castShadow = true;
+    riser.receiveShadow = true;
     scene.add(riser);
   }
 

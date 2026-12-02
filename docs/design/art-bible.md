@@ -2,9 +2,12 @@
 
 ## 1. Arah visual
 
-**Goofy-heroic stadium rock, stylized caricature.** Proporsi dilebih-lebihkan (kepala besar, tangan besar, gitar raksasa). Shading toon 3-band dengan rim light. Palet neon panggung di atas latar gelap. Tidak realistis.
+**Anime / Manga Rock Festival — kombinasi Anime Cel-Shaded × Stylized Photorealistic PBR** (terinspirasi *Hi-Fi RUSH* / *Guilty Gear* / *Persona 5*):
+- **Karakter & Rambut:** Anime Cel-Shaded (2–3 band toon ramp tegas, Fresnel rim-light tajam, *angel-ring* highlight rambut, outline tinta hitam tipis, proporsi stylized heroik).
+- **Alat Musik (Gitar/Bass/Drum/Mic) & Prop Panggung:** Stylized PBR + Cel Accent (`MeshPhysicalMaterial` dengan `clearcoat` kilap cat bodi, `metalness`/`roughness` chrome & kayu terkalibrasi, memantulkan cahaya panggung lewat IBL `PMREM`).
+- **Environment & Lighting:** PBR Atmospheric Stage dengan `THREE.ColorManagement.enabled = true`, IBL environment map, directional shadow map (`PCFShadowMap`) + contact shadows, dan ACES Filmic exposure grading dalam satu mood panggung yang menyatu.
 
-Alasan: toon shading dan palet terkunci menutupi perbedaan kualitas antar aset hasil AI, dan murah di GPU.
+Semua gambar referensi gaya disimpan lokal di `refs/` (di `.gitignore`, dihasilkan via MaPic 0 cr) dan seluruh aset procedural diekspor ke `exports/glb/*.glb` untuk inspeksi langsung di Blender/3D Viewer.
 
 ## 2. Palet token
 

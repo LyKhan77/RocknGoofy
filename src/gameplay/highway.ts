@@ -38,35 +38,68 @@ export class HighwayView {
   private sparksDirty = false;
 
   constructor(playScene: THREE.Scene, bus: EventBus) {
+    // Slice 1 repositioning: sleek low-angle perspective (+4.5 deg) with top horizon fade-out
+    // so the highway occupies only the lower ~42% of the viewport, leaving ~58% upper stage unobstructed.
     this.group = new THREE.Group();
-    this.group.rotation.x = THREE.MathUtils.degToRad(35);
-    this.group.position.set(0, 2.2, 2.0);
+    this.group.rotation.x = THREE.MathUtils.degToRad(4.5);
+    this.group.position.set(0, 0.9, 2.0);
     playScene.add(this.group);
 
-    const L = TRAVEL_DIST + 8;
+    const L = 40;
+
+    // Smooth top horizon fade-out alphaMap (dissolves top ~38% of fretboard seamlessly into stage)
+    const fadeCanvas = document.createElement('canvas');
+    fadeCanvas.width = 4;
+    fadeCanvas.height = 256;
+    const fCtx = fadeCanvas.getContext('2d')!;
+    const grad = fCtx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, '#000000');
+    grad.addColorStop(0.38, '#ffffff');
+    grad.addColorStop(0.94, '#ffffff');
+    grad.addColorStop(1.0, '#666666');
+    fCtx.fillStyle = grad;
+    fCtx.fillRect(0, 0, 4, 256);
+    const fadeAlpha = new THREE.CanvasTexture(fadeCanvas);
+    fadeAlpha.wrapS = fadeAlpha.wrapT = THREE.ClampToEdgeWrapping;
 
     this.deckMat = new THREE.MeshStandardMaterial({
-      color: 0x0a1120,
-      roughness: 0.55,
-      metalness: 0.7,
+      color: 0x0d1224,
+      roughness: 0.45,
+      metalness: 0.45,
       transparent: true,
-      opacity: 0.94,
+      opacity: 0.80,
+      alphaMap: fadeAlpha,
+      depthWrite: false,
     });
     const deck = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W * 5 + 0.6, L), this.deckMat);
     deck.rotation.x = -Math.PI / 2;
-    deck.position.set(0, 0, -L / 2 + 4);
+    deck.position.set(0, 0, -L / 2 + 3.5);
     this.group.add(deck);
 
-    const lineMat = new THREE.MeshBasicMaterial({ color: C_STEEL, transparent: true, opacity: 0.55 });
+    const lineMat = new THREE.MeshBasicMaterial({
+      color: C_STEEL,
+      transparent: true,
+      opacity: 0.55,
+      alphaMap: fadeAlpha,
+      depthWrite: false,
+    });
     for (let i = 0; i <= 5; i++) {
       const x = -LANE_W * 2.5 + i * LANE_W;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, L), lineMat);
-      m.position.set(x, 0.02, -L / 2 + 4);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.055, L), lineMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.02, -L / 2 + 3.5);
       this.group.add(m);
     }
 
-    for (let z = 0; z > -L + 4; z -= 4) {
-      const fretMat = new THREE.MeshBasicMaterial({ color: C_STEEL, transparent: true, opacity: 0.20 });
+    for (let z = 0; z > -L + 3.5; z -= 3.5) {
+      const distFrac = Math.max(0, Math.min(1, (-z) / (L - 3.5)));
+      const fade = distFrac > 0.55 ? Math.max(0, 1 - (distFrac - 0.55) / 0.45) : 1;
+      const fretMat = new THREE.MeshBasicMaterial({
+        color: C_STEEL,
+        transparent: true,
+        opacity: 0.28 * fade,
+        depthWrite: false,
+      });
       this.fretMats.push(fretMat);
       const m = new THREE.Mesh(new THREE.BoxGeometry(LANE_W * 5, 0.02, 0.06), fretMat);
       m.position.set(0, 0.015, z);
@@ -81,7 +114,8 @@ export class HighwayView {
         new THREE.MeshBasicMaterial({
           color: col,
           transparent: true,
-          opacity: 0.10,
+          opacity: 0.09,
+          alphaMap: fadeAlpha,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
@@ -229,9 +263,12 @@ export class HighwayView {
     this.deckMat.roughness = skin.surface === 'carbon' ? 0.35 : skin.surface === 'neon' ? 0.40 : 0.62;
     this.deckMat.needsUpdate = true;
 
-    for (const fm of this.fretMats) {
+    for (let i = 0; i < this.fretMats.length; i++) {
+      const fm = this.fretMats[i];
+      const frac = i / Math.max(1, this.fretMats.length - 1);
+      const fade = frac > 0.65 ? Math.max(0, 1 - (frac - 0.65) / 0.35) : 1;
       fm.color.setHex(skin.fretGlow ? 0x19e3ff : C_STEEL);
-      fm.opacity = skin.fretGlow ? 0.65 : 0.22;
+      fm.opacity = (skin.fretGlow ? 0.62 : 0.22) * fade;
     }
 
     for (let i = 0; i < 5; i++) {
@@ -327,7 +364,7 @@ export class HighwayView {
         const zTop = Math.min(headZ, 0.0);
         const startZ = n.holding || n.hit ? Math.min(zTop, 0) : headZ;
         const a = Math.min(startZ, 0.2);
-        const b = tailZ;
+        const b = Math.max(tailZ, -36);
         if (b < a) {
           const m = this.tails[ti++];
           m.visible = true;
@@ -341,7 +378,7 @@ export class HighwayView {
         }
       }
 
-      if (headZ < 2.2 && !(n.hit || n.missed) && gi < GEM_POOL) {
+      if (headZ < 2.2 && headZ > -37 && !(n.hit || n.missed) && gi < GEM_POOL) {
         const m = this.gems[gi++];
         m.visible = true;
         m.geometry = this.gemGeos[n.lane];
@@ -350,7 +387,9 @@ export class HighwayView {
         // Keep triangle, square, and star silhouettes clearly recognizable while spinning gently
         m.rotation.y = n.lane === 3 ? t * 1.9 + i : Math.sin(t * 1.8 + i) * 0.22;
         m.rotation.z = Math.sin(t * 2 + i) * 0.08;
-        const pulse = 1 + Math.max(0, 1 - Math.abs(headZ) / 3) * 0.18;
+        // Scale gems in smoothly at the faded far horizon so they emerge cleanly
+        const appear = headZ < -27 ? Math.max(0.08, 1 - (-headZ - 27) / 10) : 1;
+        const pulse = (1 + Math.max(0, 1 - Math.abs(headZ) / 3) * 0.18) * appear;
         const sy = n.lane === 3 ? 0.58 * pulse : pulse;
         m.scale.set(pulse, sy, pulse);
       }

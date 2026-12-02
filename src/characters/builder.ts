@@ -222,6 +222,14 @@ export function buildCharacterRig(
     torso.add(instrument);
   }
 
+  if (spec.role !== 'crowd') {
+    root.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+      }
+    });
+  }
+
   return {
     spec,
     root,
