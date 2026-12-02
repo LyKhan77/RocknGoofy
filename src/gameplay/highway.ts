@@ -13,10 +13,14 @@ import {
 } from '../core/config';
 import type { EventBus } from '../core/eventBus';
 import type { GameState } from '../core/store';
+import { parseHexColor, type NeckSkin } from '../instruments/guitarSpec';
+import { createNeckSkinTexture } from '../instruments/materialKit';
 import { getSparkTexture } from '../render/utils';
 
 export class HighwayView {
   private readonly group: THREE.Group;
+  private readonly deckMat: THREE.MeshStandardMaterial;
+  private readonly fretMats: THREE.MeshBasicMaterial[] = [];
   private readonly gems: THREE.Mesh[] = [];
   private readonly tails: THREE.Mesh[] = [];
   private readonly gemMats: THREE.MeshStandardMaterial[] = [];
@@ -40,16 +44,14 @@ export class HighwayView {
 
     const L = TRAVEL_DIST + 8;
 
-    const deck = new THREE.Mesh(
-      new THREE.PlaneGeometry(LANE_W * 5 + 0.6, L),
-      new THREE.MeshStandardMaterial({
-        color: 0x0a1120,
-        roughness: 0.55,
-        metalness: 0.7,
-        transparent: true,
-        opacity: 0.94,
-      }),
-    );
+    this.deckMat = new THREE.MeshStandardMaterial({
+      color: 0x0a1120,
+      roughness: 0.55,
+      metalness: 0.7,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const deck = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W * 5 + 0.6, L), this.deckMat);
     deck.rotation.x = -Math.PI / 2;
     deck.position.set(0, 0, -L / 2 + 4);
     this.group.add(deck);
@@ -63,10 +65,9 @@ export class HighwayView {
     }
 
     for (let z = 0; z > -L + 4; z -= 4) {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(LANE_W * 5, 0.02, 0.06),
-        new THREE.MeshBasicMaterial({ color: C_STEEL, transparent: true, opacity: 0.20 }),
-      );
+      const fretMat = new THREE.MeshBasicMaterial({ color: C_STEEL, transparent: true, opacity: 0.20 });
+      this.fretMats.push(fretMat);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(LANE_W * 5, 0.02, 0.06), fretMat);
       m.position.set(0, 0.015, z);
       this.group.add(m);
     }
@@ -193,6 +194,28 @@ export class HighwayView {
     this.group.add(this.sparks);
 
     bus.on('fx:burst', ({ lane, count, color }) => this.burst(lane, count, color));
+  }
+
+  applyNeckSkin(skin: NeckSkin): void {
+    this.deckMat.map = createNeckSkinTexture(skin.surface, skin.inlay);
+    this.deckMat.color.setHex(skin.surface === 'maple' ? 0xd9c3a5 : 0xffffff);
+    this.deckMat.roughness = skin.surface === 'carbon' ? 0.35 : skin.surface === 'neon' ? 0.40 : 0.62;
+    this.deckMat.needsUpdate = true;
+
+    for (const fm of this.fretMats) {
+      fm.color.setHex(skin.fretGlow ? 0x19e3ff : C_STEEL);
+      fm.opacity = skin.fretGlow ? 0.65 : 0.22;
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const hex = parseHexColor(skin.laneColors[i]);
+      (this.laneBeams[i].material as THREE.MeshBasicMaterial).color.setHex(hex);
+      (this.receptors[i].material as THREE.MeshStandardMaterial).emissive.setHex(hex);
+      (this.receptorGlow[i].material as THREE.MeshBasicMaterial).color.setHex(hex);
+      this.gemMats[i].color.setHex(hex);
+      this.gemMats[i].emissive.setHex(hex);
+      this.tailMats[i].color.setHex(hex);
+    }
   }
 
   burst(lane: number, count: number, color: number): void {

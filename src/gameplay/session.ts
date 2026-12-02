@@ -372,11 +372,19 @@ export class GameSession {
   }
 
   private fail(): void {
-    this.store.phase = 'over';
+    const S = this.store;
+    S.phase = 'over';
     this.audio.stop();
     this.audio.boo();
     this.bus.emit('hud:visible', { on: false });
     this.bus.emit('hud:rage', { on: false });
+    const acc = computeAccuracyRatio(S.counts, S.judged, 0);
+    this.bus.emit('song:ended', {
+      songKey: `${S.fileName || 'demo'}:${S.diff}`,
+      score: S.score,
+      accRatio: acc,
+      cleared: false,
+    });
     this.bus.emit('result:show', {
       title: 'Song Failed',
       color: '#ba1200',
@@ -395,6 +403,12 @@ export class GameSession {
     this.bus.emit('hud:visible', { on: false });
     this.bus.emit('hud:rage', { on: false });
     const acc = computeAccuracyRatio(S.counts, S.judged, 1);
+    this.bus.emit('song:ended', {
+      songKey: `${S.fileName || 'demo'}:${S.diff}`,
+      score: S.score,
+      accRatio: acc,
+      cleared: true,
+    });
     this.bus.emit('result:show', {
       title: acc > 0.92 ? 'Encore Earned' : 'Song Complete',
       color: '#f2f4f3',

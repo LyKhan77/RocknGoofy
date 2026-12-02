@@ -60,6 +60,8 @@ Rig dasar per tipe badan lewat `img2threejs`, wardrobe, builder `CharacterSpec`,
 
 **Exit:** kustomisasi tersimpan dan terbaca ulang, migrasi profil teruji.
 
+**Status (2026-12-02):** selesai. Implementasi: `GuitarSpec` (4 body `double-cut`/`single-cut`/`v-body`/`zap` × 6 finish `solid`/`matte`/`burst`/`sparkle`/`pearl`/`gold-top` × 3 hardware × 4 pickguard) & `NeckSkin` (4 permukaan fretboard `rosewood`/`maple`/`carbon`/`neon` × 4 inlay `dot`/`block`/`bolt`/`skull` × 3 preset warna lane termasuk Okabe-Ito + `fretGlow`) di `src/instruments/guitarSpec.ts`, `materialKit.ts`, `guitarBuilder.ts`; katalog gear & imbalan Picks di `src/profile/catalog.ts`; profil berversi `schemaVersion: 2` dengan migrasi v1/legacy, validasi ketat, dan JSON export/import di `src/profile/profileStore.ts`; serta layar **Gear & Picks** (`src/ui/gearScreen.ts`) dengan preview 3D langsung (gitar pada Kiki & NeckSkin pada highway). Terverifikasi: `npm run build` bersih, 24 unit test Vitest + Playwright e2e (unlock Picks, NeckSkin, export/import profil, 0 console error) + cek visual 3 screenshot.
+
 ## Phase 5: Meter dan UI
 
 Amp-to-11 Dial, tangga energi crowd, Overdrive, HUD baru, layar sesuai spec, peringatan fotosensitivitas, toggle aksesibilitas, bentuk gem per lane.

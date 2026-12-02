@@ -308,3 +308,9 @@
     border:2px solid rgba(242,244,243,.35) !important;
   }
   .swatchBtn.sel{border-color:#ffe600 !important;box-shadow:0 0 12px #ffe600 !important;transform:scale(1.12) !important}
+  .gearTabBody{display:flex;flex-direction:column;gap:10px}
+  .gearTabBody textarea{
+    background:#06090f;border:2px solid var(--steel);color:var(--bone);
+    font-family:"Courier New",monospace;font-size:11px;padding:8px;resize:vertical;
+  }
+  button.lockedItem{border-style:dashed;border-color:var(--amber);color:var(--amber)}

@@ -22,6 +22,7 @@ export class ScreenManager {
       pad: el('padScreen'),
       band: el('bandScreen'),
       creator: el('creatorScreen'),
+      gear: el('gearScreen'),
     };
 
     this.bindMenuEvents();
@@ -31,13 +32,13 @@ export class ScreenManager {
       this.loadTxt.textContent = text;
       this.barFill.style.width = `${pct.toFixed(1)}%`;
     });
-    bus.on('result:show', ({ title, color, shadow, subtitle }) => {
+    bus.on('result:show', ({ title, color, shadow, subtitle, grade, picksEarned }) => {
       const resTitle = el('resTitle');
       resTitle.textContent = title;
       resTitle.style.color = color;
       resTitle.style.textShadow = shadow;
       el('resSub').textContent = subtitle;
-      this.fillResults();
+      this.fillResults(grade, picksEarned);
     });
   }
 
@@ -46,7 +47,7 @@ export class ScreenManager {
     if (screen) this.screens[screen].classList.remove('hidden');
   }
 
-  private fillResults(): void {
+  private fillResults(grade?: string, picksEarned?: number): void {
     const S = this.store;
     const hits = S.counts.perfect + S.counts.great + S.counts.ok;
     const acc = S.judged
@@ -60,6 +61,8 @@ export class ScreenManager {
     el('rGreat').textContent = String(S.counts.great);
     el('rOk').textContent = String(S.counts.ok);
     el('rMiss').textContent = String(S.counts.miss);
+    if (grade !== undefined) el('rGrade').textContent = grade;
+    if (picksEarned !== undefined) el('rPicks').textContent = `+${picksEarned}`;
   }
 
   private bindMenuEvents(): void {
@@ -141,6 +144,8 @@ export class ScreenManager {
     };
 
     el('btnBand').onclick = () => this.bus.emit('action:openBand');
+    el('btnGear').onclick = () => this.bus.emit('action:openGear');
+    el('btnResGear').onclick = () => this.bus.emit('action:openGear');
     el('btnAgain').onclick = () => this.bus.emit('action:restart');
     el('btnMenu').onclick = () => this.bus.emit('action:toMenu');
   }

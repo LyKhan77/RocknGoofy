@@ -5,6 +5,8 @@ import {
   SKIN_PALETTE,
   type CharacterSpec,
 } from './characterSpec';
+import { buildGuitarMesh } from '../instruments/guitarBuilder';
+import { DEFAULT_GUITAR_SPEC, type GuitarSpec } from '../instruments/guitarSpec';
 import {
   buildAccessoryMesh,
   buildHairMesh,
@@ -54,57 +56,12 @@ function part(
 }
 
 /**
- * Build an oversized stylized guitar or bass (~1.3x torso height per Art Bible §3).
- */
-function buildSlungInstrument(
-  isBass: boolean,
-  tintIndex: number,
-  torsoHeight: number,
-): THREE.Group {
-  const grp = new THREE.Group();
-  grp.position.set(0.04, 0.24, 0.34);
-  grp.rotation.set(0.14, -0.18, isBass ? 0.52 : 0.44);
-
-  const primary = isBass ? 0x19e3ff : ART_PALETTE_TINTS[tintIndex % ART_PALETTE_TINTS.length];
-  const bodyMat = makeToonMaterial(primary, primary, 0.18);
-  const darkMat = makeToonMaterial(0x0e0a14);
-  const paperMat = makeToonMaterial(0xf4efe6);
-  const chromeMat = makeToonMaterial(0xcfd8e3);
-
-  const scale = (torsoHeight * 1.32) / 0.85;
-  const body: MergePart[] = [];
-  const guard: MergePart[] = [];
-  const neck: MergePart[] = [];
-  const hw: MergePart[] = [];
-
-  const disc = new THREE.CylinderGeometry(1, 1, 0.11, 12);
-  part(body, disc, 0, -0.18, 0, Math.PI / 2, 0, 0, 0.34, 1, 0.34);
-  part(body, disc, 0, 0.18, 0, Math.PI / 2, 0, 0, 0.27, 1, 0.27);
-  part(body, new THREE.BoxGeometry(0.48, 0.38, 0.11), 0, 0, 0);
-  // Stylized off-white pickguard
-  part(guard, new THREE.BoxGeometry(0.32, 0.34, 0.03), 0.05, 0.04, 0.06);
-
-  const neckLen = isBass ? 1.28 : 1.08;
-  part(neck, new THREE.BoxGeometry(0.10, neckLen, 0.06), 0, 0.26 + neckLen * 0.5, 0.02);
-  // Chunky oversized headstock
-  part(body, new THREE.BoxGeometry(0.22, 0.30, 0.06), 0.03, 0.28 + neckLen + 0.12, 0.02, 0, 0, -0.12);
-  part(hw, new THREE.BoxGeometry(0.28, 0.07, 0.13), 0, -0.06, 0.06);
-
-  grp.add(new THREE.Mesh(mergeParts(body), bodyMat));
-  grp.add(new THREE.Mesh(mergeParts(guard), paperMat));
-  grp.add(new THREE.Mesh(mergeParts(neck), darkMat));
-  grp.add(new THREE.Mesh(mergeParts(hw), chromeMat));
-  grp.scale.setScalar(scale);
-  return grp;
-}
-
-/**
  * Unified CharacterSpec -> Three.js pivot rig builder (ADR-0003 & Art Bible §3-4).
  * Used for Guitarist (Kiki Voltage), NPC band members, and Crowd Tier A.
  */
 export function buildCharacterRig(
   spec: CharacterSpec,
-  options: { seated?: boolean; attachInstrument?: boolean } = {},
+  options: { seated?: boolean; attachInstrument?: boolean; guitar?: GuitarSpec } = {},
 ): CharacterRig {
   const prop = BODY_PROPORTIONS[spec.body];
   const seated = Boolean(options.seated || spec.role === 'drummer');
@@ -256,7 +213,12 @@ export function buildCharacterRig(
 
   let instrument: THREE.Group | null = null;
   if (options.attachInstrument && (spec.role === 'guitarist' || spec.role === 'bassist')) {
-    instrument = buildSlungInstrument(spec.role === 'bassist', spec.outfit.tint, 0.85 * prop.height);
+    const isBass = spec.role === 'bassist';
+    const gSpec: GuitarSpec = options.guitar ?? {
+      ...DEFAULT_GUITAR_SPEC,
+      finish: { kind: 'solid', primary: isBass ? 4 : spec.outfit.tint },
+    };
+    instrument = buildGuitarMesh(gSpec, 0.85 * prop.height, isBass);
     torso.add(instrument);
   }
 

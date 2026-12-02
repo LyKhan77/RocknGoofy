@@ -1,8 +1,9 @@
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 
-export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | 'band' | 'creator' | null;
+export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | 'band' | 'creator' | 'gear' | null;
 
 export type NpcSlotRole = 'vocalist' | 'bassist' | 'drummer';
+export type GearTabId = 'guitar' | 'neck' | 'profile';
 
 export interface AppEvents {
   // User / UI actions
@@ -35,6 +36,19 @@ export interface AppEvents {
   'action:rotatePreview': { delta: number };
   'band:updated': void;
 
+  // Gear, Instruments, NeckSkin, and Profile
+  'action:openGear': void;
+  'action:closeGear': void;
+  'action:setGearTab': { tab: GearTabId };
+  'action:updateGuitar': { field: string; value: string | number };
+  'action:updateNeckSkin': { field: string; value: string | boolean };
+  'action:unlockGear': { itemId: string };
+  'action:exportProfile': void;
+  'action:importProfile': { text: string };
+  'gear:updated': { statusMessage?: string };
+  'neckSkin:updated': { laneColors: readonly string[] };
+  'song:ended': { songKey: string; score: number; accRatio: number; cleared: boolean };
+
   // Input lane events
   'input:laneDown': { lane: number };
   'input:laneUp': { lane: number };
@@ -55,6 +69,8 @@ export interface AppEvents {
     color: string;
     shadow: string;
     subtitle: string;
+    grade?: string;
+    picksEarned?: number;
   };
   'fx:burst': { lane: number; count: number; color: number };
   'fx:pyro': void;

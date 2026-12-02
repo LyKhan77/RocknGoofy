@@ -11,6 +11,7 @@ import {
   updateVocalist,
   type GuitaristAnimState,
 } from './animation';
+import type { GuitarSpec } from '../instruments/guitarSpec';
 import { buildCharacterRig, type CharacterRig } from './builder';
 import type { BandLineup } from './lineup';
 
@@ -35,7 +36,7 @@ export class BandRig {
   private readonly wash: THREE.SpotLight;
   private previewYaw = 0.32;
 
-  constructor(scene: THREE.Scene, lineup: BandLineup, bus: EventBus) {
+  constructor(scene: THREE.Scene, lineup: BandLineup, guitar: GuitarSpec, bus: EventBus) {
     this.scene = scene;
     scene.add(this.membersGroup);
 
@@ -48,7 +49,7 @@ export class BandRig {
     this.micStand(scene, -0.05, DECK_Y, -20.95, chrome, dark);
     this.kit(scene, 0, RISER_Y, -37.2, shell, drumHead, chrome, brass);
 
-    this.setLineup(lineup);
+    this.setLineup(lineup, guitar);
 
     this.spot = new THREE.SpotLight(C_BONE, 1.35, 65, 0.34, 0.7, 1.3);
     this.spot.position.set(0, 15, -14);
@@ -71,7 +72,7 @@ export class BandRig {
     });
   }
 
-  setLineup(lineup: BandLineup): void {
+  setLineup(lineup: BandLineup, guitar: GuitarSpec): void {
     while (this.membersGroup.children.length > 0) {
       this.membersGroup.remove(this.membersGroup.children[0]);
     }
@@ -81,7 +82,7 @@ export class BandRig {
     this.singer.root.rotation.y = 0.04;
     this.singer.baseY = DECK_Y;
 
-    this.gtr = buildCharacterRig(lineup.guitarist, { attachInstrument: true });
+    this.gtr = buildCharacterRig(lineup.guitarist, { attachInstrument: true, guitar });
     this.gtr.root.position.set(-9, DECK_Y, -25);
     this.gtr.root.rotation.y = this.previewYaw;
     this.gtr.baseY = DECK_Y;

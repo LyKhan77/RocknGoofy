@@ -18,13 +18,11 @@ import {
 } from './characters/characterSpec';
 import {
   generateBandLineup,
-  loadBandProfile,
   rerollBandSeeds,
   rerollSingleSeed,
-  saveBandProfile,
 } from './characters/lineup';
 import type { QualityMode, QualityTier } from './core/config';
-import { EventBus } from './core/eventBus';
+import { EventBus, type GearTabId } from './core/eventBus';
 import { startMainLoop } from './core/loop';
 import { createStore } from './core/store';
 import { HighwayView } from './gameplay/highway';
@@ -32,76 +30,117 @@ import { GameSession } from './gameplay/session';
 import { BindingsManager, formatKeyLabel, formatPadLabel } from './input/binds';
 import { GamepadManager } from './input/gamepad';
 import { InputRouter } from './input/keyboard';
+import {
+  GUITAR_HARDWARE,
+  LANE_COLOR_PRESETS,
+  PICKGUARDS,
+  type GuitarBodyKind,
+  type GuitarFinishKind,
+  type GuitarHardwareKind,
+  type NeckInlayKind,
+  type NeckSurfaceKind,
+  type PickguardKind,
+} from './instruments/guitarSpec';
+import {
+  computePicksReward,
+  GEAR_CATALOG,
+  gradeForAccuracy,
+  isItemUnlocked,
+} from './profile/catalog';
+import {
+  exportProfileJson,
+  importProfileJson,
+  loadProfile,
+  recordSongResult,
+  saveProfile,
+  unlockGearItem,
+  type Profile,
+} from './profile/profileStore';
 import { FrameGovernor } from './quality/frameGovernor';
 import { probeInitialTier } from './quality/gpuProbe';
-import {
-  QUALITY_PROFILES,
-  readSavedQualityMode,
-  saveQualityMode,
-} from './quality/qualityProfile';
+import { QUALITY_PROFILES, saveQualityMode } from './quality/qualityProfile';
 import { SceneHost } from './render/renderer';
 import { BandScreenView, type BandUiSnapshot } from './ui/bandScreen';
+import { GearScreenView, type GearUiSnapshot, type ShopOption } from './ui/gearScreen';
 import { HudView } from './ui/hud';
 import { PadScreenView } from './ui/padScreen';
 import { ScreenManager } from './ui/screens';
+
+function detectPaletteName(colors: readonly string[]): string {
+  for (const [id, preset] of Object.entries(LANE_COLOR_PRESETS)) {
+    if (preset.every((c, i) => c.toLowerCase() === colors[i]?.toLowerCase())) return id;
+  }
+  return 'custom';
+}
 
 function boot(): void {
   const canvas = document.getElementById('webgl-canvas') as HTMLCanvasElement | null;
   if (!canvas) throw new Error('Missing #webgl-canvas element');
 
-  const savedMode = readSavedQualityMode();
+  let profile: Profile = loadProfile();
+  const savedMode = profile.settings.quality;
   const initialTier: QualityTier = savedMode === 'auto' ? 'high' : savedMode;
   const store = createStore(savedMode, QUALITY_PROFILES[initialTier]);
+  store.syncOffset = profile.settings.syncOffsetMs / 1000;
+  store.scheme = profile.settings.keyScheme;
+
   const bus = new EventBus();
   const audio = new AudioEngine();
+  let lineup = generateBandLineup(profile.guitarist, profile.band);
+  let activeGearTab: GearTabId = 'guitar';
 
-  // Load persisted band profile (Kiki Voltage default + 3 deterministic NPC seeds)
-  const bandProfile = loadBandProfile();
-  let lineup = generateBandLineup(bandProfile.guitarist, bandProfile.seeds);
+  const sceneHost = new SceneHost(canvas, store, bus, lineup, profile.guitar);
 
-  const sceneHost = new SceneHost(canvas, store, bus, lineup);
-
-  // Local-only GPU classification when booting in Auto mode
   if (savedMode === 'auto') {
     const probed = probeInitialTier(sceneHost.getContext());
     if (probed !== store.qualityTier) {
-      const profile = QUALITY_PROFILES[probed];
+      const qProf = QUALITY_PROFILES[probed];
       store.qualityTier = probed;
-      store.quality = profile;
-      store.renderScale = profile.renderScale.max;
-      sceneHost.applyQuality(profile, store.renderScale);
+      store.quality = qProf;
+      store.renderScale = qProf.renderScale.max;
+      sceneHost.applyQuality(qProf, store.renderScale);
     }
   }
 
   const governor = new FrameGovernor(store.qualityMode, store.quality);
 
   const applyMode = (mode: QualityMode): void => {
+    profile.settings.quality = mode;
     saveQualityMode(mode);
+    saveProfile(profile);
     const tier: QualityTier = mode === 'auto' ? probeInitialTier(sceneHost.getContext()) : mode;
-    const profile = QUALITY_PROFILES[tier];
+    const qProf = QUALITY_PROFILES[tier];
     store.qualityMode = mode;
     store.qualityTier = tier;
-    store.quality = profile;
-    store.renderScale = profile.renderScale.max;
-    governor.setMode(mode, profile);
-    sceneHost.applyQuality(profile, store.renderScale);
+    store.quality = qProf;
+    store.renderScale = qProf.renderScale.max;
+    governor.setMode(mode, qProf);
+    sceneHost.applyQuality(qProf, store.renderScale);
   };
 
   const flushBoundaryTierChange = (): void => {
     const nextTier = governor.consumePendingTierDown();
     if (!nextTier) return;
-    const profile = QUALITY_PROFILES[nextTier];
+    const qProf = QUALITY_PROFILES[nextTier];
     store.qualityTier = nextTier;
-    store.quality = profile;
+    store.quality = qProf;
     store.renderScale = governor.currentScale;
-    sceneHost.applyQuality(profile, store.renderScale);
+    sceneHost.applyQuality(qProf, store.renderScale);
   };
 
+  const highway = new HighwayView(sceneHost.playScene, bus);
+  const session = new GameSession(store, bus, audio);
+
   const rebuildBand = (): void => {
-    lineup = generateBandLineup(bandProfile.guitarist, bandProfile.seeds);
-    saveBandProfile(bandProfile);
-    sceneHost.band.setLineup(lineup);
+    lineup = generateBandLineup(profile.guitarist, profile.band);
+    saveProfile(profile);
+    sceneHost.band.setLineup(lineup, profile.guitar);
     bus.emit('band:updated');
+  };
+
+  const applyNeckSkinLive = (): void => {
+    highway.applyNeckSkin(profile.neckSkin);
+    bus.emit('neckSkin:updated', { laneColors: profile.neckSkin.laneColors });
   };
 
   const buildBandUiSnapshot = (): BandUiSnapshot => {
@@ -132,7 +171,7 @@ function boot(): void {
           outfit: v.outfit.id,
           accessory: v.accessory || 'None',
           seedHex: hex(v.seed),
-          locked: bandProfile.locks.vocalist,
+          locked: profile.locks.vocalist,
         },
         {
           role: 'bassist',
@@ -143,7 +182,7 @@ function boot(): void {
           outfit: b.outfit.id,
           accessory: b.accessory || 'None',
           seedHex: hex(b.seed),
-          locked: bandProfile.locks.bassist,
+          locked: profile.locks.bassist,
         },
         {
           role: 'drummer',
@@ -154,7 +193,7 @@ function boot(): void {
           outfit: d.outfit.id,
           accessory: d.accessory || 'None',
           seedHex: hex(d.seed),
-          locked: bandProfile.locks.drummer,
+          locked: profile.locks.drummer,
         },
       ],
       creator: {
@@ -180,7 +219,57 @@ function boot(): void {
     };
   };
 
+  const toShopOptions = (cat: (typeof GEAR_CATALOG)[number]['category']): ShopOption[] =>
+    GEAR_CATALOG.filter((item) => item.category === cat).map((item) => ({
+      id: item.id,
+      value: item.value,
+      label: item.label,
+      price: item.price,
+      unlocked: isItemUnlocked(profile.unlocks, item.id),
+    }));
+
+  const buildGearUiSnapshot = (): GearUiSnapshot => ({
+    activeTab: activeGearTab,
+    picks: profile.picks,
+    unlockCount: profile.unlocks.length,
+    schemaVersion: profile.schemaVersion,
+    bestCount: Object.keys(profile.bests).length,
+    guitar: {
+      body: profile.guitar.body,
+      finish: profile.guitar.finish.kind,
+      primary: profile.guitar.finish.primary,
+      secondary: profile.guitar.finish.secondary ?? 3,
+      hardware: profile.guitar.hardware,
+      pickguard: profile.guitar.pickguard,
+      strapColor: profile.guitar.strapColor,
+    },
+    neckSkin: {
+      surface: profile.neckSkin.surface,
+      inlay: profile.neckSkin.inlay,
+      paletteName: detectPaletteName(profile.neckSkin.laneColors),
+      fretGlow: profile.neckSkin.fretGlow,
+    },
+    catalog: {
+      bodies: toShopOptions('guitarBody'),
+      finishes: toShopOptions('guitarFinish'),
+      surfaces: toShopOptions('neckSurface'),
+      inlays: toShopOptions('neckInlay'),
+      tints: ART_PALETTE_TINTS,
+      hardware: GUITAR_HARDWARE,
+      pickguards: PICKGUARDS,
+      palettes: [
+        { id: 'stadium', label: 'Stadium Classic' },
+        { id: 'okabeIto', label: 'Okabe-Ito (Colorblind)' },
+        { id: 'neon', label: 'Festival Neon' },
+      ],
+    },
+  });
+
   bus.on('action:setQualityMode', ({ mode }) => applyMode(mode));
+  bus.on('action:setSyncOffset', ({ seconds }) => {
+    profile.settings.syncOffsetMs = Math.round(seconds * 1000);
+    saveProfile(profile);
+  });
   bus.on('screen:show', () => {
     governor.notifySceneChange();
     flushBoundaryTierChange();
@@ -189,29 +278,42 @@ function boot(): void {
     if (paused) flushBoundaryTierChange();
   });
 
+  // Song completion -> compute grade & Picks reward
+  bus.on('song:ended', ({ songKey, score, accRatio, cleared }) => {
+    const grade = gradeForAccuracy(accRatio, cleared);
+    const picksEarned = computePicksReward(score, accRatio, cleared);
+    recordSongResult(profile, songKey, score, grade, picksEarned);
+    saveProfile(profile);
+    const rGrade = document.getElementById('rGrade');
+    const rPicks = document.getElementById('rPicks');
+    if (rGrade) rGrade.textContent = grade;
+    if (rPicks) rPicks.textContent = `+${picksEarned} (${profile.picks} total)`;
+    bus.emit('gear:updated', {});
+  });
+
   // Band Lineup & Character Creator orchestration
   bus.on('action:openBand', () => {
     sceneHost.setCreatorFocus(false);
     bus.emit('screen:show', { screen: 'band' });
   });
   bus.on('action:closeBand', () => {
-    bandProfile.firstRunDone = true;
-    saveBandProfile(bandProfile);
+    profile.firstRunDone = true;
+    saveProfile(profile);
     sceneHost.setCreatorFocus(false);
     bus.emit('screen:show', { screen: 'menu' });
   });
   bus.on('action:rerollNpc', ({ role }) => {
-    if (bandProfile.locks[role]) return;
-    bandProfile.seeds = rerollSingleSeed(bandProfile.seeds, role);
+    if (profile.locks[role]) return;
+    profile.band = rerollSingleSeed(profile.band, role);
     rebuildBand();
   });
   bus.on('action:toggleLockNpc', ({ role }) => {
-    bandProfile.locks[role] = !bandProfile.locks[role];
-    saveBandProfile(bandProfile);
+    profile.locks[role] = !profile.locks[role];
+    saveProfile(profile);
     bus.emit('band:updated');
   });
   bus.on('action:rerollAllNpcs', () => {
-    bandProfile.seeds = rerollBandSeeds(bandProfile.seeds, bandProfile.locks);
+    profile.band = rerollBandSeeds(profile.band, profile.locks);
     rebuildBand();
   });
   bus.on('action:openCreator', () => {
@@ -223,14 +325,14 @@ function boot(): void {
     bus.emit('screen:show', { screen: 'band' });
   });
   bus.on('action:resetGuitarist', () => {
-    bandProfile.guitarist = cloneCharacterSpec(DEFAULT_KIKI_SPEC);
+    profile.guitarist = cloneCharacterSpec(DEFAULT_KIKI_SPEC);
     rebuildBand();
   });
   bus.on('action:rotatePreview', ({ delta }) => {
     sceneHost.band.rotateGuitaristPreview(delta);
   });
   bus.on('action:updateGuitarist', ({ field, value }) => {
-    const g = bandProfile.guitarist;
+    const g = profile.guitarist;
     if (field === 'name' && typeof value === 'string') g.name = value.slice(0, 28);
     else if (field === 'body' && typeof value === 'string') g.body = value as BodyType;
     else if (field === 'skinTone' && typeof value === 'number') g.skinTone = value;
@@ -243,8 +345,87 @@ function boot(): void {
     rebuildBand();
   });
 
-  const highway = new HighwayView(sceneHost.playScene, bus);
-  const session = new GameSession(store, bus, audio);
+  // Gear Shop, GuitarSpec, NeckSkin, and Profile Export/Import
+  bus.on('action:openGear', () => {
+    activeGearTab = 'guitar';
+    sceneHost.setCreatorFocus(true);
+    bus.emit('screen:show', { screen: 'gear' });
+    bus.emit('gear:updated', { statusMessage: '' });
+  });
+  bus.on('action:closeGear', () => {
+    sceneHost.setCreatorFocus(false);
+    bus.emit('screen:show', { screen: 'menu' });
+  });
+  bus.on('action:setGearTab', ({ tab }) => {
+    activeGearTab = tab;
+    sceneHost.setCreatorFocus(tab === 'guitar');
+    bus.emit('gear:updated', { statusMessage: '' });
+  });
+  bus.on('action:unlockGear', ({ itemId }) => {
+    const res = unlockGearItem(profile, itemId);
+    if (!res.ok) {
+      bus.emit('gear:updated', { statusMessage: res.error ?? 'Cannot unlock item.' });
+      return;
+    }
+    // Auto-equip newly unlocked item
+    const [prefix, val] = itemId.split(':');
+    if (prefix === 'body') profile.guitar.body = val as GuitarBodyKind;
+    else if (prefix === 'finish') profile.guitar.finish.kind = val as GuitarFinishKind;
+    else if (prefix === 'surface') profile.neckSkin.surface = val as NeckSurfaceKind;
+    else if (prefix === 'inlay') profile.neckSkin.inlay = val as NeckInlayKind;
+    saveProfile(profile);
+    rebuildBand();
+    applyNeckSkinLive();
+    bus.emit('gear:updated', { statusMessage: `Unlocked & equipped ${val}!` });
+  });
+  bus.on('action:updateGuitar', ({ field, value }) => {
+    if (field === 'body' && typeof value === 'string') profile.guitar.body = value as GuitarBodyKind;
+    else if (field === 'finishKind' && typeof value === 'string') {
+      profile.guitar.finish.kind = value as GuitarFinishKind;
+    } else if (field === 'primary' && typeof value === 'number') {
+      profile.guitar.finish.primary = value;
+    } else if (field === 'secondary' && typeof value === 'number') {
+      profile.guitar.finish.secondary = value;
+    } else if (field === 'hardware' && typeof value === 'string') {
+      profile.guitar.hardware = value as GuitarHardwareKind;
+    } else if (field === 'pickguard' && typeof value === 'string') {
+      profile.guitar.pickguard = value as PickguardKind;
+    } else if (field === 'strapColor' && typeof value === 'number') {
+      profile.guitar.strapColor = value;
+    }
+    rebuildBand();
+    bus.emit('gear:updated', {});
+  });
+  bus.on('action:updateNeckSkin', ({ field, value }) => {
+    if (field === 'surface' && typeof value === 'string') {
+      profile.neckSkin.surface = value as NeckSurfaceKind;
+    } else if (field === 'inlay' && typeof value === 'string') {
+      profile.neckSkin.inlay = value as NeckInlayKind;
+    } else if (field === 'fretGlow' && typeof value === 'boolean') {
+      profile.neckSkin.fretGlow = value;
+    } else if (field === 'palette' && typeof value === 'string' && value in LANE_COLOR_PRESETS) {
+      profile.neckSkin.laneColors = [
+        ...LANE_COLOR_PRESETS[value as keyof typeof LANE_COLOR_PRESETS],
+      ] as [string, string, string, string, string];
+    }
+    saveProfile(profile);
+    applyNeckSkinLive();
+    bus.emit('gear:updated', {});
+  });
+  bus.on('action:importProfile', ({ text }) => {
+    const res = importProfileJson(text);
+    if (!res.ok) {
+      bus.emit('gear:updated', { statusMessage: `Import failed: ${res.error}` });
+      return;
+    }
+    profile = res.profile;
+    saveProfile(profile);
+    applyMode(profile.settings.quality);
+    rebuildBand();
+    applyNeckSkinLive();
+    const note = res.migratedFrom ? ` (migrated v${res.migratedFrom} → v${profile.schemaVersion})` : '';
+    bus.emit('gear:updated', { statusMessage: `Profile imported successfully${note}!` });
+  });
 
   const binds = new BindingsManager(bus);
   const input = new InputRouter(store, bus, binds);
@@ -262,14 +443,15 @@ function boot(): void {
   new ScreenManager(store, bus);
   new PadScreenView(store, bus, () => gamepad.readTelemetry(), formatKeyLabel, formatPadLabel);
   new BandScreenView(bus, buildBandUiSnapshot);
+  new GearScreenView(bus, buildGearUiSnapshot, () => exportProfileJson(profile));
 
   binds.load();
   input.init();
   gamepad.init();
   binds.apply();
+  applyNeckSkinLive();
 
-  // First-run flow (ADR-0003 / GDD §6.3): Band Lineup on first visit, Menu on return visits
-  if (!bandProfile.firstRunDone) {
+  if (!profile.firstRunDone) {
     bus.emit('screen:show', { screen: 'band' });
   }
 

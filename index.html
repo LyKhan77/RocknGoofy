@@ -55,6 +55,7 @@
       </div>
       <div class="row" style="margin-top:10px">
         <button id="btnBand">Band Lineup</button>
+        <button id="btnGear">Gear &amp; Picks</button>
         <button id="btnPad">Use Controllers</button>
       </div>
       <div class="row" style="margin-top:12px">
@@ -229,11 +230,70 @@
         <div><span>Great</span><b id="rGreat">0</b></div>
         <div><span>Ok</span><b id="rOk">0</b></div>
         <div><span>Missed</span><b id="rMiss">0</b></div>
+        <div><span>Grade</span><b id="rGrade">—</b></div>
+        <div><span>Picks Earned</span><b id="rPicks">+0</b></div>
       </div>
     </div>
     <div class="row">
       <button class="primary" id="btnAgain">Encore (Retry)</button>
+      <button id="btnResGear">Gear Shop</button>
       <button id="btnMenu">Back Stage</button>
+    </div>
+  </div>
+
+  <!-- ============ GEAR & PROFILE ============ -->
+  <div class="screen hidden creatorOverlay" id="gearScreen">
+    <div class="creatorPreviewBar" id="gearRotBar">
+      <button id="btnGearRotLeft">&larr; Turn</button>
+      <button id="btnGearRotRight">Turn &rarr;</button>
+    </div>
+    <div class="panel creatorPanel">
+      <div class="creatorHeader">
+        <div>
+          <div class="metal" style="font-size:28px;color:var(--bone)">Gear &amp; Picks</div>
+          <div class="label" id="gearPicks" style="color:var(--amber);margin-top:2px">50 Picks</div>
+        </div>
+        <button class="primary" id="btnGearDone">Done</button>
+      </div>
+      <div class="row creatorChoices" id="gearTabs">
+        <button data-tab="guitar" class="sel">Guitar</button>
+        <button data-tab="neck">NeckSkin</button>
+        <button data-tab="profile">Profile</button>
+      </div>
+      <div class="hint" id="gearStatus" style="text-align:left;min-height:16px;color:var(--amber)"></div>
+
+      <div id="gearTabGuitar" class="gearTabBody">
+        <div class="creatorField"><span class="label">Body Shape</span><div class="row creatorChoices" id="gBody"></div></div>
+        <div class="creatorField"><span class="label">Finish</span><div class="row creatorChoices" id="gFinish"></div></div>
+        <div class="creatorField"><span class="label">Primary Color</span><div class="row creatorSwatches" id="gPrimary"></div></div>
+        <div class="creatorField"><span class="label">Secondary Color</span><div class="row creatorSwatches" id="gSecondary"></div></div>
+        <div class="creatorField"><span class="label">Hardware</span><div class="row creatorChoices" id="gHardware"></div></div>
+        <div class="creatorField"><span class="label">Pickguard</span><div class="row creatorChoices" id="gPickguard"></div></div>
+        <div class="creatorField"><span class="label">Strap Color</span><div class="row creatorSwatches" id="gStrap"></div></div>
+      </div>
+
+      <div id="gearTabNeck" class="gearTabBody hidden">
+        <div class="creatorField"><span class="label">Fretboard Surface</span><div class="row creatorChoices" id="nSurface"></div></div>
+        <div class="creatorField"><span class="label">Fret Inlay</span><div class="row creatorChoices" id="nInlay"></div></div>
+        <div class="creatorField"><span class="label">Lane Color Palette</span><div class="row creatorChoices" id="nPalette"></div></div>
+        <div class="creatorField"><span class="label">Fret Glow</span><div class="row creatorChoices" id="nGlow"></div></div>
+      </div>
+
+      <div id="gearTabProfile" class="gearTabBody hidden">
+        <div class="hint" id="profileMeta" style="text-align:left"></div>
+        <div class="row creatorChoices">
+          <button id="btnExportProfile">Export Profile JSON</button>
+          <button id="btnImportProfileFile">Import JSON File</button>
+          <input type="file" id="profileFile" accept=".json,application/json" style="display:none">
+        </div>
+        <div class="creatorField">
+          <span class="label">Paste Profile JSON</span>
+          <textarea id="profileJsonBox" rows="6" placeholder="Exported JSON appears here, or paste JSON to import..."></textarea>
+        </div>
+        <div class="row creatorChoices">
+          <button id="btnImportProfileText">Apply Pasted JSON</button>
+        </div>
+      </div>
     </div>
   </div>
 

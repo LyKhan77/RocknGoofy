@@ -6,6 +6,7 @@ import type { GameState } from '../core/store';
 import { BandRig } from '../characters/band';
 import type { BandLineup } from '../characters/lineup';
 import { CrowdSystem } from '../crowd/crowd';
+import type { GuitarSpec } from '../instruments/guitarSpec';
 import { VenueFx } from '../venue/fx';
 import { VenueLights } from '../venue/lights';
 import { VenueSky } from '../venue/sky';
@@ -36,7 +37,13 @@ export class SceneHost {
   private creatorFocus = false;
   private readonly creatorFocusTarget = new THREE.Vector3(-9, -0.6, -25);
 
-  constructor(canvas: HTMLCanvasElement, store: GameState, bus: EventBus, lineup: BandLineup) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    store: GameState,
+    bus: EventBus,
+    lineup: BandLineup,
+    guitar: GuitarSpec,
+  ) {
     this.currentRenderScale = store.renderScale;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -78,7 +85,7 @@ export class SceneHost {
     this.sky = new VenueSky(this.venueScene, store.quality);
     this.crowd = new CrowdSystem(this.venueScene, store.quality);
     this.fx = new VenueFx(this.venueScene, bus);
-    this.band = new BandRig(this.venueScene, lineup, bus);
+    this.band = new BandRig(this.venueScene, lineup, guitar, bus);
     this.director = new Director();
     this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
 

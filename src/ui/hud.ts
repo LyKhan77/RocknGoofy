@@ -25,6 +25,7 @@ export class HudView {
   private readonly padTag = el('padTag');
 
   private caps: HTMLDivElement[] = [];
+  private activeLaneHex: string[] = LANE_COLORS.map((c) => '#' + c.toString(16).padStart(6, '0'));
   private dirty = false;
   private pendingJudge: { text: string; color: string } | null = null;
 
@@ -47,6 +48,16 @@ export class HudView {
     bus.on('input:laneDown', ({ lane }) => this.caps[lane]?.classList.add('down'));
     bus.on('input:laneUp', ({ lane }) => this.caps[lane]?.classList.remove('down'));
     bus.on('input:bindsChanged', ({ keys }) => this.buildCaps(keys));
+    bus.on('neckSkin:updated', ({ laneColors }) => {
+      this.activeLaneHex = [...laneColors];
+      for (let i = 0; i < this.caps.length; i++) {
+        const hex = this.activeLaneHex[i];
+        if (hex) {
+          this.caps[i].style.borderColor = hex;
+          this.caps[i].style.color = hex;
+        }
+      }
+    });
     bus.on('input:padBadge', ({ name }) => {
       if (!name) {
         this.padTag.classList.remove('on');
@@ -63,7 +74,7 @@ export class HudView {
       const d = document.createElement('div');
       d.className = 'keyCap';
       d.textContent = this.formatKey(code);
-      const hex = '#' + LANE_COLORS[i].toString(16).padStart(6, '0');
+      const hex = this.activeLaneHex[i] ?? '#' + LANE_COLORS[i].toString(16).padStart(6, '0');
       d.style.borderColor = hex;
       d.style.color = hex;
       d.style.pointerEvents = 'auto';
