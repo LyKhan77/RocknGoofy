@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy Post-Review Visual & Gameplay Refinement Plan
+# TODO.md — Rock-n-Goofy Post-Review Visual & Gameplay Refinement Plan *(ALL 5 SLICES COMPLETE ✅)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -14,13 +14,13 @@
 
 - **Gaya Utama:** **Anime / Manga Rock Festival** — kombinasi **Anime Cel-Shaded** (karakter & rambut: 4-band toon ramp, Fresnel/stage rim-light tajam, outline tinta tipis, mata anime ekspresif) × **Stylized Photorealistic PBR** (alat musik, amp, truss, prop panggung: `MeshPhysicalMaterial` clearcoat, metalness/roughness terkalibrasi, IBL `PMREM` envMap, shadow map + contact shadows, ACES Filmic color grading).
 - **Folder Khusus (masuk `.gitignore`):**
-  - `refs/` — gambar referensi gaya Anime PBR/Cel hasil MaPic (`refs/style/`, `refs/instruments/`, `refs/characters/`, `refs/amp/`).
-  - `exports/glb/` — ekspor `.glb` seluruh aset procedural (alat musik, karakter/rambut, 3D Amp) untuk inspeksi langsung di Blender / 3D Viewer via `npm run export:glb`.
-- **Skill & MCP yang Digunakan:** `MaPic MCP`, `img2threejs`, `genex-threejs-exposure-color-grading`, `genex-threejs-shadow-systems`, `genex-threejs-procedural-animation`, `genex-threejs-procedural-vfx`, `genex-threejs-camera-direction`, `frontend-design`, `genex-threejs-visual-validation`, `Blender 5.2` / `GLTFExporter`.
+  - `refs/` — 11 gambar referensi gaya Anime PBR/Cel hasil MaPic (`refs/style/`, `refs/instruments/`, `refs/characters/`, `refs/amp/`).
+  - `exports/glb/` — 9 file `.glb` seluruh aset procedural (4 gitar, bass, drum kit, mic stand, karakter Kiki, 3D Amp) siap diinspeksi di Blender / 3D Viewer via `npm run export:glb`.
+- **Skill & MCP yang Digunakan:** `MaPic MCP`, `img2threejs`, `genex-threejs-exposure-color-grading`, `genex-threejs-shadow-systems`, `genex-threejs-procedural-animation`, `genex-threejs-procedural-vfx`, `genex-threejs-camera-direction`, `frontend-design`, `genex-threejs-visual-validation`, `GLTFExporter`.
 
 ---
 
-## Task List (5 Vertical Slices)
+## Task List (5 Vertical Slices — 100% SELESAI ✅)
 
 ### Slice 1 — Fondasi Visual Anime PBR/Cel, Lighting/Shadow, Crowd Cleanup & Highway Repositioning *(SELESAI ✅ — Commit `4ff4e73`)*
 - [x] **1.1** `.gitignore` (`refs/`, `exports/`) & [docs/design/art-bible.md](docs/design/art-bible.md) §1 diperbarui ke **Anime Cel-Shaded × Stylized Photorealistic PBR**.
@@ -49,43 +49,43 @@
 
 ---
 
-### Slice 4 — 3D Explosive AMP-TO-11 Widget & Stage VFX Polish *(SELESAI ✅)*
-- [x] **4.1** Generate referensi 3D Mini Guitar Amp Anime-PBR via MaPic VPN (**0 cr**) ke `refs/amp/amp-to-11-ref.png` (`1665 KB`) dan diinspeksi visual sebelum sculpting.
-- [x] **4.2** Bangun **3D Interactive AMP-TO-11 Mesh & Viewport** (`src/render/ampHud3d.ts`, wired di `index.html`, `src/ui/hud.ts`, `src/styles/main.css`, `src/main.ts` — `src/ui/` tetap 100% bebas Three.js):
-  - Mini 3D Guitar Amp Head + Speaker Cabinet PBR/Cel (tolex enclosure, brushed chrome corner guards & faceplate, stitched leather top handle, woven metallic grille + 2 bass-pumping 3D woofer cones, 2 glowing glass vacuum tubes, 11-segment LED arc, pilot jewel lamp, dan knurled chrome rotary knob 3D fisik yang berputar `0 → 11`).
-  - **Animasi Eksplosif:**
-    - *Hot (7–10):* getaran chassis mekanis + tabung menyala magenta-oranye + percikan panas.
-    - *Overdrive (≥10):* 3 busur listrik 3D Volt-Yellow & Cyan melompat di sekitar chassis + shockwave ring 3D + glow tabung maksimum (tunduk pada *Reduce Flashing* & *Reduce Shake*).
-    - *Amp Blown (0):* kepala amp mental miring terbuka secara fisik + kepulan asap 3D & percikan sekring oranye!
-- [x] **4.3** Polish VFX panggung (`src/venue/fx.ts`): tambah *rising stage embers* saat dial `Hot` / `Overdrive` (`dial >= 7`), dan upgrade petir Overdrive menjadi **3-branch 3D lightning assembly** (trunk utama + 2 cabang fork + pooled `PointLight` flash tunduk pada `reduceFlashing`).
-- [x] **4.4** Gate Slice 4 LULUS:
-  - `npm run export:glb` mengekspor **9/9 `.glb` valid** termasuk `exports/glb/amp-dial-3d.glb` (`194.9 KB`, 34 meshes, 23 mats, 4,165 verts).
-  - `npm run build` OK (`2.18s`, 0 error TS, manifest 31 aset OK).
-  - `npm test` OK (**12/12 files, 40/40 unit tests passed**, termasuk validasi `buildAmpHudModel` di `tests/unit/instruments.test.ts`).
-  - `npm run test:e2e` OK (**1/1 Playwright e2e passed**, `27.3s`).
-  - Inspeksi visual `slice4-play-hud.png` (bug CSS `canvas { position: fixed }` ditemukan & diperbaiki!), `slice4-amp-states.png` (`Warm / Overdrive / Amp Blown`), & `slice4-glb-sheet.png` (9/9 `.glb`) — lalu `TODO.md` di-overwrite penuh.
+### Slice 4 — 3D Explosive AMP-TO-11 Widget & Stage VFX Polish *(SELESAI ✅ — Commit `38adc81`)*
+- [x] **4.1** Generate referensi 3D Mini Guitar Amp Anime-PBR via MaPic VPN (**0 cr**) ke `refs/amp/amp-to-11-ref.png`.
+- [x] **4.2** Bangun **3D Interactive AMP-TO-11 Widget** (`src/render/ampHud3d.ts`, `index.html`, `hud.ts`, `main.css`, `main.ts`): knob krom fisik 0→11, dual bass-pumping woofer cones, 2 tabung vakum membara, 3 busur listrik Overdrive + shockwave ring, dan physical head-pop + asap/percikan Amp Blown.
+- [x] **4.3** Polish VFX panggung (`src/venue/fx.ts`): rising stage embers (`dial >= 7`) & 3-branch 3D Overdrive lightning bolt + pooled flash light patuh pada `reduceFlashing`.
+- [x] **4.4** Gate Slice 4 LULUS (`build` OK, `export:glb` 9/9 termasuk `amp-dial-3d.glb`, `test` 40/40, `e2e` 1/1, committed `38adc81`).
 
 ---
 
-### Slice 5 — QA Lintas Tier (`Low`–`Ultra`), Ekspor Final `.glb` & Release Sync *(BERIKUTNYA ⏭️)*
-- [ ] **5.1** Verifikasi performa & visual di seluruh 4 tier (`Low / Medium / High / Ultra`) — pastikan shadow map, IBL, outline, highway fade-out, dan 3D Amp skalabel mulus tanpa error di Low/Medium/High/Ultra.
-- [ ] **5.2** Jalankan `npm run export:glb` penuh untuk memastikan seluruh 9 `.glb` inspeksi di `exports/glb/` up-to-date.
-- [ ] **5.3** Jalankan `npm run package:itch` (manifest check + strict TS + Vite build + itch.io ZIP ≤ 25 MB), seluruh unit test Vitest, dan seluruh Playwright e2e (0 console/network errors).
-- [ ] **5.4** Perbarui `docs/roadmap.md`, `docs/design/art-bible.md`, dan **OVERWRITE `TODO.md`** sebagai ringkasan final siap review user sebelum deploy.
+### Slice 5 — QA Lintas Tier (`Low`–`Ultra`), Ekspor Final `.glb` & Release Sync *(SELESAI ✅)*
+- [x] **5.1** Verifikasi visual & telemetri di seluruh **4 tier (`Low / Medium / High / Ultra`)** pada `dist/` produksi (`slice5-low.png`, `slice5-medium.png`, `slice5-high.png`, `slice5-ultra.png`):
+  - `Low`: sRGB luma `0.1916` | `scale 0.67` | `283 calls` | `132k tris`
+  - `Medium`: sRGB luma `0.2077` | `scale 0.85` | `342 calls` | `322k tris`
+  - `High`: sRGB luma `0.2099` | `scale 1.00` | `836 calls` | `642k tris`
+  - `Ultra`: sRGB luma `0.1930` | `scale 1.00` | `1749 calls` | `912k tris`
+  - **0 console errors, 0 shadow warnings, 0 failed network requests.**
+- [x] **5.2** Jalankan `npm run export:glb` penuh: seluruh **9/9 `.glb`** up-to-date di `exports/glb/` (`guitar-double-cut`, `guitar-single-cut`, `guitar-v-body`, `guitar-zap`, `bass-guitar`, `drum-kit`, `mic-stand`, `character-kiki`, `amp-dial-3d`).
+- [x] **5.3** Jalankan `npm run package:itch` + `npm test` + `npm run test:e2e`:
+  - `release/rock-n-goofy-itch.zip`: **`17.10 MB` zipped / `18.37 MB` unzipped** (`≤ 25 MB` ADR-0005), `Manifest OK: 31 assets`, `tsc --noEmit` 0 errors, `three-vendor` `161.9 kB` gzip + app `80.0 kB` gzip.
+  - Vitest: **12/12 files, 40/40 unit tests passed** (`4.41s`).
+  - Playwright e2e: **1/1 smoke test passed** (`14.9s`).
+- [x] **5.4** Perbarui [docs/roadmap.md](docs/roadmap.md), [docs/design/art-bible.md](docs/design/art-bible.md), dan **OVERWRITE `TODO.md`** sebagai ringkasan final siap review user sebelum deploy.
 
 ---
 
-## Worksheet (Live Progress & Verification Log)
+## Worksheet (Final Progress & Verification Log)
 
 | Slice | Fokus | Status | File Utama | Bukti Verifikasi | Metrik / Catatan |
 |---|---|---|---|---|---|
 | **Slice 1** | Anime PBR/Cel, IBL, Shadow, Crowd Fix, Highway Fade-Out | `DONE ✅` | `.gitignore`, `art-bible.md`, `stageEnv.ts`, `renderer.ts`, `post.ts`, `lights.ts`, `stage.ts`, `props.ts`, `crowd.ts`, `highway.ts` | Commit `4ff4e73`; `build` OK, `test` **35/35**, `e2e` **1/1**, visual High/Ultra OK | Luma `0.1900 / 0.1677`, 0 shadow warnings, 0 crowd dots, highway `+4.5°` + 38% fade-out |
 | **Slice 2** | Referensi MaPic (`refs/`) + `img2threejs` Instrumen + `GLTFExporter` | `DONE ✅` | `materialKit.ts`, `guitarBuilder.ts`, `bassBuilder.ts`, `drumKitBuilder.ts`, `micBuilder.ts`, `band.ts`, `export-glb.mjs`, `glbExportClient.ts`, `instruments.test.ts` | Commit `c321777`; `build` `1.30s`, `export:glb` **7/7**, `test` **38/38**, `e2e` **1/1** | 7 ref MaPic (0 cr); 7 `.glb` instrumen valid di `exports/glb/`; `drum-kit.glb` 44k verts |
 | **Slice 3** | Rambut Anime 12 Gaya, Rigging Eksplosif, Band Poster + Avatar 3D | `DONE ✅` | `characterSpec.ts`, `wardrobe.ts`, `builder.ts`, `animation.ts`, `band.ts`, `director.ts`, `renderer.ts`, `portraitRenderer.ts`, `bandScreen.ts`, `main.css`, `main.ts`, `characters.test.ts` | Commit `f47b30c`; `build` `1.37s`, `export:glb` **8/8**, `test` **39/39**, `e2e` **1/1** | 2 ref MaPic (0 cr); 12 gaya rambut, 0% eye overlap, aksi 4 personel, 4/4 live 3D avatars |
-| **Slice 4** | 3D Explosive AMP-TO-11 Widget & Stage VFX Polish | `DONE ✅` | `ampHud3d.ts`, `fx.ts`, `index.html`, `hud.ts`, `main.css`, `main.ts`, `glbExportClient.ts`, `instruments.test.ts` | `build` `2.18s`, `export:glb` **9/9** (`amp-dial-3d.glb`), `test` **40/40**, `e2e` **1/1**, visual `slice4-play-hud.png` & `slice4-amp-states.png` | 1 ref MaPic (0 cr); knob 0→11 fisik, speaker bass-pump, tabung membara, Overdrive 3D arcs + shockwave, Blown top-pop + smoke, 3-branch stage lightning + embers |
-| **Slice 5** | Cross-Tier QA, Final `.glb` Export, Build & Release Sync | `NEXT ⏭️` | `package.json`, `roadmap.md`, `art-bible.md`, `tests/*` | — | Target: 0 error di semua 4 tier (`Low–Ultra`), ZIP ≤ 25 MB, 9/9 `.glb` & docs sinkron |
+| **Slice 4** | 3D Explosive AMP-TO-11 Widget & Stage VFX Polish | `DONE ✅` | `ampHud3d.ts`, `fx.ts`, `index.html`, `hud.ts`, `main.css`, `main.ts`, `glbExportClient.ts`, `instruments.test.ts` | Commit `38adc81`; `build` `2.18s`, `export:glb` **9/9**, `test` **40/40**, `e2e` **1/1** | 1 ref MaPic (0 cr); knob 0→11 fisik, speaker bass-pump, tabung membara, Overdrive 3D arcs + Blown burst |
+| **Slice 5** | Cross-Tier QA (`Low–Ultra`), Final `.glb` Export & Release Sync | `DONE ✅` | `docs/roadmap.md`, `docs/design/art-bible.md`, `TODO.md`, `release/rock-n-goofy-itch.zip`, `exports/glb/*.glb` | `package:itch` OK (`17.10 MB`), `export:glb` **9/9**, 4-tier QA (`luma 0.1916–0.2099`, 0 err/warn), `test` **40/40**, `e2e` **1/1** | Seluruh 5 Slice selesai & siap review akhir user di `http://localhost:5173/` sebelum deploy |
 
-### Keputusan & Kendala Aktif
-- **Kredit:** 0 kredit Genex baru dipakai (sisa 18 cr utuh); total 11 gambar referensi (1 Style Anchor + 7 Instrumen + 2 Karakter/Rambut + 1 Mini Amp) via **MaPic MCP (VPN `10.8.0.194`, 0 cr)**.
-- **Batas Arsitektur:** `src/ui/*` tetap 100% bersih dari Three.js — `PortraitRenderer` & `AmpHud3D` berada di `src/render/`.
-- **Checkpoint Git:** HEAD berada di `f47b30c` (Slice 3). Perubahan **Slice 4** berada di working tree (belum di-commit, menunggu izin user).
+### Ringkasan Akhir Sumber Daya & Aset
+- **Kredit Genex:** **0 kredit tambahan** dipakai di seluruh Slice 1–5 (sisa saldo tetap **18 cr** utuh).
+- **Referensi MaPic (0 cr, di `.gitignore`):** **11 gambar** di `refs/` (`style/` 1, `instruments/` 7, `characters/` 2, `amp/` 1).
+- **Ekspor `.glb` Inspeksi (di `.gitignore`):** **9 file `.glb`** di `exports/glb/` — regenerasi kapan saja via `npm run export:glb`.
+- **Paket Rilis (di `.gitignore`):** `release/rock-n-goofy-itch.zip` (`17.10 MB` zipped / `18.37 MB` unzipped, batas ≤ 25 MB).
+- **Checkpoint Git:** Slice 1 (`4ff4e73`), Slice 2 (`c321777`), Slice 3 (`f47b30c`), Slice 4 (`38adc81`) sudah di-commit; update dokumentasi final Slice 5 (`TODO.md`, `docs/roadmap.md`, `docs/design/art-bible.md`) berada di working tree menunggu konfirmasi commit & review user.

@@ -43,10 +43,10 @@ Gitar selalu sekitar 1.3 kali tinggi torso pemainnya, apa pun tipe badannya.
 
 Satu library dipakai Gitaris, band, crowd tier A, dan crowd tier B.
 
-- **Hair (6):** jabrik (default Kiki), mohawk, panjang metal, afro, bob, botak + jenggot.
+- **Hair (12 gaya Anime/Rock, 0% overlap wajah via scalp `(u, v)` + tapered ribbon-loft):** Spiky Shonen (default Kiki), Twin-Tails, Wolf-Cut, Pompadour, Visual-Kei, High Ponytail, Mohawk, Long Metal, Rock Afro, Anime Bob, Undercut Flame, Bald + Beard.
 - **Outfit (6):** metalhead (kaos band), punk (rompi), raver neon (glow stick), kemeja Hawaii + topi bucket, hoodie, kostum maskot dino.
 - **Accessory (3):** kacamata hitam, headband, topi.
-- **Prop role:** mic, bass, drum kit. Menempel terpisah dari karakter.
+- **Prop role (rebuilt via `img2threejs` + `MeshPhysicalMaterial` PBR, diekspor ke `exports/glb/*.glb`):** mic & boom stand ber-grille kawat + kabel XLR spiral, bass offset 4-senar, drum kit 5-piece crimson lacquer + simbal hammered brass. Menempel terpisah dari karakter.
 
 Semua outfit punya tint yang diambil dari palet. Slot wajah punya 4–6 varian.
 
@@ -84,9 +84,10 @@ Festival tetap procedural dan dipertahankan (sky dome, ferris wheel, skyline, pa
 - Pyro dan konfeti untuk Overdrive.
 - Seluruh stage dibungkus `VenueSpec` agar venue lain bisa ditambah pasca-slice.
 
-## 8. FX
+## 8. FX & 3D AMP-TO-11 HUD
 
-- **Petir Overdrive:** dari gitar Kiki ke langit, warna volt-yellow, dengan bloom. Tunduk pada "Kurangi kedipan".
+- **3D AMP-TO-11 Widget (`src/render/ampHud3d.ts`, `exports/glb/amp-dial-3d.glb`):** mini 3D tube guitar amp head + speaker cabinet di sudut kiri bawah HUD dengan knob krom fisik berputar `0 → 11`, 2 speaker cone 3D memompa sesuai bass/kick, 2 tabung vakum kaca membara, 3 busur listrik 3D Volt-Yellow + shockwave ring saat Overdrive, dan kepala amp mental terbuka + asap 3D + percikan sekring saat Amp Blown.
+- **Petir Overdrive panggung:** 3-branch 3D Volt-Yellow/Cyan lightning bolt dari gitar Kiki ke langit + pooled flash light + rising stage embers saat dial ≥ 7. Seluruh efek kedip tunduk pada "Kurangi kedipan" (WCAG ≤ 3 Hz).
 - **Amp meledak:** asap dan percikan, tanpa kedipan penuh layar.
 - Strobo dibatasi maksimal 3 kedipan per detik.
 
