@@ -20,6 +20,8 @@ export class ScreenManager {
       loading: el('loading'),
       result: el('result'),
       pad: el('padScreen'),
+      band: el('bandScreen'),
+      creator: el('creatorScreen'),
     };
 
     this.bindMenuEvents();
@@ -138,6 +140,7 @@ export class ScreenManager {
       el('offsetVal').textContent = offset.value + ' ms';
     };
 
+    el('btnBand').onclick = () => this.bus.emit('action:openBand');
     el('btnAgain').onclick = () => this.bus.emit('action:restart');
     el('btnMenu').onclick = () => this.bus.emit('action:toMenu');
   }

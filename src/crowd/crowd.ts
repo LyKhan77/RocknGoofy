@@ -1,13 +1,31 @@
 import * as THREE from 'three';
+import {
+  ACCESSORY_IDS,
+  ART_PALETTE_TINTS,
+  BODY_PROPORTIONS,
+  BODY_TYPES,
+  FACE_IDS,
+  HAIR_STYLES,
+  OUTFIT_IDS,
+  SKIN_PALETTE,
+  type CharacterSpec,
+} from '../characters/characterSpec';
+import { buildCharacterRig, type CharacterRig } from '../characters/builder';
 import { C_BONE, C_CRIMSON, C_STEEL, type QualityProfile } from '../core/config';
+import { createRng, pick } from '../core/rng';
 import type { GameState } from '../core/store';
 import { QUALITY_POOL_MAX } from '../quality/qualityProfile';
 import { getSparkTexture, mergeParts } from '../render/utils';
 
 const FAR_W = (z: number): number => 81 + (z - 18) * 1.9;
 const CROWD_BASE_Y = -6.4;
+const MAX_TIER_A = 60;
 
 export class CrowdSystem {
+  private readonly tierAGroup = new THREE.Group();
+  private readonly tierARigs: CharacterRig[] = [];
+  private activeTierACount = 0;
+
   private readonly crowd: THREE.InstancedMesh;
   private readonly crowdHeads: THREE.InstancedMesh;
   private readonly crowdArms: THREE.InstancedMesh;
@@ -106,13 +124,14 @@ export class CrowdSystem {
     this.crowdArmUp = new Uint8Array(MAX_NEAR);
 
     for (let i = 0; i < MAX_NEAR; i++) {
-      // Interleave rows across the pool so lowering .count thins evenly rather than cutting the back off
+      // Interleave rows across the pool and vary scale across the 5 Art Bible body types
       const row = Math.floor((i % 1200) / 40);
       const yaw = (Math.random() - 0.5) * 0.9;
+      const bodyProp = BODY_PROPORTIONS[BODY_TYPES[i % BODY_TYPES.length]];
       this.crowdX[i] = (Math.random() - 0.5) * (26 + row * 1.7);
       this.crowdZ[i] = -12 + row * 0.92 + Math.random() * 0.7;
       this.crowdPhase[i] = Math.random() * Math.PI * 2;
-      this.crowdScale[i] = 0.85 + Math.random() * 0.35;
+      this.crowdScale[i] = (0.85 + Math.random() * 0.25) * bodyProp.height;
       this.crowdYawC[i] = Math.cos(yaw);
       this.crowdYawS[i] = Math.sin(yaw);
       this.crowdArmUp[i] = Math.random() < 0.34 ? 1 : 0;
@@ -207,7 +226,47 @@ export class CrowdSystem {
     this.totems.instanceColor!.needsUpdate = true;
     scene.add(this.totems);
 
+    // Crowd Tier A (front-row featured characters built from shared CharacterSpec wardrobe)
+    this.buildTierACrowd(scene);
+
     this.applyQuality(profile);
+  }
+
+  private buildTierACrowd(scene: THREE.Scene): void {
+    const rng = createRng(0x524f434b);
+    for (let i = 0; i < MAX_TIER_A; i++) {
+      const body = BODY_TYPES[i % BODY_TYPES.length];
+      const outfitId = OUTFIT_IDS[i % OUTFIT_IDS.length];
+      const spec: CharacterSpec = {
+        schemaVersion: 1,
+        seed: (i + 1) * 7919,
+        role: 'crowd',
+        body,
+        skinTone: Math.floor(rng() * SKIN_PALETTE.length),
+        hair: {
+          style: pick(rng, HAIR_STYLES),
+          color: Math.floor(rng() * ART_PALETTE_TINTS.length),
+        },
+        face: pick(rng, FACE_IDS),
+        outfit: {
+          id: outfitId,
+          tint: Math.floor(rng() * ART_PALETTE_TINTS.length),
+        },
+        accessory: rng() < 0.35 ? pick(rng, ACCESSORY_IDS.slice(1)) : null,
+      };
+      const rig = buildCharacterRig(spec);
+      // Distribute in two front rows right behind the barricade (z ~ -12.6 to -10.8)
+      const row = i % 2;
+      const laneFrac = ((i * 0.6180339887) % 1) - 0.5;
+      rig.root.position.set(laneFrac * 34, CROWD_BASE_Y - 0.1, -12.6 + row * 1.35 + (rng() - 0.5) * 0.4);
+      rig.root.rotation.y = Math.PI + (rng() - 0.5) * 0.55; // facing stage (-Z)
+      rig.root.scale.setScalar(0.68);
+      rig.baseY = rig.root.position.y;
+      rig.phase = rng() * Math.PI * 2;
+      this.tierAGroup.add(rig.root);
+      this.tierARigs.push(rig);
+    }
+    scene.add(this.tierAGroup);
   }
 
   private buildFarCrowd(
@@ -271,6 +330,11 @@ export class CrowdSystem {
   }
 
   applyQuality(profile: QualityProfile): void {
+    this.activeTierACount = Math.min(MAX_TIER_A, profile.crowd.featured);
+    for (let i = 0; i < this.tierARigs.length; i++) {
+      this.tierARigs[i].root.visible = i < this.activeTierACount;
+    }
+
     this.activeNearCount = Math.min(QUALITY_POOL_MAX.crowdInstanced, profile.crowd.instanced);
     this.crowd.count = this.activeNearCount;
     this.crowdHeads.count = this.activeNearCount;
@@ -360,6 +424,18 @@ export class CrowdSystem {
       this.crowd.instanceMatrix.needsUpdate = true;
       this.crowdHeads.instanceMatrix.needsUpdate = true;
       this.crowdArms.instanceMatrix.needsUpdate = true;
+
+      // Animate featured front-row Crowd Tier A individually
+      for (let i = 0; i < this.activeTierACount; i++) {
+        const rig = this.tierARigs[i];
+        const ph = rig.phase;
+        const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * (0.28 + bass * 1.1);
+        rig.root.position.y = rig.baseY + jump;
+        rig.head.rotation.x = Math.sin(t * 9.0 + ph) * (0.18 + mid * 0.45);
+        const cheer = -2.2 - Math.abs(Math.sin(t * 5.2 + ph)) * 0.45;
+        rig.arms[0].sh.rotation.x = cheer;
+        rig.arms[1].sh.rotation.x = cheer;
+      }
     }
 
     // Far crowd (throttled every 3rd frame)

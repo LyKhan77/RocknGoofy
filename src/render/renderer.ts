@@ -4,6 +4,7 @@ import type { EventBus } from '../core/eventBus';
 import type { PerfHooks } from '../core/loop';
 import type { GameState } from '../core/store';
 import { BandRig } from '../characters/band';
+import type { BandLineup } from '../characters/lineup';
 import { CrowdSystem } from '../crowd/crowd';
 import { VenueFx } from '../venue/fx';
 import { VenueLights } from '../venue/lights';
@@ -32,8 +33,10 @@ export class SceneHost {
   readonly band: BandRig;
   private desiredBloomStrength = 0.52;
   private currentRenderScale: number;
+  private creatorFocus = false;
+  private readonly creatorFocusTarget = new THREE.Vector3(-9, -0.6, -25);
 
-  constructor(canvas: HTMLCanvasElement, store: GameState, bus: EventBus) {
+  constructor(canvas: HTMLCanvasElement, store: GameState, bus: EventBus, lineup: BandLineup) {
     this.currentRenderScale = store.renderScale;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -75,7 +78,7 @@ export class SceneHost {
     this.sky = new VenueSky(this.venueScene, store.quality);
     this.crowd = new CrowdSystem(this.venueScene, store.quality);
     this.fx = new VenueFx(this.venueScene, bus);
-    this.band = new BandRig(this.venueScene);
+    this.band = new BandRig(this.venueScene, lineup, bus);
     this.director = new Director();
     this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
 
@@ -129,14 +132,34 @@ export class SceneHost {
     };
   }
 
+  setCreatorFocus(active: boolean): void {
+    this.creatorFocus = active;
+    this.playScene.visible = !active;
+    if (active) {
+      this.cineCam.fov = 40;
+      this.cineCam.updateProjectionMatrix();
+    } else {
+      this.band.resetGuitaristYaw();
+      this.director.next(this.cineCam);
+    }
+  }
+
   update(t: number, dt: number, store: GameState): void {
     this.lights.update(t, dt, this.cineCam.position, store);
     this.stage.update(dt, store);
     this.sky.update(t, dt, store);
     this.crowd.update(t, store);
     this.fx.update(dt);
-    this.band.update(t, this.director.focus, store);
-    this.director.update(dt, this.cineCam, store);
+
+    if (this.creatorFocus) {
+      // Frame Kiki on the left half of viewport so the right-hand Character Creator panel stays clear
+      this.cineCam.position.set(-7.6, -0.45, -19.2);
+      this.cineCam.lookAt(-7.5, -0.65, -25.0);
+      this.band.update(t, dt, this.creatorFocusTarget, store);
+    } else {
+      this.band.update(t, dt, this.director.focus, store);
+      this.director.update(dt, this.cineCam, store);
+    }
 
     const bass = store.bassLevel;
     const bob = (store.phase === 'play' ? bass : 0.15) * 0.035;

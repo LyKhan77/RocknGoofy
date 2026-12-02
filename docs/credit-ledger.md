@@ -63,3 +63,4 @@ Yang belum diketahui: panjang maksimum dan stem pada `music`, serta apakah biaya
 | 2026-12-02 | MaPic (LAN, Qwen-Image 2.1) | `style-anchor` (try 1) | `docs/art/prompts/style-anchor.md` | 0 | Diterima | `docs/art/style-anchor-v1.png` |
 | 2026-12-02 | MaPic (LAN, Qwen-Image 2.1 + rembg) | `prop.amp-stack` konsep (try 1) | `docs/art/prompts/props.md` | 0 | Diterima | `inbox/prop.amp-stack-concept.png` |
 | 2026-12-02 | Genex `model` (Tripo, `--image --face-limit 4000 --texture standard`) | `prop.amp-stack` 3D (try 1, id `cmx5tupn901a43aml13g5xhym`) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender lolos, Draco) | `public/assets/models/amp-stack.glb` |
+| 2026-12-02 | MaPic (LAN, Qwen-Image 2.1) | `kiki-turnaround` (try 1) | `docs/art/style-anchor-v1.png` (I2I ref) | 0 | Diterima | `docs/art/kiki-turnaround-v1.png` |

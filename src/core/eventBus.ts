@@ -1,6 +1,8 @@
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 
-export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | null;
+export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | 'band' | 'creator' | null;
+
+export type NpcSlotRole = 'vocalist' | 'bassist' | 'drummer';
 
 export interface AppEvents {
   // User / UI actions
@@ -19,6 +21,19 @@ export interface AppEvents {
   'action:armBind': { lane: number };
   'action:cancelBind': void;
   'action:testRumble': void;
+
+  // Band Lineup & Character Creator actions
+  'action:openBand': void;
+  'action:closeBand': void;
+  'action:rerollNpc': { role: NpcSlotRole };
+  'action:toggleLockNpc': { role: NpcSlotRole };
+  'action:rerollAllNpcs': void;
+  'action:openCreator': void;
+  'action:closeCreator': void;
+  'action:updateGuitarist': { field: string; value: string | number | null };
+  'action:resetGuitarist': void;
+  'action:rotatePreview': { delta: number };
+  'band:updated': void;
 
   // Input lane events
   'input:laneDown': { lane: number };

@@ -54,6 +54,7 @@
         <button data-scheme="classic">One Hand &middot; A S D F Space</button>
       </div>
       <div class="row" style="margin-top:10px">
+        <button id="btnBand">Band Lineup</button>
         <button id="btnPad">Use Controllers</button>
       </div>
       <div class="row" style="margin-top:12px">
@@ -66,6 +67,73 @@
         <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; negative offset = notes hit earlier<br>
         Gamepad / guitar controller auto-detected &middot; every key and button is
         remappable under <b>Use Controllers</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BAND LINEUP ============ -->
+  <div class="screen hidden" id="bandScreen">
+    <div class="metal" style="font-size:clamp(26px,4.8vw,58px);color:var(--bone);text-shadow:3px 0 0 var(--crimson),0 0 22px rgba(186,18,0,.6),0 5px 0 #06090f">
+      Band Lineup
+    </div>
+    <div class="hint">Customize your Guitarist or re-roll &amp; lock your bandmates. Every member keeps a distinct silhouette.</div>
+    <div class="rule"></div>
+    <div id="bandCards"></div>
+    <div class="row" style="margin-top:6px">
+      <button id="btnRerollAll">Re-roll Unlocked</button>
+      <button class="primary" id="btnBandStart">Hit the Stage</button>
+    </div>
+  </div>
+
+  <!-- ============ CHARACTER CREATOR ============ -->
+  <div class="screen hidden creatorOverlay" id="creatorScreen">
+    <div class="creatorPreviewBar">
+      <button id="btnRotLeft">&larr; Turn</button>
+      <button id="btnRotRight">Turn &rarr;</button>
+    </div>
+    <div class="panel creatorPanel">
+      <div class="creatorHeader">
+        <div class="metal" style="font-size:28px;color:var(--bone)">Character Creator</div>
+        <div class="row">
+          <button id="btnResetKiki">Reset Kiki</button>
+          <button class="primary" id="btnCreatorDone">Done</button>
+        </div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Stage Name</span>
+        <input type="text" id="creatorName" maxlength="28" value="Kiki Voltage">
+      </div>
+      <div class="creatorField">
+        <span class="label">Body Type</span>
+        <div class="row creatorChoices" id="cBody"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Skin Tone</span>
+        <div class="row creatorSwatches" id="cSkin"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Hair Style</span>
+        <div class="row creatorChoices" id="cHairStyle"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Hair Color</span>
+        <div class="row creatorSwatches" id="cHairColor"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Expression</span>
+        <div class="row creatorChoices" id="cFace"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Outfit</span>
+        <div class="row creatorChoices" id="cOutfit"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Outfit Accent</span>
+        <div class="row creatorSwatches" id="cOutfitTint"></div>
+      </div>
+      <div class="creatorField">
+        <span class="label">Accessory</span>
+        <div class="row creatorChoices" id="cAcc"></div>
       </div>
     </div>
   </div>

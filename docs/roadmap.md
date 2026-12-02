@@ -52,6 +52,8 @@ Rig dasar per tipe badan lewat `img2threejs`, wardrobe, builder `CharacterSpec`,
 
 **Exit:** Kiki Voltage dan tiga personel random tampil di panggung, lineup reproducible dari seed, test determinisme hijau.
 
+**Status (2026-12-02):** selesai. Turnaround sheet Kiki Voltage tersimpan di [art/kiki-turnaround-v1.png](art/kiki-turnaround-v1.png) (0 kredit via MaPic). Implementasi: `src/core/rng.ts`, `CharacterSpec` berversi (`characterSpec.ts`), generator lineup deterministik dengan aturan kontras 4 tipe badan berbeda (`lineup.ts`), wardrobe bersama (6 rambut, 6 outfit, 5 ekspresi, 3 aksesori, toon shading 3-band), rig parametrik pivot (`builder.ts`), animasi procedural berlapis + `AnimationMixer` klip intro Gitaris (`animation.ts`, ADR-0006), Crowd Tier A & B dengan variasi 5 tipe badan (`crowd.ts`), serta layar **Band Lineup** (tampil pada run pertama & dari menu) dan **Character Creator** dengan preview 3D langsung (`bandScreen.ts`). Terverifikasi: 19 unit test Vitest + Playwright e2e (0 console error) + cek visual Character Creator.
+
 ## Phase 4: Instrumen dan progresi
 
 `GuitarSpec` builder (4 body × 6 finish), `NeckSkin`, material kit, Gear, Picks, profil berversi dengan export/import.

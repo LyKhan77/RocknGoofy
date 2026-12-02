@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('boots menu, switches quality tiers live without reload, and enters demo gameplay without console errors', async ({ page }) => {
+test('first-run Band Lineup + Character Creator, live quality switching, and demo gameplay run with zero console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -9,7 +9,22 @@ test('boots menu, switches quality tiers live without reload, and enters demo ga
 
   await page.goto('/?debug=perf');
 
-  // Menu screen is visible
+  // First run lands on Band Lineup (ADR-0003 / GDD §6.3) with 4 distinct members
+  await expect(page.locator('#bandScreen')).toBeVisible();
+  await expect(page.locator('#bandCards .bandCard')).toHaveCount(4);
+
+  // Re-roll vocalist and customize Kiki Voltage in Character Creator
+  await page.click('#bandCards .bandCard[data-role="vocalist"] button[data-action="reroll"]');
+  await page.click('#btnCustomizeGtr');
+  await expect(page.locator('#creatorScreen')).toBeVisible();
+  await page.click('#cOutfit button[data-val="punk"]');
+  await page.click('#btnRotRight');
+  await page.click('#btnResetKiki');
+  await page.click('#btnCreatorDone');
+  await expect(page.locator('#bandScreen')).toBeVisible();
+
+  // Proceed to Main Menu ("Hit the Stage")
+  await page.click('#btnBandStart');
   await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#btnDemo')).toBeVisible();
 
@@ -19,7 +34,7 @@ test('boots menu, switches quality tiers live without reload, and enters demo ga
   const box = await canvas.boundingBox();
   expect(box && box.width >= 800 && box.height >= 500).toBe(true);
 
-  // Switch quality tiers live without page reload (attach sentinel on window)
+  // Switch quality tiers live without page reload
   await page.evaluate(() => {
     (window as unknown as { __noReload?: boolean }).__noReload = true;
   });
@@ -34,7 +49,7 @@ test('boots menu, switches quality tiers live without reload, and enters demo ga
   expect(stayedAlive).toBe(true);
 
   // Confirm canvas renders non-blank pixels
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(250);
   const screenshotMenu = await page.screenshot();
   expect(screenshotMenu.byteLength).toBeGreaterThan(20_000);
 
