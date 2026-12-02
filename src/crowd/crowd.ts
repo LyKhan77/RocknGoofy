@@ -1,0 +1,368 @@
+import * as THREE from 'three';
+import { C_BONE, C_CRIMSON, C_STEEL, CROWD, type QualityConfig } from '../core/config';
+import type { GameState } from '../core/store';
+import { getSparkTexture, mergeParts } from '../render/utils';
+
+const FAR_W = (z: number): number => 81 + (z - 18) * 1.9;
+const CROWD_BASE_Y = -6.4;
+
+export class CrowdSystem {
+  private readonly crowd: THREE.InstancedMesh;
+  private readonly crowdHeads: THREE.InstancedMesh;
+  private readonly crowdArms: THREE.InstancedMesh;
+  private readonly crowdArr: Float32Array;
+  private readonly crowdHeadArr: Float32Array;
+  private readonly crowdArmArr: Float32Array;
+  private readonly crowdX: Float32Array;
+  private readonly crowdZ: Float32Array;
+  private readonly crowdPhase: Float32Array;
+  private readonly crowdScale: Float32Array;
+  private readonly crowdYawC: Float32Array;
+  private readonly crowdYawS: Float32Array;
+  private readonly crowdArmUp: Uint8Array;
+
+  private farCrowd: THREE.InstancedMesh | null = null;
+  private farHeads: THREE.InstancedMesh | null = null;
+  private farArr: Float32Array | null = null;
+  private farHeadArr: Float32Array | null = null;
+  private readonly farX: Float32Array;
+  private readonly farZ: Float32Array;
+  private readonly farPhase: Float32Array;
+  private farTick = 0;
+
+  private readonly phones: THREE.Points;
+  private readonly phonePhase: Float32Array;
+  private readonly phoneBase: Float32Array;
+  private readonly phoneCol: Float32Array;
+
+  private readonly totems: THREE.InstancedMesh;
+  private readonly totemArr: Float32Array;
+  private readonly totemX: Float32Array;
+  private readonly totemY: Float32Array;
+  private readonly totemZ: Float32Array;
+  private readonly totemPhase: Float32Array;
+  private readonly totemScale: Float32Array;
+  private readonly expectedFarCount: number;
+
+  constructor(scene: THREE.Scene, quality: QualityConfig) {
+    this.expectedFarCount = quality.farCrowd;
+
+    // Near pit crowd (1200)
+    const T = new THREE.Matrix4();
+    const bodyGeo = mergeParts([
+      { geo: new THREE.CylinderGeometry(0.30, 0.40, 1.25, 6, 1), matrix: T.clone().makeTranslation(0, 0.30, 0) },
+    ]);
+    const headGeo = mergeParts([
+      { geo: new THREE.SphereGeometry(0.27, 7, 5), matrix: T.clone().makeTranslation(0, 1.16, 0) },
+    ]);
+    const armGeo = mergeParts([
+      {
+        geo: new THREE.CylinderGeometry(0.062, 0.055, 0.78, 5),
+        matrix: T.clone().compose(
+          new THREE.Vector3(-0.30, 1.22, 0),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.22)),
+          new THREE.Vector3(1, 1, 1),
+        ),
+      },
+      {
+        geo: new THREE.CylinderGeometry(0.062, 0.055, 0.78, 5),
+        matrix: T.clone().compose(
+          new THREE.Vector3(0.30, 1.22, 0),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.22)),
+          new THREE.Vector3(1, 1, 1),
+        ),
+      },
+    ]);
+    const skinMat = (): THREE.MeshStandardMaterial =>
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.02 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 });
+
+    this.crowd = new THREE.InstancedMesh(bodyGeo, mat, CROWD);
+    this.crowdHeads = new THREE.InstancedMesh(headGeo, skinMat(), CROWD);
+    this.crowdArms = new THREE.InstancedMesh(armGeo, skinMat(), CROWD);
+    for (const m of [this.crowd, this.crowdHeads, this.crowdArms]) m.frustumCulled = false;
+    this.crowdArr = this.crowd.instanceMatrix.array as Float32Array;
+    this.crowdHeadArr = this.crowdHeads.instanceMatrix.array as Float32Array;
+    this.crowdArmArr = this.crowdArms.instanceMatrix.array as Float32Array;
+
+    const SHIRTS = [0x030407, 0x040509, 0x070605, 0x030508, 0x080405, 0x050507, 0x0d0402, 0x03080e, 0x020304, 0x080604];
+    const SKINS = [0x100c08, 0x0d0906, 0x090604, 0x14100c, 0x0b0806];
+    const col = new THREE.Color();
+
+    this.crowdX = new Float32Array(CROWD);
+    this.crowdZ = new Float32Array(CROWD);
+    this.crowdPhase = new Float32Array(CROWD);
+    this.crowdScale = new Float32Array(CROWD);
+    this.crowdYawC = new Float32Array(CROWD);
+    this.crowdYawS = new Float32Array(CROWD);
+    this.crowdArmUp = new Uint8Array(CROWD);
+
+    for (let i = 0; i < CROWD; i++) {
+      const row = Math.floor(i / 40);
+      const yaw = (Math.random() - 0.5) * 0.9;
+      this.crowdX[i] = (Math.random() - 0.5) * (26 + row * 1.7);
+      this.crowdZ[i] = -12 + row * 0.92 + Math.random() * 0.7;
+      this.crowdPhase[i] = Math.random() * Math.PI * 2;
+      this.crowdScale[i] = 0.85 + Math.random() * 0.35;
+      this.crowdYawC[i] = Math.cos(yaw);
+      this.crowdYawS[i] = Math.sin(yaw);
+      this.crowdArmUp[i] = Math.random() < 0.34 ? 1 : 0;
+      this.crowd.setColorAt(i, col.setHex(SHIRTS[(Math.random() * SHIRTS.length) | 0]));
+      const sk = col.setHex(SKINS[(Math.random() * SKINS.length) | 0]);
+      this.crowdHeads.setColorAt(i, sk);
+      this.crowdArms.setColorAt(i, sk);
+    }
+    this.crowd.instanceColor!.needsUpdate = true;
+    this.crowdHeads.instanceColor!.needsUpdate = true;
+    this.crowdArms.instanceColor!.needsUpdate = true;
+    scene.add(this.crowd, this.crowdHeads, this.crowdArms);
+
+    // Far crowd (0 on low, 4000 on high)
+    const farN = quality.farCrowd;
+    this.farX = new Float32Array(farN);
+    this.farZ = new Float32Array(farN);
+    this.farPhase = new Float32Array(farN);
+    if (farN > 0) this.buildFarCrowd(scene, farN);
+
+    // Phone screens cloud
+    const phoneN = quality.phones;
+    const pos = new Float32Array(phoneN * 3);
+    const pcol = new Float32Array(phoneN * 3);
+    this.phonePhase = new Float32Array(phoneN);
+    this.phoneBase = new Float32Array(phoneN * 3);
+    for (let i = 0; i < phoneN; i++) {
+      const o = i * 3;
+      if (this.farX.length === 0 || Math.random() < 0.42) {
+        const j = (Math.random() * CROWD) | 0;
+        pos[o] = this.crowdX[j] + (Math.random() - 0.5) * 0.5;
+        pos[o + 1] = CROWD_BASE_Y + 1.75 + Math.random() * 0.5;
+        pos[o + 2] = this.crowdZ[j];
+      } else {
+        const j = (Math.random() * this.farX.length) | 0;
+        pos[o] = this.farX[j] + (Math.random() - 0.5) * 0.5;
+        pos[o + 1] = CROWD_BASE_Y + 1.75 + Math.random() * 0.5;
+        pos[o + 2] = this.farZ[j];
+      }
+      const gain = pos[o + 2] > 17 ? 2.4 : 1.0;
+      this.phoneBase[o] = (0.62 + Math.random() * 0.38) * gain;
+      this.phoneBase[o + 1] = (0.70 + Math.random() * 0.30) * gain;
+      this.phoneBase[o + 2] = 1.0 * gain;
+      this.phonePhase[i] = Math.random() * Math.PI * 2;
+      pcol[o] = pcol[o + 1] = pcol[o + 2] = 0;
+    }
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    pg.setAttribute('color', new THREE.BufferAttribute(pcol, 3));
+    this.phoneCol = pcol;
+    this.phones = new THREE.Points(
+      pg,
+      new THREE.PointsMaterial({
+        size: 0.26,
+        sizeAttenuation: true,
+        vertexColors: true,
+        map: getSparkTexture(),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.phones.frustumCulled = false;
+    scene.add(this.phones);
+
+    // Festival totems & flags
+    const totemN = 34;
+    const totemGeo = mergeParts([
+      { geo: new THREE.CylinderGeometry(0.05, 0.05, 3.4, 4), matrix: T.clone().makeTranslation(0, 1.7, 0) },
+      { geo: new THREE.BoxGeometry(1.1, 0.8, 0.06), matrix: T.clone().makeTranslation(0, 3.7, 0) },
+    ]);
+    this.totems = new THREE.InstancedMesh(totemGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), totemN);
+    this.totems.frustumCulled = false;
+    this.totemArr = this.totems.instanceMatrix.array as Float32Array;
+    this.totemX = new Float32Array(totemN);
+    this.totemY = new Float32Array(totemN);
+    this.totemZ = new Float32Array(totemN);
+    this.totemPhase = new Float32Array(totemN);
+    this.totemScale = new Float32Array(totemN);
+
+    const ACCENT = [C_CRIMSON, C_BONE, C_STEEL, 0xe5a93b, 0x00d2ff];
+    for (let i = 0; i < totemN; i++) {
+      this.totemX[i] = (Math.random() - 0.5) * 46;
+      this.totemZ[i] = -10 + Math.random() * 26;
+      this.totemY[i] = CROWD_BASE_Y + (i % 4 === 0 ? 2.6 : 1.4);
+      this.totemScale[i] = (i % 4 === 0 ? 1.35 : 0.9) + Math.random() * 0.25;
+      this.totemPhase[i] = Math.random() * Math.PI * 2;
+      this.totems.setColorAt(i, col.setHex(ACCENT[(Math.random() * ACCENT.length) | 0]));
+    }
+    this.totems.instanceColor!.needsUpdate = true;
+    scene.add(this.totems);
+  }
+
+  private buildFarCrowd(scene: THREE.Scene, N: number): void {
+    const T = new THREE.Matrix4();
+    const bodyGeo = mergeParts([
+      { geo: new THREE.CylinderGeometry(0.30, 0.40, 1.25, 5, 1), matrix: T.clone().makeTranslation(0, 0.30, 0) },
+    ]);
+    const headGeo = mergeParts([
+      { geo: new THREE.SphereGeometry(0.27, 6, 4), matrix: T.clone().makeTranslation(0, 1.16, 0) },
+    ]);
+
+    const SHIRTS = [0x0e1018, 0x11131c, 0x181310, 0x0d1119, 0x1a1012, 0x14141a, 0x24100a, 0x0e1620, 0x0c0f14, 0x1a170e];
+    const SKINS = [0x2e2318, 0x261c12, 0x1c150d, 0x352a1e, 0x221a11];
+    const col = new THREE.Color();
+
+    const mat = (): THREE.MeshStandardMaterial =>
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 });
+    this.farCrowd = new THREE.InstancedMesh(bodyGeo, mat(), N);
+    this.farHeads = new THREE.InstancedMesh(headGeo, mat(), N);
+    this.farCrowd.frustumCulled = false;
+    this.farHeads.frustumCulled = false;
+    this.farArr = this.farCrowd.instanceMatrix.array as Float32Array;
+    this.farHeadArr = this.farHeads.instanceMatrix.array as Float32Array;
+
+    const M = new THREE.Matrix4();
+    const E = new THREE.Euler();
+    const Qt = new THREE.Quaternion();
+    const P = new THREE.Vector3();
+    const S = new THREE.Vector3();
+    for (let i = 0; i < N; i++) {
+      const z = 18 + Math.pow(Math.random(), 1.35) * 54;
+      const x = (Math.random() - 0.5) * FAR_W(z);
+      this.farX[i] = x;
+      this.farZ[i] = z;
+      this.farPhase[i] = Math.random() * Math.PI * 2;
+      const s = 0.85 + Math.random() * 0.35;
+      P.set(x, CROWD_BASE_Y, z);
+      E.set(0, (Math.random() - 0.5) * 0.9, 0);
+      Qt.setFromEuler(E);
+      S.set(s, s, s);
+      M.compose(P, Qt, S);
+      M.toArray(this.farArr, i * 16);
+      M.toArray(this.farHeadArr, i * 16);
+      this.farCrowd.setColorAt(i, col.setHex(SHIRTS[(Math.random() * SHIRTS.length) | 0]));
+      this.farHeads.setColorAt(i, col.setHex(SKINS[(Math.random() * SKINS.length) | 0]));
+    }
+    this.farCrowd.instanceColor!.needsUpdate = true;
+    this.farHeads.instanceColor!.needsUpdate = true;
+    this.farCrowd.instanceMatrix.needsUpdate = true;
+    this.farHeads.instanceMatrix.needsUpdate = true;
+    scene.add(this.farCrowd, this.farHeads);
+  }
+
+  selfCheck(): boolean {
+    const N = this.farX.length;
+    if (N !== this.expectedFarCount) {
+      throw new Error(`far crowd count ${N} != expected ${this.expectedFarCount}`);
+    }
+    for (let i = 0; i < N; i++) {
+      const z = this.farZ[i];
+      const x = this.farX[i];
+      if (z < 18 || z > 72) throw new Error(`i=${i} z=${z} outside [18,72]`);
+      const halfW = FAR_W(z) * 0.5;
+      if (Math.abs(x) > halfW + 1e-6) throw new Error(`i=${i} x=${x} outside wedge ±${halfW}`);
+    }
+    return true;
+  }
+
+  update(t: number, store: GameState): void {
+    const bass = store.bassLevel;
+    const mid = store.midLevel;
+
+    // Phone screens twinkle
+    const PC = this.phoneCol;
+    const PB = this.phoneBase;
+    for (let i = 0; i < this.phonePhase.length; i++) {
+      const o = i * 3;
+      const f = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + this.phonePhase[i]));
+      PC[o] = PB[o] * f;
+      PC[o + 1] = PB[o + 1] * f;
+      PC[o + 2] = PB[o + 2] * f;
+    }
+    (this.phones.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+
+    // Near crowd
+    const A = this.crowdArr;
+    const H = this.crowdHeadArr;
+    const R = this.crowdArmArr;
+    const jumpAmp = 0.35 + bass * 1.5;
+    const surge = -Math.min(1, store.combo / 40) * 1.5;
+    const bangAmp = 0.30 + mid * 0.75;
+    for (let i = 0; i < CROWD; i++) {
+      const ph = this.crowdPhase[i];
+      const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * jumpAmp;
+      const bang = Math.sin(t * 9.4 + ph) * bangAmp * 0.45;
+      const s = this.crowdScale[i];
+      const cy = this.crowdYawC[i];
+      const sy = this.crowdYawS[i];
+      const cb = Math.cos(bang);
+      const sb = Math.sin(bang);
+      const o = i * 16;
+      A[o] = cy * s;
+      A[o + 1] = 0;
+      A[o + 2] = -sy * s;
+      A[o + 3] = 0;
+      A[o + 4] = sy * sb * s;
+      A[o + 5] = cb * s;
+      A[o + 6] = cy * sb * s;
+      A[o + 7] = 0;
+      A[o + 8] = sy * cb * s;
+      A[o + 9] = -sb * s;
+      A[o + 10] = cy * cb * s;
+      A[o + 11] = 0;
+      A[o + 12] = this.crowdX[i];
+      A[o + 13] = CROWD_BASE_Y + jump;
+      A[o + 14] = this.crowdZ[i] + surge;
+      A[o + 15] = 1;
+      const up = this.crowdArmUp[i];
+      for (let k = 0; k < 16; k++) {
+        const val = A[o + k];
+        H[o + k] = val;
+        R[o + k] = up ? val : k === 15 ? 1 : 0;
+      }
+    }
+    this.crowd.instanceMatrix.needsUpdate = true;
+    this.crowdHeads.instanceMatrix.needsUpdate = true;
+    this.crowdArms.instanceMatrix.needsUpdate = true;
+
+    // Far crowd (throttled every 3rd frame)
+    if (this.farCrowd && this.farHeads && this.farArr && this.farHeadArr && ++this.farTick % 3 === 0) {
+      const F = this.farArr;
+      const FH = this.farHeadArr;
+      const amp = 0.25 + bass * 0.9;
+      for (let i = 0; i < this.farZ.length; i++) {
+        const y = CROWD_BASE_Y + Math.max(0, Math.sin(t * 6.2 + this.farPhase[i] * 0.7)) * amp;
+        F[i * 16 + 13] = y;
+        FH[i * 16 + 13] = y;
+      }
+      this.farCrowd.instanceMatrix.needsUpdate = true;
+      this.farHeads.instanceMatrix.needsUpdate = true;
+    }
+
+    // Totems sway
+    const TA = this.totemArr;
+    const sway = 0.06 + mid * 0.14;
+    for (let i = 0; i < this.totemX.length; i++) {
+      const o = i * 16;
+      const a = Math.sin(t * 1.6 + this.totemPhase[i]) * sway;
+      const s = this.totemScale[i];
+      const ca = Math.cos(a) * s;
+      const sa = Math.sin(a) * s;
+      TA[o] = ca;
+      TA[o + 1] = sa;
+      TA[o + 2] = 0;
+      TA[o + 3] = 0;
+      TA[o + 4] = -sa;
+      TA[o + 5] = ca;
+      TA[o + 6] = 0;
+      TA[o + 7] = 0;
+      TA[o + 8] = 0;
+      TA[o + 9] = 0;
+      TA[o + 10] = s;
+      TA[o + 11] = 0;
+      TA[o + 12] = this.totemX[i];
+      TA[o + 13] = this.totemY[i];
+      TA[o + 14] = this.totemZ[i];
+      TA[o + 15] = 1;
+    }
+    this.totems.instanceMatrix.needsUpdate = true;
+  }
+}

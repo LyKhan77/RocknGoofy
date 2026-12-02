@@ -36,6 +36,8 @@ Urutan: **fondasi dulu**, lalu fitur dalam irisan vertikal. Game harus tetap jal
 
 **Exit:** paritas fitur dan visual terhadap baseline, tidak ada global mutable, test hijau, `npm run build` menghasilkan `dist/` yang berjalan.
 
+**Status (2026-12-02):** selesai. `index.html` single-file sudah dimigrasi penuh ke Vite + TypeScript `strict` + `three` npm (`0.174`), dipecah ke modul domain (`core/`, `audio/`, `gameplay/`, `input/`, `render/`, `venue/`, `crowd/`, `characters/`, `ui/`), tanpa global mutable `G`, aturan dependensi terverifikasi, 10 unit test Vitest + 1 smoke test Playwright hijau (0 console error), paritas visual Menu & Play terverifikasi terhadap `docs/tech/baseline/*.png`.
+
 ## Phase 2: Sistem kualitas adaptif
 
 Implementasi sesuai [graphics-scalability](tech/graphics-scalability.md): empat tier, Auto, DRS, ganti tier tanpa reload, perbaikan `Post.rt`.

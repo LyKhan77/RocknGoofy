@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import { C_BONE, C_CRIMSON, C_HORIZON, C_NAVY } from '../core/config';
+import type { EventBus } from '../core/eventBus';
+import type { PerfHooks } from '../core/loop';
+import type { GameState } from '../core/store';
+import { BandRig } from '../characters/band';
+import { CrowdSystem } from '../crowd/crowd';
+import { VenueFx } from '../venue/fx';
+import { VenueLights } from '../venue/lights';
+import { VenueSky } from '../venue/sky';
+import { VenueStage } from '../venue/stage';
+import { Director } from './director';
+import { PostProcessor } from './post';
+
+// shortcut: keep legacy non-color-managed pipeline during Phase 1 strangler migration for visual parity with r128 baseline; migrate in Phase 2.
+THREE.ColorManagement.enabled = false;
+
+export class SceneHost {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly venueScene: THREE.Scene;
+  readonly playScene: THREE.Scene;
+  readonly cineCam: THREE.PerspectiveCamera;
+  readonly playCam: THREE.PerspectiveCamera;
+  private readonly playRim: THREE.PointLight;
+  readonly post: PostProcessor;
+  readonly director: Director;
+  readonly stage: VenueStage;
+  readonly lights: VenueLights;
+  readonly sky: VenueSky;
+  readonly crowd: CrowdSystem;
+  readonly fx: VenueFx;
+  readonly band: BandRig;
+
+  constructor(canvas: HTMLCanvasElement, store: GameState, bus: EventBus) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setClearColor(C_NAVY, 1);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.autoClear = false;
+
+    this.venueScene = new THREE.Scene();
+    this.venueScene.background = new THREE.Color(C_HORIZON);
+    this.venueScene.fog = new THREE.Fog(C_HORIZON, 40, 220);
+
+    this.playScene = new THREE.Scene();
+    this.playScene.fog = new THREE.Fog(C_NAVY, 22, 82);
+
+    const aspect = window.innerWidth / window.innerHeight;
+    this.cineCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 400);
+    this.cineCam.position.set(0, 6.5, 18);
+    this.cineCam.lookAt(0, 3, -30);
+
+    this.playCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 400);
+    this.playCam.position.set(0, 4.6, 12);
+    this.playCam.lookAt(0, 5.4, -8);
+
+    // Highway lighting rig (isolated from venue lights)
+    this.playScene.add(new THREE.AmbientLight(0x243352, 1.6));
+    const pk = new THREE.DirectionalLight(C_BONE, 0.75);
+    pk.position.set(0, 16, 14);
+    this.playScene.add(pk);
+    this.playRim = new THREE.PointLight(C_CRIMSON, 1.2, 60, 2);
+    this.playRim.position.set(0, 5, -12);
+    this.playScene.add(this.playRim);
+
+    // Build domain subsystems
+    this.lights = new VenueLights(this.venueScene);
+    this.stage = new VenueStage(this.venueScene);
+    this.sky = new VenueSky(this.venueScene, store.quality);
+    this.crowd = new CrowdSystem(this.venueScene, store.quality);
+    this.fx = new VenueFx(this.venueScene, bus);
+    this.band = new BandRig(this.venueScene);
+    this.director = new Director();
+    this.post = new PostProcessor(this.renderer);
+
+    window.addEventListener('resize', () => {
+      const a = window.innerWidth / window.innerHeight;
+      this.cineCam.aspect = a;
+      this.cineCam.updateProjectionMatrix();
+      this.playCam.aspect = a;
+      this.playCam.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.post.resize();
+    });
+  }
+
+  get perfHooks(): PerfHooks {
+    return {
+      beginFrame: () => {
+        const info = this.renderer.info;
+        info.autoReset = false;
+        info.reset();
+      },
+      readStats: () => {
+        const r = this.renderer.info.render;
+        return {
+          calls: r.calls,
+          triangles: r.triangles,
+          points: r.points,
+          dpr: this.renderer.getPixelRatio(),
+        };
+      },
+    };
+  }
+
+  update(t: number, dt: number, store: GameState): void {
+    this.lights.update(t, dt, this.cineCam.position, store);
+    this.stage.update(store);
+    this.sky.update(t, dt, store);
+    this.crowd.update(t, store);
+    this.fx.update(dt);
+    this.band.update(t, this.director.focus, store);
+    this.director.update(dt, this.cineCam, store);
+
+    const bass = store.bassLevel;
+    const bob = (store.phase === 'play' ? bass : 0.15) * 0.035;
+    this.playCam.position.x = Math.sin(t * 11) * bob;
+    this.playCam.position.y = 4.6 + Math.cos(t * 13) * bob;
+    this.playCam.lookAt(0, 5.4, -8);
+    this.playRim.intensity = 0.9 + bass * 2.2;
+
+    if (this.post.on) {
+      this.post.comp.uniforms.strength.value =
+        0.52 + bass * 0.30 + (store.mult >= 4 ? 0.34 : 0) + store.strobe * 0.20;
+    }
+  }
+
+  render(): void {
+    const r = this.renderer;
+    r.setRenderTarget(this.post.on ? this.post.rt : null);
+    r.clear();
+    r.render(this.venueScene, this.cineCam);
+    r.clearDepth();
+    r.render(this.playScene, this.playCam);
+    if (this.post.on) this.post.run(r);
+    r.setRenderTarget(null);
+  }
+}

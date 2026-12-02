@@ -1,0 +1,76 @@
+import type { DifficultyName, KeyScheme, PadPreset } from './config';
+
+export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | null;
+
+export interface AppEvents {
+  // User / UI actions
+  'action:startDemo': void;
+  'action:loadFile': { file: File };
+  'action:restart': void;
+  'action:toMenu': void;
+  'action:togglePause': void;
+  'action:setDiff': { diff: DifficultyName };
+  'action:setScheme': { scheme: KeyScheme };
+  'action:setSyncOffset': { seconds: number };
+  'action:showPadScreen': void;
+  'action:hidePadScreen': void;
+  'action:applyPreset': { preset: KeyScheme | PadPreset };
+  'action:armBind': { lane: number };
+  'action:cancelBind': void;
+  'action:testRumble': void;
+
+  // Input lane events
+  'input:laneDown': { lane: number };
+  'input:laneUp': { lane: number };
+  'input:bindsChanged': { keys: readonly string[]; pads: readonly (number | null)[]; armed: number | null };
+  'input:padBadge': { name: string | null };
+  'input:rumbleResult': { text: string };
+
+  // Gameplay -> UI & FX
+  'screen:show': { screen: ScreenId };
+  'loading:progress': { text: string; pct: number };
+  'hud:visible': { on: boolean };
+  'hud:pause': { paused: boolean };
+  'hud:dirty': void;
+  'hud:rage': { on: boolean };
+  'hud:judge': { text: string; color: string };
+  'result:show': {
+    title: string;
+    color: string;
+    shadow: string;
+    subtitle: string;
+  };
+  'fx:burst': { lane: number; count: number; color: number };
+  'fx:pyro': void;
+  'fx:confetti': void;
+}
+
+type Handler<T> = (payload: T) => void;
+
+export class EventBus {
+  private listeners = new Map<keyof AppEvents, Set<Handler<unknown>>>();
+
+  on<K extends keyof AppEvents>(event: K, handler: Handler<AppEvents[K]>): () => void {
+    let set = this.listeners.get(event);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(event, set);
+    }
+    set.add(handler as Handler<unknown>);
+    return () => this.off(event, handler);
+  }
+
+  off<K extends keyof AppEvents>(event: K, handler: Handler<AppEvents[K]>): void {
+    this.listeners.get(event)?.delete(handler as Handler<unknown>);
+  }
+
+  emit<K extends keyof AppEvents>(
+    event: K,
+    ...args: AppEvents[K] extends void ? [] : [AppEvents[K]]
+  ): void {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    const payload = args[0] as AppEvents[K];
+    for (const fn of set) (fn as Handler<AppEvents[K]>)(payload);
+  }
+}

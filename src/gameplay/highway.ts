@@ -1,0 +1,323 @@
+import * as THREE from 'three';
+import {
+  C_BONE,
+  C_STEEL,
+  DIFF,
+  GEM_POOL,
+  LANE_COLORS,
+  LANE_W,
+  LANE_X,
+  PARTICLES,
+  TAIL_POOL,
+  TRAVEL_DIST,
+} from '../core/config';
+import type { EventBus } from '../core/eventBus';
+import type { GameState } from '../core/store';
+import { getSparkTexture } from '../render/utils';
+
+export class HighwayView {
+  private readonly group: THREE.Group;
+  private readonly gems: THREE.Mesh[] = [];
+  private readonly tails: THREE.Mesh[] = [];
+  private readonly gemMats: THREE.MeshStandardMaterial[] = [];
+  private readonly tailMats: THREE.MeshBasicMaterial[] = [];
+  private readonly receptors: THREE.Mesh[] = [];
+  private readonly receptorGlow: THREE.Mesh[] = [];
+  private readonly laneBeams: THREE.Mesh[] = [];
+  private readonly sparks: THREE.Points;
+  private readonly sparkPos: Float32Array;
+  private readonly sparkCol: Float32Array;
+  private readonly sparkVel: Float32Array;
+  private readonly sparkLife: Float32Array;
+  private readonly sparkBase: Float32Array;
+  private sparksDirty = false;
+
+  constructor(playScene: THREE.Scene, bus: EventBus) {
+    this.group = new THREE.Group();
+    this.group.rotation.x = THREE.MathUtils.degToRad(35);
+    this.group.position.set(0, 2.2, 2.0);
+    playScene.add(this.group);
+
+    const L = TRAVEL_DIST + 8;
+
+    const deck = new THREE.Mesh(
+      new THREE.PlaneGeometry(LANE_W * 5 + 0.6, L),
+      new THREE.MeshStandardMaterial({
+        color: 0x0a1120,
+        roughness: 0.55,
+        metalness: 0.7,
+        transparent: true,
+        opacity: 0.94,
+      }),
+    );
+    deck.rotation.x = -Math.PI / 2;
+    deck.position.set(0, 0, -L / 2 + 4);
+    this.group.add(deck);
+
+    const lineMat = new THREE.MeshBasicMaterial({ color: C_STEEL, transparent: true, opacity: 0.55 });
+    for (let i = 0; i <= 5; i++) {
+      const x = -LANE_W * 2.5 + i * LANE_W;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, L), lineMat);
+      m.position.set(x, 0.02, -L / 2 + 4);
+      this.group.add(m);
+    }
+
+    for (let z = 0; z > -L + 4; z -= 4) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(LANE_W * 5, 0.02, 0.06),
+        new THREE.MeshBasicMaterial({ color: C_STEEL, transparent: true, opacity: 0.20 }),
+      );
+      m.position.set(0, 0.015, z);
+      this.group.add(m);
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const col = LANE_COLORS[i];
+
+      const beam = new THREE.Mesh(
+        new THREE.PlaneGeometry(LANE_W - 0.14, L - 6),
+        new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.10,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(LANE_X[i], 0.03, -L / 2 + 3);
+      this.group.add(beam);
+      this.laneBeams.push(beam);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.52, 0.075, 8, 26),
+        new THREE.MeshStandardMaterial({
+          color: C_BONE,
+          emissive: col,
+          emissiveIntensity: 0.5,
+          roughness: 0.25,
+          metalness: 0.9,
+        }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(LANE_X[i], 0.10, 0);
+      this.group.add(ring);
+      this.receptors.push(ring);
+
+      const glow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.72, 24),
+        new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.set(LANE_X[i], 0.06, 0);
+      this.group.add(glow);
+      this.receptorGlow.push(glow);
+    }
+
+    const hitLine = new THREE.Mesh(
+      new THREE.BoxGeometry(LANE_W * 5 + 0.5, 0.03, 0.14),
+      new THREE.MeshBasicMaterial({ color: C_BONE, transparent: true, opacity: 0.85 }),
+    );
+    hitLine.position.set(0, 0.05, 0);
+    this.group.add(hitLine);
+
+    for (let i = 0; i < 5; i++) {
+      this.gemMats.push(
+        new THREE.MeshStandardMaterial({
+          color: LANE_COLORS[i],
+          emissive: LANE_COLORS[i],
+          emissiveIntensity: 0.55,
+          metalness: 0.85,
+          roughness: 0.18,
+          flatShading: true,
+        }),
+      );
+      this.tailMats.push(
+        new THREE.MeshBasicMaterial({
+          color: LANE_COLORS[i],
+          transparent: true,
+          opacity: 0.42,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+    }
+
+    const gemGeo = new THREE.OctahedronGeometry(0.44, 0);
+    for (let i = 0; i < GEM_POOL; i++) {
+      const m = new THREE.Mesh(gemGeo, this.gemMats[0]);
+      m.scale.set(1, 0.55, 1);
+      m.visible = false;
+      m.frustumCulled = false;
+      this.group.add(m);
+      this.gems.push(m);
+    }
+
+    const tailGeo = new THREE.BoxGeometry(LANE_W * 0.42, 0.16, 1);
+    for (let i = 0; i < TAIL_POOL; i++) {
+      const m = new THREE.Mesh(tailGeo, this.tailMats[0]);
+      m.visible = false;
+      this.group.add(m);
+      this.tails.push(m);
+    }
+
+    this.sparkPos = new Float32Array(PARTICLES * 3);
+    this.sparkCol = new Float32Array(PARTICLES * 3);
+    this.sparkVel = new Float32Array(PARTICLES * 3);
+    this.sparkLife = new Float32Array(PARTICLES);
+    this.sparkBase = new Float32Array(PARTICLES * 3);
+    for (let i = 0; i < PARTICLES; i++) this.sparkPos[i * 3 + 1] = -9999;
+
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.BufferAttribute(this.sparkPos, 3));
+    sGeo.setAttribute('color', new THREE.BufferAttribute(this.sparkCol, 3));
+    this.sparks = new THREE.Points(
+      sGeo,
+      new THREE.PointsMaterial({
+        size: 0.34,
+        sizeAttenuation: true,
+        vertexColors: true,
+        map: getSparkTexture(),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.sparks.frustumCulled = false;
+    this.group.add(this.sparks);
+
+    bus.on('fx:burst', ({ lane, count, color }) => this.burst(lane, count, color));
+  }
+
+  burst(lane: number, count: number, color: number): void {
+    const r = ((color >> 16) & 255) / 255;
+    const g = ((color >> 8) & 255) / 255;
+    const b = (color & 255) / 255;
+    let spawned = 0;
+    for (let i = 0; i < PARTICLES && spawned < count; i++) {
+      if (this.sparkLife[i] > 0) continue;
+      const o = i * 3;
+      this.sparkLife[i] = 0.42 + Math.random() * 0.25;
+      this.sparkPos[o] = LANE_X[lane] + (Math.random() - 0.5) * 0.35;
+      this.sparkPos[o + 1] = 0.22;
+      this.sparkPos[o + 2] = (Math.random() - 0.5) * 0.35;
+      this.sparkVel[o] = (Math.random() - 0.5) * 5.0;
+      this.sparkVel[o + 1] = 2.2 + Math.random() * 4.2;
+      this.sparkVel[o + 2] = 1.0 + Math.random() * 3.4;
+      this.sparkBase[o] = r;
+      this.sparkBase[o + 1] = g;
+      this.sparkBase[o + 2] = b;
+      spawned++;
+    }
+    this.sparksDirty = true;
+  }
+
+  private updateParticles(dt: number): void {
+    if (!this.sparksDirty) return;
+    let alive = 0;
+    const P = this.sparkPos;
+    const V = this.sparkVel;
+    const C = this.sparkCol;
+    const B = this.sparkBase;
+    const L = this.sparkLife;
+
+    for (let i = 0; i < PARTICLES; i++) {
+      if (L[i] <= 0) continue;
+      const o = i * 3;
+      L[i] -= dt;
+      if (L[i] <= 0) {
+        L[i] = 0;
+        P[o + 1] = -9999;
+        C[o] = C[o + 1] = C[o + 2] = 0;
+        continue;
+      }
+      alive++;
+      P[o] += V[o] * dt;
+      P[o + 1] += V[o + 1] * dt;
+      P[o + 2] += V[o + 2] * dt;
+      V[o + 1] -= 11 * dt;
+      const f = Math.min(1, L[i] * 2.2);
+      C[o] = B[o] * f;
+      C[o + 1] = B[o + 1] * f;
+      C[o + 2] = B[o + 2] * f;
+    }
+    (this.sparks.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (this.sparks.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+    if (alive === 0) this.sparksDirty = false;
+  }
+
+  draw(now: number, t: number, dt: number, store: GameState): void {
+    const approach = DIFF[store.diff].approach;
+    const speed = TRAVEL_DIST / approach;
+    const chart = store.chart;
+    let gi = 0;
+    let ti = 0;
+
+    while (store.windowStart < chart.length) {
+      const n = chart[store.windowStart];
+      if (n.time + n.duration < now - 0.6) store.windowStart++;
+      else break;
+    }
+
+    for (let i = store.windowStart; i < chart.length; i++) {
+      const n = chart[i];
+      const delta = n.time - now;
+      if (delta > approach + 0.15) break;
+
+      const headZ = -delta * speed;
+      const tailZ = -(delta + n.duration) * speed;
+
+      if (n.duration > 0 && ti < TAIL_POOL) {
+        const zTop = Math.min(headZ, 0.0);
+        const startZ = n.holding || n.hit ? Math.min(zTop, 0) : headZ;
+        const a = Math.min(startZ, 0.2);
+        const b = tailZ;
+        if (b < a) {
+          const m = this.tails[ti++];
+          m.visible = true;
+          const mat = this.tailMats[n.lane];
+          m.material = mat;
+          m.position.set(LANE_X[n.lane], 0.14, (a + b) / 2);
+          m.scale.z = a - b;
+          m.scale.y = n.holding ? 1.8 : 1.0;
+          m.scale.x = n.broken ? 0.4 : 1.0;
+          mat.opacity = n.broken ? 0.14 : n.holding ? 0.85 : 0.42;
+        }
+      }
+
+      if (headZ < 2.2 && !(n.hit || n.missed) && gi < GEM_POOL) {
+        const m = this.gems[gi++];
+        m.visible = true;
+        m.material = this.gemMats[n.lane];
+        m.position.set(LANE_X[n.lane], 0.34, headZ);
+        m.rotation.y = t * 1.9 + i;
+        m.rotation.z = Math.sin(t * 2 + i) * 0.12;
+        const pulse = 1 + Math.max(0, 1 - Math.abs(headZ) / 3) * 0.18;
+        m.scale.set(pulse, 0.55 * pulse, pulse);
+      }
+    }
+
+    for (; gi < GEM_POOL; gi++) this.gems[gi].visible = false;
+    for (; ti < TAIL_POOL; ti++) this.tails[ti].visible = false;
+
+    for (let i = 0; i < 5; i++) {
+      const pressed = store.held[i];
+      const fl = store.laneFlash[i];
+      const r = this.receptors[i];
+      const s = pressed ? 0.82 : 1 + fl * 0.55;
+      r.scale.setScalar(s);
+      (r.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.4 + fl * 2.6 + (pressed ? 0.8 : 0);
+      (this.receptorGlow[i].material as THREE.MeshBasicMaterial).opacity = fl * 0.75 + (pressed ? 0.22 : 0);
+      this.receptorGlow[i].scale.setScalar(1 + fl * 0.9);
+      (this.laneBeams[i].material as THREE.MeshBasicMaterial).opacity = 0.10 + fl * 0.16 + (pressed ? 0.06 : 0);
+    }
+
+    this.updateParticles(dt);
+  }
+}
