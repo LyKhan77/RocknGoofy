@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "validate:manifest": "node scripts/validate-manifest.mjs",
+    "export:glb": "node scripts/export-glb.mjs",
     "build": "node scripts/validate-manifest.mjs && tsc --noEmit && vite build",
     "package:itch": "npm run build && node scripts/package-itch.mjs",
     "preview": "vite preview",

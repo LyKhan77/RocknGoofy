@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { buildStandaloneBassMesh } from '../../src/instruments/bassBuilder';
+import { buildDrumKitMesh } from '../../src/instruments/drumKitBuilder';
+import { buildStandaloneGuitarMesh } from '../../src/instruments/guitarBuilder';
+import { DEFAULT_GUITAR_SPEC, GUITAR_BODIES } from '../../src/instruments/guitarSpec';
+import { buildMicStandMesh } from '../../src/instruments/micBuilder';
+
+function assertValidGroup(group: THREE.Group, minMeshes: number): void {
+  const meshes: THREE.Mesh[] = [];
+  group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) meshes.push(obj);
+  });
+  expect(meshes.length).toBeGreaterThanOrEqual(minMeshes);
+  for (const m of meshes) {
+    const pos = m.geometry.attributes.position as THREE.BufferAttribute;
+    expect(pos.count).toBeGreaterThan(0);
+    for (let i = 0; i < pos.count; i++) {
+      expect(Number.isFinite(pos.getX(i))).toBe(true);
+      expect(Number.isFinite(pos.getY(i))).toBe(true);
+      expect(Number.isFinite(pos.getZ(i))).toBe(true);
+    }
+  }
+}
+
+describe('Procedural Instrument Builders (Slice 2)', () => {
+  it('builds all 4 lead guitar silhouettes with detailed semantic sub-meshes', () => {
+    for (const body of GUITAR_BODIES) {
+      const grp = buildStandaloneGuitarMesh({ ...DEFAULT_GUITAR_SPEC, body, finish: { kind: 'solid', primary: 0 } });
+      assertValidGroup(grp, 9);
+      const names = new Set(grp.children.map((c) => c.name));
+      expect(names.has('GuitarBody')).toBe(true);
+      expect(names.has('Fretboard')).toBe(true);
+      expect(names.has('Frets')).toBe(true);
+      expect(names.has('GuitarHardware')).toBe(true);
+      expect(names.has('GuitarStrings')).toBe(true);
+    }
+  });
+
+  it('builds 4-string offset bass guitar with dedicated frets, pickups, hardware, and strings', () => {
+    const bass = buildStandaloneBassMesh({ ...DEFAULT_GUITAR_SPEC, finish: { kind: 'solid', primary: 4 }, pickguard: 'none' });
+    assertValidGroup(bass, 8);
+    expect(bass.children.some((c) => c.name === 'BassStrings')).toBe(true);
+  });
+
+  it('builds 5-piece drum kit with 5 animated brass cymbals and mic stand with grille + cable', () => {
+    const kit = buildDrumKitMesh();
+    expect(kit.cymbals.length).toBe(5);
+    assertValidGroup(kit.group, 10);
+
+    const mic = buildMicStandMesh();
+    assertValidGroup(mic, 5);
+    expect(mic.children.some((c) => c.name === 'MicXLRCable')).toBe(true);
+  });
+});
