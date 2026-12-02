@@ -50,7 +50,7 @@ Yang belum diketahui: panjang maksimum dan stem pada `music`, serta apakah biaya
 | Lane | Alokasi | Terpakai | Sisa |
 |---|---|---|---|
 | `image` | 150 | 0 | 150 |
-| `model` | 840 | 35 | 805 |
+| `model` | 840 | 140 | 700 |
 | `texture` | 60 | 0 | 60 |
 | `music` | 135 | 0 | 135 |
 | `sfx` | 90 | 0 | 90 |
@@ -65,3 +65,6 @@ Yang belum diketahui: panjang maksimum dan stem pada `music`, serta apakah biaya
 | 2026-12-02 | Genex `model` (Tripo, `--image --face-limit 4000 --texture standard`) | `prop.amp-stack` 3D (try 1, id `cmx5tupn901a43aml13g5xhym`) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender lolos, Draco) | `public/assets/models/amp-stack.glb` |
 | 2026-12-02 | MaPic (LAN, Qwen-Image 2.1) | `kiki-turnaround` (try 1) | `docs/art/style-anchor-v1.png` (I2I ref) | 0 | Diterima | `docs/art/kiki-turnaround-v1.png` |
 | 2026-12-02 | ElevenLabs Starter (direct offline) + Demucs `htdemucs_6s` | Lagu original *Voltage Overload* (2:15, 148 BPM) + 8 SFX + 16 Announcer (`Charlie`) | `docs/audio/prompts/phase6.md` | 1.799 cr ElevenLabs (0 cr Genex) | Diterima (stem gitar bersih, 0 ms drift, OGG) | `public/assets/songs/voltage-overload/*`, `public/assets/audio/{sfx,voice}/*.ogg` |
+| 2026-12-02 | MaPic (VPN) + Genex `model` (`cmx63uo7h02qs3iqt1ei5hxll`) | `prop.speaker-tower` (try 1) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender 3.754 tri, Draco) | `public/assets/models/speaker-tower.glb` |
+| 2026-12-02 | MaPic (VPN) + Genex `model` (`cmx63vd8w02q63amldhmp20jm`) | `prop.pyro-canister` (try 1) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender 3.704 tri, Draco) | `public/assets/models/pyro-canister.glb` |
+| 2026-12-02 | MaPic (VPN, try 2 bersih) + Genex `model` (`cmx6421cx02ra3aml2bjzidz9`) | `prop.road-case` (model try 1) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender 3.748 tri, Draco) | `public/assets/models/road-case.glb` |

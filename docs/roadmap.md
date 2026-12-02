@@ -84,6 +84,8 @@ Lagu original dengan stem, SFX, announcer, chart tulis tangan, stem mute, Custom
 
 **Exit:** semua aset lolos QC dan tercatat di manifest, budget tier terpenuhi.
 
+**Status (2026-12-02):** selesai. 4 prop hero Genex 3D (`amp-stack.glb` 3.790 tri, `speaker-tower.glb` 3.754 tri, `pyro-canister.glb` 3.704 tri, `road-case.glb` 3.748 tri — semua lolos QC Blender 5.2 dengan 0 hole/non-manifold dan kompresi Draco; total saldo Genex terpakai 140 cr, sisa 18 cr) + 3 tipe prop festival procedural bergaya Art Bible (`monitor-wedge`, `confetti-cannon`, `banner-pole`) dibungkus dalam `FESTIVAL_VENUE_SPEC` (`src/venue/venueSpec.ts`) dan dimuat lewat `GLTFLoader` + `DRACOLoader` self-hosted offline (`public/draco/`, `src/venue/props.ts`) dengan gating otomatis per `QualityTier`. Konten LED wall dinamis terhubung ke 5 tahap energi crowd (`src/venue/stage.ts`), semburan pyro Overdrive berkala terikat ke koordinat `pyroNozzles` + konfeti dari `confettiCannons` (`src/venue/fx.ts`). Seluruh 31 aset di `public/assets/` tercatat lengkap dengan provenance & status QC di `public/assets/manifest.json` dan tervalidasi otomatis saat `npm run build` (`scripts/validate-manifest.mjs`). Terverifikasi: build + manifest check + 33 unit test Vitest + Playwright e2e + cek visual panggung High tier (0 console/HTTP error).
+
 ## Phase 8: Polish dan publish
 
 Wizard kalibrasi, tutorial, perf pass, QA dua perangkat, credits dan disclosure AI, build rilis ke itch.io dan Vercel Hobby.

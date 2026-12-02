@@ -11,6 +11,7 @@ import { VenueFx } from '../venue/fx';
 import { VenueLights } from '../venue/lights';
 import { VenueSky } from '../venue/sky';
 import { VenueStage } from '../venue/stage';
+import { FESTIVAL_VENUE_SPEC } from '../venue/venueSpec';
 import { Director } from './director';
 import { PostProcessor } from './post';
 
@@ -80,11 +81,11 @@ export class SceneHost {
     this.playScene.add(this.playRim);
 
     this.lights = new VenueLights(this.venueScene, store.quality);
-    this.stage = new VenueStage(this.venueScene);
+    this.stage = new VenueStage(this.venueScene, store.quality, FESTIVAL_VENUE_SPEC);
     this.stage.applyQuality(store.quality);
     this.sky = new VenueSky(this.venueScene, store.quality);
     this.crowd = new CrowdSystem(this.venueScene, store.quality);
-    this.fx = new VenueFx(this.venueScene, bus);
+    this.fx = new VenueFx(this.venueScene, bus, FESTIVAL_VENUE_SPEC);
     this.band = new BandRig(this.venueScene, lineup, guitar, bus);
     this.director = new Director();
     this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
@@ -156,7 +157,7 @@ export class SceneHost {
     this.stage.update(dt, store);
     this.sky.update(t, dt, store);
     this.crowd.update(t, store);
-    this.fx.update(dt);
+    this.fx.update(dt, store);
 
     if (this.creatorFocus) {
       // Frame Kiki on the left half of viewport so the right-hand Character Creator panel stays clear

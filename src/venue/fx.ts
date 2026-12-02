@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { LANE_COLORS } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import type { GameState } from '../core/store';
 import { getSparkTexture } from '../render/utils';
+import { FESTIVAL_VENUE_SPEC, type VenueSpec } from './venueSpec';
 
 export class VenueFx {
   private readonly count = 700;
@@ -16,9 +18,14 @@ export class VenueFx {
   private readonly boltMat: THREE.LineBasicMaterial;
   private readonly boltPts: Float32Array;
   private boltLife = 0;
+  private overdrivePyroTimer = 0;
   private alive = false;
 
-  constructor(scene: THREE.Scene, bus: EventBus) {
+  constructor(
+    scene: THREE.Scene,
+    bus: EventBus,
+    private readonly spec: VenueSpec = FESTIVAL_VENUE_SPEC,
+  ) {
     const N = this.count;
     this.pos = new Float32Array(N * 3);
     this.col = new Float32Array(N * 3);
@@ -102,16 +109,35 @@ export class VenueFx {
   }
 
   pyro(): void {
-    for (const sx of [-1, 1]) {
-      this.spawn(70, sx * 9.5, -2.2, -18.5, 0.5, 17, 1.0, 1.0, 0.42, 0.08, 1.1);
+    const perNozzle = Math.max(24, Math.floor(140 / Math.max(1, this.spec.pyroNozzles.length)));
+    for (const [x, y, z] of this.spec.pyroNozzles) {
+      this.spawn(perNozzle, x, y, z, 0.55, 17, 1.05, 1.0, 0.45, 0.08, 1.1);
     }
   }
 
   confetti(): void {
-    for (let k = 0; k < 6; k++) {
+    for (const [cx, cy, cz] of this.spec.confettiCannons) {
+      for (let k = 0; k < 3; k++) {
+        const c = LANE_COLORS[(k * 2) % 5];
+        this.spawn(
+          45,
+          cx,
+          cy,
+          cz,
+          2.6,
+          16,
+          3.8,
+          ((c >> 16) & 255) / 255,
+          ((c >> 8) & 255) / 255,
+          (c & 255) / 255,
+          0.42,
+        );
+      }
+    }
+    for (let k = 0; k < 4; k++) {
       const c = LANE_COLORS[k % 5];
       this.spawn(
-        90,
+        60,
         (Math.random() - 0.5) * 26,
         15,
         -24 + Math.random() * 10,
@@ -154,7 +180,19 @@ export class VenueFx {
     }
   }
 
-  update(dt: number): void {
+  update(dt: number, store?: GameState): void {
+    // Periodic stage pyro blasts during Overdrive (respecting reduceFlashing cadence)
+    if (store?.phase === 'play' && store.overdrive) {
+      this.overdrivePyroTimer += dt;
+      const interval = store.reduceFlashing ? 2.6 : 1.35;
+      if (this.overdrivePyroTimer >= interval) {
+        this.overdrivePyroTimer = 0;
+        this.pyro();
+      }
+    } else {
+      this.overdrivePyroTimer = 0;
+    }
+
     if (this.boltLife > 0) {
       this.boltLife = Math.max(0, this.boltLife - dt);
       this.boltMat.opacity = Math.min(1, this.boltLife / 0.36);

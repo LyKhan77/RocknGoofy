@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-02",
+  "assets": [
+    {
+      "id": "prop.amp-stack",
+      "file": "models/amp-stack.glb",
+      "kind": "model",
+      "triangles": 3790,
+      "bytes": 2951292,
+      "provenance": {
+        "source": "genex-model+mapic-concept",
+        "generationId": "cmx5tupn901a43aml13g5xhym",
+        "prompt": "docs/art/prompts/props.md",
+        "date": "2026-12-02",
+        "license": "Genex / non-commercial slice (review before commercial release)",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "prop.speaker-tower",
+      "file": "models/speaker-tower.glb",
+      "kind": "model",
+      "triangles": 3754,
+      "bytes": 3006844,
+      "provenance": {
+        "source": "genex-model+mapic-concept",
+        "generationId": "cmx63uo7h02qs3iqt1ei5hxll",
+        "prompt": "docs/art/prompts/props.md",
+        "date": "2026-12-02",
+        "license": "Genex / non-commercial slice (review before commercial release)",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "prop.pyro-canister",
+      "file": "models/pyro-canister.glb",
+      "kind": "model",
+      "triangles": 3704,
+      "bytes": 2179132,
+      "provenance": {
+        "source": "genex-model+mapic-concept",
+        "generationId": "cmx63vd8w02q63amldhmp20jm",
+        "prompt": "docs/art/prompts/props.md",
+        "date": "2026-12-02",
+        "license": "Genex / non-commercial slice (review before commercial release)",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "prop.road-case",
+      "file": "models/road-case.glb",
+      "kind": "model",
+      "triangles": 3748,
+      "bytes": 3265884,
+      "provenance": {
+        "source": "genex-model+mapic-concept",
+        "generationId": "cmx6421cx02ra3aml2bjzidz9",
+        "prompt": "docs/art/prompts/props.md",
+        "date": "2026-12-02",
+        "license": "Genex / non-commercial slice (review before commercial release)",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "song.voltage-overload.backing",
+      "file": "songs/voltage-overload/backing.ogg",
+      "kind": "audio",
+      "bytes": 2718036,
+      "provenance": {
+        "source": "elevenlabs-music+demucs-htdemucs_6s",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "song.voltage-overload.guitar",
+      "file": "songs/voltage-overload/guitar.ogg",
+      "kind": "audio",
+      "bytes": 2390432,
+      "provenance": {
+        "source": "elevenlabs-music+demucs-htdemucs_6s",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "song.voltage-overload.chart",
+      "file": "songs/voltage-overload/chart.json",
+      "kind": "chart",
+      "bytes": 27257,
+      "provenance": {
+        "source": "authored-deterministic-grid",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "Project original",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.amp-blown",
+      "file": "audio/sfx/amp-blown.ogg",
+      "kind": "audio",
+      "bytes": 34446,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.crowd-boo",
+      "file": "audio/sfx/crowd-boo.ogg",
+      "kind": "audio",
+      "bytes": 50168,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.crowd-cheer",
+      "file": "audio/sfx/crowd-cheer.ogg",
+      "kind": "audio",
+      "bytes": 61945,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.miss-twang",
+      "file": "audio/sfx/miss-twang.ogg",
+      "kind": "audio",
+      "bytes": 14350,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.overdrive-lightning",
+      "file": "audio/sfx/overdrive-lightning.ogg",
+      "kind": "audio",
+      "bytes": 35217,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.pyro-blast",
+      "file": "audio/sfx/pyro-blast.ogg",
+      "kind": "audio",
+      "bytes": 30806,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.ui-buy",
+      "file": "audio/sfx/ui-buy.ogg",
+      "kind": "audio",
+      "bytes": 19811,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.sfx.ui-click",
+      "file": "audio/sfx/ui-click.ogg",
+      "kind": "audio",
+      "bytes": 12094,
+      "provenance": {
+        "source": "elevenlabs-sfx",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.amp-blown-1",
+      "file": "audio/voice/amp-blown-1.ogg",
+      "kind": "audio",
+      "bytes": 31504,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.complete-1",
+      "file": "audio/voice/complete-1.ogg",
+      "kind": "audio",
+      "bytes": 30844,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.encore-1",
+      "file": "audio/voice/encore-1.ogg",
+      "kind": "audio",
+      "bytes": 34345,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.gear-1",
+      "file": "audio/voice/gear-1.ogg",
+      "kind": "audio",
+      "bytes": 22579,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.miss-1",
+      "file": "audio/voice/miss-1.ogg",
+      "kind": "audio",
+      "bytes": 22202,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.miss-2",
+      "file": "audio/voice/miss-2.ogg",
+      "kind": "audio",
+      "bytes": 24648,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.overdrive-1",
+      "file": "audio/voice/overdrive-1.ogg",
+      "kind": "audio",
+      "bytes": 23640,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.overdrive-2",
+      "file": "audio/voice/overdrive-2.ogg",
+      "kind": "audio",
+      "bytes": 34761,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.rockin-1",
+      "file": "audio/voice/rockin-1.ogg",
+      "kind": "audio",
+      "bytes": 11698,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.shred-1",
+      "file": "audio/voice/shred-1.ogg",
+      "kind": "audio",
+      "bytes": 11354,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.shred-2",
+      "file": "audio/voice/shred-2.ogg",
+      "kind": "audio",
+      "bytes": 16711,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.start-1",
+      "file": "audio/voice/start-1.ogg",
+      "kind": "audio",
+      "bytes": 35936,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.start-2",
+      "file": "audio/voice/start-2.ogg",
+      "kind": "audio",
+      "bytes": 26524,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.streak-1",
+      "file": "audio/voice/streak-1.ogg",
+      "kind": "audio",
+      "bytes": 28021,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.streak-2",
+      "file": "audio/voice/streak-2.ogg",
+      "kind": "audio",
+      "bytes": 22481,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "audio.voice.surf-1",
+      "file": "audio/voice/surf-1.ogg",
+      "kind": "audio",
+      "bytes": 21137,
+      "provenance": {
+        "source": "elevenlabs-tts-charlie",
+        "prompt": "docs/audio/prompts/phase6.md",
+        "date": "2026-12-02",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-02"
+      }
+    }
+  ]
+}

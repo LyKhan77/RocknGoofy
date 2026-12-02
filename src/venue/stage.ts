@@ -2,15 +2,22 @@ import * as THREE from 'three';
 import { C_BONE, C_CRIMSON, LANE_COLORS, type QualityProfile } from '../core/config';
 import type { GameState } from '../core/store';
 import { mergeParts, type MergePart } from '../render/utils';
+import { VenueProps } from './props';
+import { FESTIVAL_VENUE_SPEC, type VenueSpec } from './venueSpec';
 
 export class VenueStage {
   private readonly ledMat: THREE.MeshBasicMaterial;
   private readonly ledCtx: CanvasRenderingContext2D;
   private readonly ledTex: THREE.CanvasTexture;
+  private readonly props: VenueProps;
   private ledAccum = 0;
   private ledInterval = 1 / 15;
 
-  constructor(scene: THREE.Scene) {
+  constructor(
+    scene: THREE.Scene,
+    profile: QualityProfile,
+    private readonly spec: VenueSpec = FESTIVAL_VENUE_SPEC,
+  ) {
     const steel = this.steelTexture();
     this.buildStage(scene, steel);
     this.buildTruss(scene);
@@ -21,7 +28,8 @@ export class VenueStage {
     this.ledTex = tex;
     this.buildBarricade(scene);
     this.buildProps(scene);
-    this.paintLed([0, 0, 0, 0, 0]);
+    this.props = new VenueProps(scene, this.spec, profile.tier);
+    this.paintLed([0, 0, 0, 0, 0], 3, false, false, 0);
   }
 
   private steelTexture(): THREE.CanvasTexture {
@@ -67,13 +75,13 @@ export class VenueStage {
     x.font = 'bold 128px Impact, "Arial Black", sans-serif';
     x.setTransform(1, 0, -0.18, 1, 40, 0);
     x.fillStyle = '#ba1200';
-    x.fillText('ROCK & GOOFY!!!', 512 + 7, 128 + 6);
+    x.fillText(this.spec.bannerTitle, 512 + 7, 128 + 6);
     x.fillStyle = '#f2f4f3';
-    x.fillText('ROCK & GOOFY!!!', 512, 128);
+    x.fillText(this.spec.bannerTitle, 512, 128);
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.font = '28px "Arial Narrow", Arial, sans-serif';
     x.fillStyle = '#467599';
-    x.fillText('W O R L D   T H R A S H   T O U R', 512, 214);
+    x.fillText(this.spec.bannerSubtitle, 512, 214);
     return new THREE.CanvasTexture(c);
   }
 
@@ -187,22 +195,22 @@ export class VenueStage {
       list.push({ geo, matrix: new THREE.Matrix4().multiplyMatrices(base, L) });
     };
 
+    // Keep backline outer wall silhouettes behind the hero GLB amp-stacks so there is zero overlap
     for (const sx of [-1, 1]) {
-      for (let stack = 0; stack < 3; stack++) {
-        P.set(sx * (12.6 + stack * 0.5), 0, -16 - stack * 7);
-        E.set(0, -sx * 0.34, 0);
-        Q.setFromEuler(E);
-        const base = M.clone().compose(P, Q, S);
-        for (let k = 0; k < 3; k++) {
-          const cy = -2 + k * 4.05;
-          push(cabs, cabGeo, 0, cy, 0, 0, base);
-          for (const dx of [-1.5, 1.5]) {
-            for (const dy of [-1, 1]) push(spks, spkGeo, dx, cy + dy, 1.65, Math.PI / 2, base);
-          }
+      const stack = 2;
+      P.set(sx * (14.8 + stack * 0.6), 0, -35.5);
+      E.set(0, -sx * 0.24, 0);
+      Q.setFromEuler(E);
+      const base = M.clone().compose(P, Q, S);
+      for (let k = 0; k < 3; k++) {
+        const cy = -2 + k * 4.05;
+        push(cabs, cabGeo, 0, cy, 0, 0, base);
+        for (const dx of [-1.5, 1.5]) {
+          for (const dy of [-1, 1]) push(spks, spkGeo, dx, cy + dy, 1.65, Math.PI / 2, base);
         }
-        push(heads, headGeo, 0, 10.5, 0, 0, base);
-        push(leds, ledGeo, 2.4, 10.5, 1.6, 0, base);
       }
+      push(heads, headGeo, 0, 10.5, 0, 0, base);
+      push(leds, ledGeo, 2.4, 10.5, 1.6, 0, base);
     }
     scene.add(new THREE.Mesh(mergeParts(cabs), cabMat));
     scene.add(new THREE.Mesh(mergeParts(spks), coneMat));
@@ -250,25 +258,63 @@ export class VenueStage {
     return { ctx, tex };
   }
 
-  private paintLed(bands: readonly number[]): void {
+  private paintLed(
+    bands: readonly number[],
+    stage: 1 | 2 | 3 | 4 | 5,
+    overdrive: boolean,
+    reduceFlashing: boolean,
+    clock: number,
+  ): void {
     const x = this.ledCtx;
     const W = 256;
     const H = 72;
-    x.fillStyle = '#05070c';
+    x.fillStyle = overdrive ? '#1a1004' : stage >= 4 ? '#15081d' : '#05070c';
     x.fillRect(0, 0, W, H);
+
     const bw = W / 5;
     for (let i = 0; i < 5; i++) {
-      const lvl = Math.min(1, bands[i]);
-      const hex = '#' + LANE_COLORS[i].toString(16).padStart(6, '0');
+      const lvl = Math.min(1, bands[i] * (stage === 1 ? 0.55 : stage >= 4 ? 1.18 : 1.0));
+      let hex = '#' + LANE_COLORS[i].toString(16).padStart(6, '0');
+      if (overdrive) hex = i % 2 === 0 ? '#ffe600' : '#ff2e93';
+      else if (stage === 1) hex = '#324866';
+      else if (stage === 4) hex = i % 2 === 0 ? '#ff2e93' : '#19e3ff';
       for (let cell = 0; cell < 12; cell++) {
         const on = lvl > (cell + 0.5) / 12;
         x.fillStyle = on ? hex : '#0b1018';
-        x.globalAlpha = on ? 1 : 0.55;
+        x.globalAlpha = on ? 1 : 0.45;
         x.fillRect(i * bw + 3, H - 6 - cell * 5.4, bw - 6, 4.2);
       }
     }
     x.globalAlpha = 1;
-    x.fillStyle = 'rgba(0,0,0,0.35)';
+
+    // Kinetic festival LED graphics tied to Crowd Energy Stage (Art Bible §7)
+    if (overdrive || stage === 5) {
+      const shift = reduceFlashing ? 0 : Math.floor((clock * 64) % 32);
+      x.fillStyle = '#ffe600';
+      for (let sx = -32; sx < W + 32; sx += 32) {
+        x.fillRect(sx + shift, 2, 14, 6);
+        x.fillRect(sx - shift, H - 8, 14, 6);
+      }
+      x.font = 'bold 26px Impact, sans-serif';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillStyle = '#000000';
+      x.fillText('TURNED TO 11!!!', W / 2 + 2, H / 2 + 2);
+      x.fillStyle = '#ffe600';
+      x.fillText('TURNED TO 11!!!', W / 2, H / 2);
+    } else if (stage === 4) {
+      x.fillStyle = 'rgba(255,46,147,0.85)';
+      x.fillRect(0, 2, W, 5);
+      x.fillStyle = 'rgba(25,227,255,0.85)';
+      x.fillRect(0, H - 7, W, 5);
+      x.font = 'bold 22px Impact, sans-serif';
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.fillStyle = '#f4efe6';
+      x.fillText('CROWD SURF!', W / 2, H / 2);
+    }
+
+    x.fillStyle = 'rgba(0,0,0,0.32)';
     for (let y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
     this.ledTex.needsUpdate = true;
   }
@@ -365,6 +411,7 @@ export class VenueStage {
 
   applyQuality(profile: QualityProfile): void {
     this.ledInterval = 1 / Math.max(1, profile.ledHz);
+    this.props.applyQuality(profile);
   }
 
   update(dt: number, store: GameState): void {
@@ -373,7 +420,7 @@ export class VenueStage {
     this.ledAccum += dt;
     if (this.ledAccum >= this.ledInterval) {
       this.ledAccum %= this.ledInterval;
-      this.paintLed(store.bands);
+      this.paintLed(store.bands, store.crowdStage, store.overdrive, store.reduceFlashing, store.clock);
     }
   }
 }

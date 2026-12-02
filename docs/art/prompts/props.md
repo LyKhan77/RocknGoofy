@@ -60,3 +60,6 @@ Budget tri tentatif: maksimal 5k setelah decimate di Blender. Skala dan pivot me
 | ID | Percobaan | Tanggal | Kredit `image` | Kredit `model` | Diterima | File |
 |---|---|---|---|---|---|---|
 | `prop.amp-stack` | 1 | 2026-12-02 | 0 (MaPic LAN) | 35 (`--image --face-limit 4000 --texture standard`, id `cmx5tupn901a43aml13g5xhym`) | Ya (3.790 tri, Draco, 1,5 m, pivot dasar, depan +Z) | `public/assets/models/amp-stack.glb` |
+| `prop.speaker-tower` | 1 | 2026-12-02 | 0 (MaPic VPN) | 35 (`--image --face-limit 4000 --texture standard`, id `cmx63uo7h02qs3iqt1ei5hxll`) | Ya (3.754 tri, Draco, 0 non-manifold/hole) | `public/assets/models/speaker-tower.glb` |
+| `prop.pyro-canister` | 1 | 2026-12-02 | 0 (MaPic VPN) | 35 (`--image --face-limit 4000 --texture standard`, id `cmx63vd8w02q63amldhmp20jm`) | Ya (3.704 tri, Draco, 0 non-manifold/hole) | `public/assets/models/pyro-canister.glb` |
+| `prop.road-case` | 1 (konsep 2x di MaPic, model 1x) | 2026-12-02 | 0 (MaPic VPN) | 35 (`--image --face-limit 4000 --texture standard`, id `cmx6421cx02ra3aml2bjzidz9`) | Ya (3.748 tri, Draco, 0 non-manifold/hole) | `public/assets/models/road-case.glb` |
