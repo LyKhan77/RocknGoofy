@@ -381,6 +381,8 @@ function boot(): void {
     saveProfile(profile);
     rebuildBand();
     applyNeckSkinLive();
+    audio.playSfx('ui-buy');
+    audio.playVoice('gear-1');
     bus.emit('gear:updated', { statusMessage: `Unlocked & equipped ${val}!` });
   });
   bus.on('action:updateGuitar', ({ field, value }) => {
@@ -417,6 +419,30 @@ function boot(): void {
     applyNeckSkinLive();
     bus.emit('gear:updated', {});
   });
+  const applyVolumes = (): void => {
+    store.volumeMusic = profile.settings.volumeMusic;
+    store.volumeSfx = profile.settings.volumeSfx;
+    store.volumeVoice = profile.settings.volumeVoice;
+    audio.setVolumes({
+      music: store.volumeMusic,
+      sfx: store.volumeSfx,
+      voice: store.volumeVoice,
+    });
+    bus.emit('volumes:updated');
+  };
+
+  bus.on('action:setVolumes', (patch) => {
+    if (patch.music !== undefined) profile.settings.volumeMusic = patch.music;
+    if (patch.sfx !== undefined) profile.settings.volumeSfx = patch.sfx;
+    if (patch.voice !== undefined) profile.settings.volumeVoice = patch.voice;
+    saveProfile(profile);
+    applyVolumes();
+  });
+
+  bus.on('audio:uiClick', () => {
+    audio.playSfx('ui-click', 0.65);
+  });
+
   const applyAccessibility = (): void => {
     store.reduceFlashing = profile.settings.reduceFlashing;
     store.reduceShake = profile.settings.reduceShake;
@@ -458,6 +484,7 @@ function boot(): void {
     saveProfile(profile);
     applyMode(profile.settings.quality);
     applyAccessibility();
+    applyVolumes();
     rebuildBand();
     applyNeckSkinLive();
     const note = res.migratedFrom ? ` (migrated v${res.migratedFrom} → v${profile.schemaVersion})` : '';
@@ -487,6 +514,7 @@ function boot(): void {
   gamepad.init();
   binds.apply();
   applyAccessibility();
+  applyVolumes();
   applyNeckSkinLive();
 
   if (!profile.photosensitivityAck) {

@@ -35,9 +35,11 @@ export class ScreenManager {
 
     this.bindMenuEvents();
     this.syncAccessibilityButtons();
+    this.syncVolumeSliders();
 
     bus.on('screen:show', ({ screen }) => this.show(screen));
     bus.on('accessibility:updated', () => this.syncAccessibilityButtons());
+    bus.on('volumes:updated', () => this.syncVolumeSliders());
     bus.on('loading:progress', ({ text, pct }) => {
       this.loadTxt.textContent = text;
       this.barFill.style.width = `${pct.toFixed(1)}%`;
@@ -107,6 +109,13 @@ export class ScreenManager {
     el('btnPhotoSafe').textContent = t('photo.btnSafe');
   }
 
+  private syncVolumeSliders(): void {
+    const S = this.store;
+    (el('volMusic') as HTMLInputElement).value = String(Math.round(S.volumeMusic * 100));
+    (el('volSfx') as HTMLInputElement).value = String(Math.round(S.volumeSfx * 100));
+    (el('volVoice') as HTMLInputElement).value = String(Math.round(S.volumeVoice * 100));
+  }
+
   private bindMenuEvents(): void {
     // First-run Photosensitivity Warning actions
     el('btnPhotoOk').onclick = () => {
@@ -120,12 +129,18 @@ export class ScreenManager {
 
     const fileInput = el('file') as HTMLInputElement;
     const pickFile = (file: File): void => {
-      this.fileNameEl.textContent = '▸ ' + file.name;
+      this.fileNameEl.textContent = '▸ ' + file.name + ' (AUTO-GENERATED CHART · LOCAL ONLY)';
       this.bus.emit('action:loadFile', { file });
     };
 
+    el('btnSongMain').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:startBuiltinSong', { songId: 'voltage-overload' });
+    };
     el('btnDemo').onclick = () => {
       blurActiveButton();
+      this.bus.emit('audio:uiClick');
       this.bus.emit('action:startDemo');
     };
     el('btnPick').onclick = () => fileInput.click();
@@ -225,9 +240,25 @@ export class ScreenManager {
       el('offsetVal').textContent = offset.value + ' ms';
     };
 
-    el('btnBand').onclick = () => this.bus.emit('action:openBand');
-    el('btnGear').onclick = () => this.bus.emit('action:openGear');
-    el('btnResGear').onclick = () => this.bus.emit('action:openGear');
+    const volMusic = el('volMusic') as HTMLInputElement;
+    volMusic.oninput = () => this.bus.emit('action:setVolumes', { music: Number(volMusic.value) / 100 });
+    const volSfx = el('volSfx') as HTMLInputElement;
+    volSfx.oninput = () => this.bus.emit('action:setVolumes', { sfx: Number(volSfx.value) / 100 });
+    const volVoice = el('volVoice') as HTMLInputElement;
+    volVoice.oninput = () => this.bus.emit('action:setVolumes', { voice: Number(volVoice.value) / 100 });
+
+    el('btnBand').onclick = () => {
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:openBand');
+    };
+    el('btnGear').onclick = () => {
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:openGear');
+    };
+    el('btnResGear').onclick = () => {
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:openGear');
+    };
     el('btnAgain').onclick = () => {
       blurActiveButton();
       this.bus.emit('action:restart');

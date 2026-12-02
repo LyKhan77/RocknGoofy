@@ -76,6 +76,8 @@ Lagu original dengan stem, SFX, announcer, chart tulis tangan, stem mute, Custom
 
 **Exit:** satu lagu lengkap dapat dimainkan dari awal sampai hasil.
 
+**Status (2026-12-02):** selesai. Lagu original **Voltage Overload** (2:15, 148 BPM) + 8 SFX inti + 16 baris announcer festival (`Charlie`) dihasilkan via ElevenLabs Starter offline (`1.799` kredit ElevenLabs, `0` kredit Genex), lalu lagu dipisah offline memakai **Demucs `htdemucs_6s`** ([ADR-0011](adr/0011-stem-mute-offline-split.md)) menjadi `backing.ogg` & `guitar.ogg` (sinkron 135,0298 dtk, drift 0 ms, normalisasi loudness OGG/Vorbis). Chart deterministik tulis-tangan (`Easy 260 / Medium 525 / Hard 620` notes) tersimpan di `public/assets/songs/voltage-overload/chart.json`. Engine audio (`src/audio/context.ts`, `songCatalog.ts`, `session.ts`) mendukung playback dual-stem sinkron, **stem gitar mute saat miss** + SFX gesekan salah, limiter master, announcer ducking `-4 dB`, slider volume Music/SFX/Voice tersimpan di profil, serta **Custom Song** berlabel eksplisit `AUTO-GENERATED CHART · LOCAL ONLY`. Terverifikasi: `npm run build`, 31 unit test Vitest + Playwright e2e memutar lagu *Voltage Overload* dual-stem tanpa console error.
+
 ## Phase 7: Environment
 
 6–8 prop hasil generator 3D lewat gate QC, konten LED, pyro dan konfeti, `VenueSpec`.

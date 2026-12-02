@@ -176,6 +176,16 @@ canvas {
   box-shadow: var(--shadow-sm);
 }
 
+#menu {
+  gap: 9px;
+  padding-top: 10px;
+  padding-bottom: 14px;
+}
+
+#menu .panel {
+  padding: 10px 18px;
+}
+
 .menuGrid {
   width: min(980px, 94vw);
   display: grid;
@@ -382,10 +392,20 @@ button:disabled {
 }
 
 input[type='range'] {
-  width: 220px;
+  width: 112px;
   accent-color: var(--volt);
   background: transparent;
   cursor: pointer;
+}
+
+.volRow {
+  gap: 14px !important;
+}
+
+.volCtrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hint {

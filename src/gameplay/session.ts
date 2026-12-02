@@ -1,5 +1,6 @@
 import { buildChart, buildEnvelope, scanAudio } from '../audio/analyzer';
 import type { AudioEngine } from '../audio/context';
+import { BUILTIN_SONGS, fetchSongChart, hydrateChartNotes } from '../audio/songCatalog';
 import { renderDemoRiff } from '../audio/synth';
 import {
   DIFF,
@@ -39,12 +40,15 @@ export class GameSession {
   private readonly flashLimiter = new FlashRateLimiter();
   private failTimer: ReturnType<typeof setTimeout> | null = null;
   private missSubCooldown = 0;
+  private surfAnnounced = false;
+  private voiceToggle = 0;
 
   constructor(
     private readonly store: GameState,
     private readonly bus: EventBus,
     private readonly audio: AudioEngine,
   ) {
+    this.bus.on('action:startBuiltinSong', ({ songId }) => void this.startBuiltinSong(songId));
     this.bus.on('action:startDemo', () => void this.startDemo());
     this.bus.on('action:loadFile', ({ file }) => void this.loadFile(file));
     this.bus.on('action:restart', () => this.restart());
@@ -85,11 +89,68 @@ export class GameSession {
     this.bus.emit('screen:show', { screen: 'menu' });
   }
 
+  async startBuiltinSong(songId: string): Promise<void> {
+    const meta = BUILTIN_SONGS.find((s) => s.id === songId) ?? BUILTIN_SONGS[0];
+    this.store.phase = 'loading';
+    this.store.fileName = meta.title;
+    this.store.chartSource = 'hand-authored';
+    this.store.songSubtitle = `${meta.title} · HAND-CHARTED · ${meta.bpm} BPM`;
+    this.bus.emit('screen:show', { screen: 'loading' });
+    this.bus.emit('loading:progress', { text: `Loading ${meta.title} chart & stems`, pct: 8 });
+    this.audio.init();
+    this.audio.preloadCoreSfx();
+
+    try {
+      const chartFile = await fetchSongChart(meta.chartUrl);
+      this.bus.emit('loading:progress', { text: 'Decoding backing & lead guitar stems', pct: 34 });
+      const [backing, guitar] = await Promise.all([
+        this.audio.fetchAndDecode(chartFile.tracks.backing),
+        this.audio.fetchAndDecode(chartFile.tracks.guitar),
+      ]);
+      if (!backing || !guitar) {
+        throw new Error('Could not decode song stems');
+      }
+
+      this.store.buffer = backing;
+      this.store.backingBuffer = backing;
+      this.store.guitarBuffer = guitar;
+      this.store.encoderDelaySec = (chartFile.encoderDelayMs || 0) / 1000;
+      this.store.songLen = Math.min(backing.duration, guitar.duration) - this.store.encoderDelaySec;
+
+      this.bus.emit('loading:progress', { text: 'Analyzing stage lighting envelope', pct: 68 });
+      const scan = await scanAudio(backing, (p) => {
+        this.bus.emit('loading:progress', { text: 'Syncing stage lights & LED wall', pct: 68 + p * 26 });
+      });
+      this.store.env = buildEnvelope(scan);
+
+      const notes = hydrateChartNotes(chartFile.difficulties[this.store.diff]);
+      this.store.chart = notes.length >= 8 ? notes : this.fallbackChart(this.store.songLen);
+
+      this.bus.emit('loading:progress', {
+        text: `${this.store.chart.length} hand-authored notes ready — crank to 11!`,
+        pct: 100,
+      });
+      await new Promise((r) => setTimeout(r, 220));
+      this.play();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Song load failed';
+      this.bus.emit('loading:progress', { text: `${msg} — falling back to Demo Riff`, pct: 10 });
+      await new Promise((r) => setTimeout(r, 600));
+      await this.startDemo();
+    }
+  }
+
   async loadFile(file: File): Promise<void> {
     this.store.fileName = file.name;
+    this.store.chartSource = 'auto-generated';
+    this.store.songSubtitle = 'AUTO-GENERATED CHART · LOCAL ONLY';
+    this.store.backingBuffer = null;
+    this.store.guitarBuffer = null;
+    this.store.encoderDelaySec = 0;
     this.store.phase = 'loading';
     this.bus.emit('screen:show', { screen: 'loading' });
-    this.bus.emit('loading:progress', { text: 'Decoding ' + file.name, pct: 4 });
+    this.bus.emit('loading:progress', { text: 'Decoding local file: ' + file.name, pct: 4 });
+    this.audio.preloadCoreSfx();
     try {
       const buf = await this.audio.decodeFile(file);
       await this.prepare(buf);
@@ -102,10 +163,16 @@ export class GameSession {
 
   async startDemo(): Promise<void> {
     this.store.phase = 'loading';
+    this.store.chartSource = 'auto-generated';
+    this.store.songSubtitle = 'DEMO SYNTH RIFF · AUTO-CHARTED';
+    this.store.backingBuffer = null;
+    this.store.guitarBuffer = null;
+    this.store.encoderDelaySec = 0;
     this.bus.emit('screen:show', { screen: 'loading' });
     this.bus.emit('loading:progress', { text: 'Synthesizing thrash riff', pct: 6 });
     await new Promise((r) => setTimeout(r, 30));
     const ctx = this.audio.init();
+    this.audio.preloadCoreSfx();
     const buf = await renderDemoRiff(ctx);
     this.store.fileName = 'Built-in Demo Riff';
     await this.prepare(buf);
@@ -165,6 +232,7 @@ export class GameSession {
     }
     this.flashLimiter.reset();
     this.missSubCooldown = 0;
+    this.surfAnnounced = false;
     S.score = 0;
     S.combo = 0;
     S.best = 0;
@@ -195,7 +263,12 @@ export class GameSession {
 
     const ctx = this.audio.init();
     const lead = DIFF[S.diff].approach + 0.55;
-    this.audio.play(S.buffer, ctx.currentTime + lead);
+    if (S.backingBuffer && S.guitarBuffer) {
+      this.audio.playStems(S.backingBuffer, S.guitarBuffer, ctx.currentTime + lead, S.encoderDelaySec);
+    } else {
+      this.audio.play(S.buffer, ctx.currentTime + lead);
+    }
+    this.audio.playVoice(this.voiceToggle++ % 2 === 0 ? 'start-1' : 'start-2');
     S.startAt = ctx.currentTime + lead;
     S.phase = 'play';
 
@@ -264,9 +337,17 @@ export class GameSession {
       this.bus.emit('hud:subtitle', { text: t('sub.overdrive') });
       this.bus.emit('fx:lightning');
       this.bus.emit('fx:pyro');
+      this.audio.playSfx('overdrive-lightning');
+      this.audio.playSfx('pyro-blast', 0.7);
+      this.audio.playVoice(this.voiceToggle++ % 2 === 0 ? 'overdrive-1' : 'overdrive-2');
     } else if (res.exitedOverdrive) {
       this.setMult();
       this.bus.emit('hud:overdrive', { on: false });
+    }
+
+    if (res.crowdStage === 4 && !this.surfAnnounced) {
+      this.surfAnnounced = true;
+      this.audio.playVoice('surf-1');
     }
 
     if (res.blown && S.phase === 'play') this.fail();
@@ -305,6 +386,7 @@ export class GameSession {
     if (!outcome) return;
 
     n.hit = true;
+    this.audio.setGuitarMuted(false);
     S.judged++;
     S.counts[outcome.grade]++;
     S.combo++;
@@ -313,6 +395,12 @@ export class GameSession {
     S.score += outcome.pts * S.mult;
     this.addDial(outcome.meter);
     this.bus.emit('hud:judge', { text: t(GRADE_LABEL_KEY[outcome.grade]), color: outcome.color });
+
+    if (S.combo === 15) this.audio.playVoice('streak-1');
+    else if (S.combo === 30) this.audio.playVoice('streak-2');
+    else if (outcome.grade === 'perfect' && S.combo > 0 && S.combo % 24 === 0) {
+      this.audio.playVoice(this.voiceToggle++ % 2 === 0 ? 'shred-1' : 'shred-2');
+    }
 
     S.laneFlash[lane] = 1;
     this.bus.emit('fx:burst', {
@@ -323,6 +411,7 @@ export class GameSession {
     if (lane === 0) this.flash(0.14);
     if (S.overdrive && outcome.grade === 'perfect' && S.combo % 6 === 0) {
       this.bus.emit('fx:lightning');
+      this.audio.playSfx('overdrive-lightning', 0.45);
     }
 
     if (n.isSustain && n.duration > 0) {
@@ -343,6 +432,8 @@ export class GameSession {
       n.broken = true;
       S.combo = 0;
       this.setMult();
+      this.audio.setGuitarMuted(true);
+      this.audio.playSfx('miss-twang', 0.8);
       this.addDial(-1 * DIFF[S.diff].drain);
       this.bus.emit('hud:judge', { text: t('judge.holdBroken'), color: '#ff3d2e' });
     }
@@ -393,11 +484,14 @@ export class GameSession {
       S.counts.miss++;
       S.combo = 0;
       this.setMult();
+      this.audio.setGuitarMuted(true);
+      this.audio.playSfx('miss-twang', 0.85);
       this.addDial(-6 * D.drain);
       this.bus.emit('hud:judge', { text: t('judge.miss'), color: '#ff3d2e' });
       if (this.missSubCooldown <= 0 && S.phase === 'play') {
-        this.missSubCooldown = 6;
+        this.missSubCooldown = 8;
         this.bus.emit('hud:subtitle', { text: t('sub.miss') });
+        this.audio.playVoice(this.voiceToggle++ % 2 === 0 ? 'miss-1' : 'miss-2');
       }
       this.bus.emit('hud:dirty');
     }
@@ -446,6 +540,7 @@ export class GameSession {
     if ((S.mult >= 4 || S.overdrive) && !S.pyroFired) {
       S.pyroFired = true;
       this.bus.emit('fx:pyro');
+      this.audio.playSfx('pyro-blast', 0.65);
     } else if (S.mult < 4 && !S.overdrive) {
       S.pyroFired = false;
     }
@@ -459,7 +554,9 @@ export class GameSession {
     S.overdrive = false;
     S.ampBlown = true;
     this.audio.stop();
+    this.audio.playSfx('amp-blown');
     this.audio.boo();
+    this.audio.playVoice('amp-blown-1');
     this.bus.emit('hud:rage', { on: false });
     this.bus.emit('hud:overdrive', { on: false });
     this.bus.emit('hud:ampBlown', { on: true });
@@ -502,7 +599,9 @@ export class GameSession {
     this.bus.emit('hud:rage', { on: false });
     this.bus.emit('hud:overdrive', { on: false });
     const acc = computeAccuracyRatio(S.counts, S.judged, 1);
+    const sourceBadge = S.chartSource === 'auto-generated' ? ' · AUTO-GENERATED CHART' : ' · HAND-CHARTED';
     this.bus.emit('hud:subtitle', { text: acc > 0.92 ? t('sub.encore') : t('sub.complete') });
+    this.audio.playVoice(acc > 0.92 ? 'encore-1' : 'complete-1');
     this.bus.emit('song:ended', {
       songKey: `${S.fileName || 'demo'}:${S.diff}`,
       score: S.score,
@@ -513,7 +612,7 @@ export class GameSession {
       title: acc > 0.92 ? t('result.encoreTitle') : t('result.completeTitle'),
       color: acc > 0.92 ? '#ffe600' : '#f4efe6',
       shadow: '5px 5px 0 #000',
-      subtitle: `${S.fileName} — ${S.diff.toUpperCase()}`,
+      subtitle: `${S.fileName} — ${S.diff.toUpperCase()}${sourceBadge}`,
       peakCrowdStage: S.peakCrowdStage,
     });
     this.bus.emit('screen:show', { screen: 'result' });

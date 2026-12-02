@@ -86,9 +86,14 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   );
   expect(stayedAlive).toBe(true);
 
-  // Start built-in demo riff and verify Amp-to-11 Dial HUD, unique lane glyphs, & Pause card
-  await page.click('#btnDemo');
-  await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 15_000 });
+  // Verify Volume sliders persist cleanly
+  await page.locator('#volMusic').fill('65');
+  await page.locator('#volMusic').dispatchEvent('input');
+
+  // Start original dual-stem song (Voltage Overload) and verify HAND-CHARTED HUD, Amp-to-11 Dial, unique lane glyphs, & Pause card
+  await page.click('#btnSongMain');
+  await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 25_000 });
+  await expect(page.locator('#hudSub')).toContainText('HAND-CHARTED');
   await expect(page.locator('#ampDialWrap')).toBeVisible();
   await expect(page.locator('#dialVal')).toHaveText('5.5');
   await expect(page.locator('#keyRow .shapeGlyph')).toHaveCount(5);

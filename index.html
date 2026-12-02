@@ -51,11 +51,11 @@
       <div class="panel">
         <h2>1 &mdash; Choose Weapon</h2>
         <div class="row">
-          <button class="primary" id="btnDemo">&#9889; Play Demo Riff</button>
-          <span class="label">or</span>
-          <button id="btnPick">Load MP3 / WAV</button>
+          <button class="primary" id="btnSongMain">&#9889; Voltage Overload (148 BPM)</button>
+          <button id="btnDemo">Demo Riff</button>
+          <button id="btnPick">Custom Song (Auto-Chart)</button>
         </div>
-        <div id="drop">Drag &amp; drop an audio file here (processed locally)</div>
+        <div id="drop">Custom Song: drag &amp; drop MP3 / WAV &middot; AUTO-GENERATED CHART &middot; LOCAL ONLY</div>
         <div id="filename"></div>
         <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none">
       </div>
@@ -95,10 +95,11 @@
         <button id="btnSubtitles">Subtitles: Normal</button>
         <button id="btnLocale">Lang: EN</button>
       </div>
-      <div class="row" style="margin-top:10px">
-        <span class="label">Sync Offset</span>
-        <input type="range" id="offset" min="-200" max="200" step="5" value="0">
-        <span class="label" id="offsetVal">0 ms</span>
+      <div class="row volRow" style="margin-top:8px">
+        <label class="volCtrl"><span class="label">Music</span><input type="range" id="volMusic" min="0" max="100" step="5" value="78"></label>
+        <label class="volCtrl"><span class="label">SFX</span><input type="range" id="volSfx" min="0" max="100" step="5" value="75"></label>
+        <label class="volCtrl"><span class="label">Voice</span><input type="range" id="volVoice" min="0" max="100" step="5" value="88"></label>
+        <label class="volCtrl"><span class="label">Sync</span><input type="range" id="offset" min="-200" max="200" step="5" value="0"><span class="label" id="offsetVal">0 ms</span></label>
       </div>
       <div class="hint" style="margin-top:8px">
         Hold through glowing tails on sustain notes &middot; Push the Amp Dial to <b>10+</b> for <b>OVERDRIVE (2x Mult + Lightning)</b><br>
@@ -228,7 +229,7 @@
       </div>
       <div id="hudTitle" class="metal">
         <span>Rock &amp; Goofy!!!</span>
-        <small>Live at the Festival</small>
+        <small id="hudSub">Live at the Festival</small>
       </div>
       <div id="statBox">
         <div class="metal" id="acc">100%</div>

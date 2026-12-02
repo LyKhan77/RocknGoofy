@@ -34,6 +34,9 @@ export interface ProfileSettings {
   subtitles: boolean;
   subtitleSize: 'normal' | 'large';
   locale: Locale;
+  volumeMusic: number;
+  volumeSfx: number;
+  volumeVoice: number;
 }
 
 export interface ProfileBest {
@@ -54,6 +57,10 @@ export interface Profile {
   unlocks: string[];
   settings: ProfileSettings;
   bests: Record<string, ProfileBest>;
+}
+
+function clampUnit(raw: unknown, fallback: number): number {
+  return typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : fallback;
 }
 
 function prefersReducedMotion(): boolean {
@@ -91,6 +98,9 @@ export function createDefaultProfile(): Profile {
       subtitles: true,
       subtitleSize: 'normal',
       locale: 'en',
+      volumeMusic: 0.78,
+      volumeSfx: 0.75,
+      volumeVoice: 0.88,
     },
     bests: {},
   };
@@ -225,6 +235,9 @@ export function migrateProfile(raw: unknown): MigrationResult {
       subtitles: rawSettings.subtitles !== undefined ? Boolean(rawSettings.subtitles) : true,
       subtitleSize: rawSettings.subtitleSize === 'large' ? 'large' : 'normal',
       locale: rawSettings.locale === 'id' ? 'id' : 'en',
+      volumeMusic: clampUnit(rawSettings.volumeMusic, 0.78),
+      volumeSfx: clampUnit(rawSettings.volumeSfx, 0.75),
+      volumeVoice: clampUnit(rawSettings.volumeVoice, 0.88),
     },
     bests,
   };

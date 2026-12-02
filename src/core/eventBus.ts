@@ -8,8 +8,12 @@ export type GearTabId = 'guitar' | 'neck' | 'profile';
 
 export interface AppEvents {
   // User / UI actions
+  'action:startBuiltinSong': { songId: string };
   'action:startDemo': void;
   'action:loadFile': { file: File };
+  'action:setVolumes': { music?: number; sfx?: number; voice?: number };
+  'volumes:updated': void;
+  'audio:uiClick': void;
   'action:restart': void;
   'action:toMenu': void;
   'action:togglePause': void;

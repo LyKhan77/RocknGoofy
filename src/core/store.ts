@@ -21,10 +21,18 @@ export interface GameState {
   chart: ChartNote[];
   windowStart: number;
   buffer: AudioBuffer | null;
+  backingBuffer: AudioBuffer | null;
+  guitarBuffer: AudioBuffer | null;
+  encoderDelaySec: number;
+  chartSource: 'hand-authored' | 'auto-generated';
+  songSubtitle: string;
   startAt: number;
   pausedAtCtx: number;
   songTime: number;
   songLen: number;
+  volumeMusic: number;
+  volumeSfx: number;
+  volumeVoice: number;
   env: Float32Array[] | null;
   envRate: number;
   score: number;
@@ -77,10 +85,18 @@ export function createStore(initialMode: QualityMode, initialProfile: QualityPro
     chart: [],
     windowStart: 0,
     buffer: null,
+    backingBuffer: null,
+    guitarBuffer: null,
+    encoderDelaySec: 0,
+    chartSource: 'hand-authored',
+    songSubtitle: 'Live at the Festival',
     startAt: 0,
     pausedAtCtx: 0,
     songTime: 0,
     songLen: 0,
+    volumeMusic: 0.78,
+    volumeSfx: 0.75,
+    volumeVoice: 0.88,
     env: null,
     envRate: 60,
     score: 0,

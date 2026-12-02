@@ -20,6 +20,7 @@ function dialZoneKey(dial: number, overdrive: boolean): I18nKey {
 
 export class HudView {
   private readonly hud = el('hud');
+  private readonly hudSub = el('hudSub');
   private readonly score = el('score');
   private readonly acc = el('acc');
   private readonly notesLeft = el('notesLeft');
@@ -69,6 +70,7 @@ export class HudView {
     bus.on('hud:visible', ({ on }) => {
       this.hud.classList.toggle('on', on);
       if (on) {
+        this.hudSub.textContent = this.store.songSubtitle;
         this.displayedScore = this.store.score;
         this.dirty = true;
       } else {
