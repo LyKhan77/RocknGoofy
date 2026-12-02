@@ -3,12 +3,44 @@ import type { GameState } from '../core/store';
 import type { CharacterRig } from './builder';
 
 export type GuitaristAction = 'strum' | 'windmill' | 'kneelSolo' | 'flinch' | 'overdrive';
+export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick';
+export type BassistAction = 'groove' | 'lowGroove' | 'neckSwing';
+export type DrummerAction = 'beat' | 'doubleCrash' | 'rapidFill';
 
 export interface GuitaristAnimState {
   action: GuitaristAction;
   actionTimer: number;
+  actionDuration: number;
   mixer: THREE.AnimationMixer;
   introClip: THREE.AnimationClip;
+}
+
+export interface MemberActionState<T extends string> {
+  action: T;
+  timer: number;
+  duration: number;
+}
+
+export function createMemberActionState<T extends string>(idle: T): MemberActionState<T> {
+  return { action: idle, timer: 0, duration: 1 };
+}
+
+export function triggerMemberAction<T extends string>(
+  state: MemberActionState<T>,
+  action: T,
+  durationSec: number,
+): void {
+  state.action = action;
+  state.timer = durationSec;
+  state.duration = Math.max(0.1, durationSec);
+}
+
+function advanceAction<T extends string>(state: MemberActionState<T>, idle: T, dt: number): number {
+  if (state.timer > 0) {
+    state.timer = Math.max(0, state.timer - dt);
+    if (state.timer === 0) state.action = idle;
+  }
+  return state.timer > 0 ? 1 - state.timer / state.duration : 0;
 }
 
 /**
@@ -19,15 +51,15 @@ export function createGuitaristAnimState(rig: CharacterRig): GuitaristAnimState 
   rig.head.name = 'gtr_head';
   rig.arms[1].sh.name = 'gtr_r_shoulder';
 
-  // Power-pose intro flourish keyframe track on pivot rig (no Blender skinning needed)
   const times = [0, 0.35, 0.75, 1.1];
-  const torsoTrack = new THREE.NumberKeyframeTrack('gtr_torso.rotation[x]', times, [0.05, -0.22, -0.18, 0.05]);
-  const armTrack = new THREE.NumberKeyframeTrack('gtr_r_shoulder.rotation[x]', times, [-0.46, -2.5, -2.2, -0.46]);
+  const torsoTrack = new THREE.NumberKeyframeTrack('gtr_torso.rotation[x]', times, [0.05, -0.24, -0.18, 0.05]);
+  const armTrack = new THREE.NumberKeyframeTrack('gtr_r_shoulder.rotation[x]', times, [-0.46, -2.55, -2.2, -0.46]);
   const introClip = new THREE.AnimationClip('gtr_intro', 1.1, [torsoTrack, armTrack]);
 
   return {
     action: 'strum',
     actionTimer: 0,
+    actionDuration: 1.0,
     mixer: new THREE.AnimationMixer(rig.root),
     introClip,
   };
@@ -40,6 +72,7 @@ export function triggerGuitaristAction(
 ): void {
   anim.action = action;
   anim.actionTimer = durationSec;
+  anim.actionDuration = Math.max(0.1, durationSec);
   if (action === 'overdrive') {
     const act = anim.mixer.clipAction(anim.introClip);
     act.reset();
@@ -48,12 +81,20 @@ export function triggerGuitaristAction(
   }
 }
 
+function resetStandingLegs(rig: CharacterRig, bounce: number, wide = 0.14): void {
+  rig.pelvis.position.set(0, bounce, 0);
+  rig.pelvis.rotation.set(0, 0, 0);
+  rig.legs[0].hip.rotation.set(-0.08 - bounce * 0.35, 0, -wide);
+  rig.legs[0].knee.rotation.set(0.14 + bounce * 0.45, 0, 0);
+  rig.legs[1].hip.rotation.set(-0.08 - bounce * 0.35, 0, wide);
+  rig.legs[1].knee.rotation.set(0.14 + bounce * 0.45, 0, 0);
+}
+
 /**
- * Layered procedural animation (ADR-0006):
- * 1. Audio groove (bass bounce, mid headbang)
- * 2. Action state (strum / windmill / kneelSolo / flinch / overdrive)
- * 3. Personality modifier (per-rig speed & phase)
- * 4. Lightweight fret-hand IK tracking the guitar neck
+ * Explosive layered procedural animation for Kiki (Guitarist) and Bassist:
+ * 1. Audio groove (bass bounce, knee flex, spine twist, mid headbang)
+ * 2. Explosive signature action scenes (Power-Slide / Windmill / Overdrive Jump-Split / Low-Stance Groove / Neck-Swing)
+ * 3. Personality modifier & fret-hand IK tracking
  */
 export function updateGuitaristOrBassist(
   rig: CharacterRig,
@@ -61,97 +102,244 @@ export function updateGuitaristOrBassist(
   dt: number,
   store: GameState,
   anim?: GuitaristAnimState,
+  bassAnim?: MemberActionState<BassistAction>,
 ): void {
   const bass = store.bassLevel;
   const mid = store.midLevel;
   const sp = rig.speed;
   const ph = rig.phase;
+  const energy = store.phase === 'play' ? 0.55 + Math.min(1, store.combo / 25) * 0.65 : 0.7;
 
   let action: GuitaristAction = 'strum';
+  let gProgress = 0;
   if (anim) {
     if (anim.actionTimer > 0) {
       anim.actionTimer = Math.max(0, anim.actionTimer - dt);
       if (anim.actionTimer === 0) anim.action = 'strum';
     }
+    gProgress = anim.actionTimer > 0 ? 1 - anim.actionTimer / anim.actionDuration : 0;
     if (store.mult >= 4 && anim.action === 'strum') action = 'overdrive';
     else action = anim.action;
   }
 
-  // Layer 1 + 3: Base groove + personality
-  rig.pelvis.position.y = Math.max(0, Math.sin(t * 5.6 + ph)) * 0.06 * bass;
-  rig.torso.rotation.x = 0.06 + Math.sin(t * sp + ph) * 0.09 * (0.4 + mid);
-  rig.torso.rotation.y = Math.sin(t * sp * 0.4 + ph) * 0.12;
-  rig.head.rotation.x = Math.sin(t * sp * 2.2 + ph) * (0.16 + mid * 0.58);
-  rig.head.rotation.z = Math.sin(t * sp * 0.7 + ph) * 0.10;
+  const bProgress = bassAnim ? advanceAction(bassAnim, 'groove', dt) : 0;
 
-  // Layer 4: Lightweight fret-hand IK — arms[0] (-X side) reaches up onto the neck, arms[1] (+X side) strums across body
-  const fretWalk = Math.sin(t * 2.4 + ph) * 0.12;
-  rig.arms[0].sh.rotation.x = -0.82;
-  rig.arms[0].sh.rotation.z = 0.22 + fretWalk * 0.4;
-  rig.arms[0].el.rotation.x = -0.88;
-  rig.arms[0].el.rotation.z = 0.48 + fretWalk;
+  // Base energetic rock stance with articulated knee bounce & spine twist
+  const grooveBounce = Math.max(0, Math.sin(t * 6.0 + ph)) * (0.08 + bass * 0.12) * energy;
+  resetStandingLegs(rig, grooveBounce, 0.16);
+  rig.torso.rotation.x = 0.08 + Math.sin(t * sp + ph) * 0.12 * (0.5 + mid);
+  rig.torso.rotation.y = Math.sin(t * sp * 0.55 + ph) * 0.22 * energy;
+  rig.torso.rotation.z = Math.sin(t * sp * 0.7 + ph) * 0.08;
+  rig.head.rotation.x = Math.sin(t * sp * 2.3 + ph) * (0.20 + mid * 0.62);
+  rig.head.rotation.z = Math.sin(t * sp * 0.8 + ph) * 0.14;
 
-  // Right arm strum across guitar body
-  rig.arms[1].sh.rotation.x = -0.58 + Math.sin(t * sp * 4 + ph) * (0.14 + mid * 0.22);
-  rig.arms[1].sh.rotation.z = -0.26;
-  rig.arms[1].el.rotation.x = -0.92;
-  rig.arms[1].el.rotation.z = -0.58;
+  // Default instrument angle
+  if (rig.instrument) {
+    rig.instrument.rotation.z = rig.spec.role === 'bassist' ? 0.52 : 0.44;
+  }
 
-  // Layer 2: Action state overrides (Guitarist signature moves)
+  // Fret-hand IK (left arm) + strum arm (right arm)
+  const fretWalk = Math.sin(t * 2.8 + ph) * 0.16;
+  rig.arms[0].sh.rotation.set(-0.84, 0, 0.24 + fretWalk * 0.45);
+  rig.arms[0].el.rotation.set(-0.88, 0, 0.48 + fretWalk);
+
+  rig.arms[1].sh.rotation.set(-0.58 + Math.sin(t * sp * 4.4 + ph) * (0.18 + mid * 0.28), 0, -0.26);
+  rig.arms[1].el.rotation.set(-0.92, 0, -0.58);
+
+  // ---- KIKI (GUITARIST) EXPLOSIVE ACTION SCENES ----
   if (action === 'windmill') {
-    rig.arms[1].sh.rotation.x = -(t * 14.0) % (Math.PI * 2);
-    rig.arms[1].el.rotation.x = -0.18;
-    rig.torso.rotation.x = 0.18;
+    // 360° high-speed windmill strum + rhythmic jump!
+    const hop = Math.abs(Math.sin(gProgress * Math.PI * 3)) * 0.34;
+    rig.pelvis.position.y = hop;
+    rig.legs[0].hip.rotation.set(-0.35 - hop * 0.6, 0, -0.28);
+    rig.legs[0].knee.rotation.set(0.55 + hop * 0.8, 0, 0);
+    rig.legs[1].hip.rotation.set(0.25, 0, 0.28);
+    rig.legs[1].knee.rotation.set(0.42, 0, 0);
+    rig.arms[1].sh.rotation.x = -(t * 17.5) % (Math.PI * 2);
+    rig.arms[1].el.rotation.x = -0.14;
+    rig.torso.rotation.x = 0.22;
+    rig.torso.rotation.y = Math.sin(t * 8) * 0.32;
+    rig.head.rotation.x = Math.sin(t * 14) * 0.38;
   } else if (action === 'kneelSolo') {
-    rig.pelvis.position.y = -0.32;
-    rig.torso.rotation.x = -0.24;
-    rig.head.rotation.x = -0.30 + Math.sin(t * 10) * 0.14;
+    // Power-Slide / Knee-Drop Anime Shred Pose (matches refs/characters/anime-guitarist-kiki.png)
+    const env = Math.sin(Math.min(1, gProgress) * Math.PI);
+    rig.pelvis.position.set(0, -0.36 * env, 0.24 * env);
+    rig.pelvis.rotation.y = -0.28 * env;
+    rig.legs[0].hip.rotation.set(-1.12 * env, 0, -0.30 * env);
+    rig.legs[0].knee.rotation.set(1.38 * env, 0, 0);
+    rig.legs[1].hip.rotation.set(0.58 * env, 0, 0.34 * env);
+    rig.legs[1].knee.rotation.set(1.25 * env, 0, 0);
+    rig.torso.rotation.x = -0.34 * env;
+    rig.torso.rotation.z = 0.16 * env;
+    rig.head.rotation.x = -0.32 * env + Math.sin(t * 13) * 0.18;
+    if (rig.instrument) rig.instrument.rotation.z = 0.44 + 0.34 * env;
   } else if (action === 'flinch') {
-    rig.torso.rotation.x = -0.26;
-    rig.torso.rotation.z = Math.sin(t * 44) * 0.14;
-    rig.head.rotation.z = Math.sin(t * 52) * 0.24;
+    // Amp-Shock Recoil
+    rig.pelvis.position.z = -0.18;
+    rig.torso.rotation.x = -0.32;
+    rig.torso.rotation.z = Math.sin(t * 48) * 0.22;
+    rig.head.rotation.z = Math.sin(t * 56) * 0.30;
+    rig.legs[0].hip.rotation.x = -0.26;
+    rig.legs[1].hip.rotation.x = -0.26;
   } else if (action === 'overdrive') {
-    rig.torso.rotation.x = -0.18 + Math.sin(t * 8) * 0.08;
-    rig.head.rotation.x = -0.20 + Math.sin(t * 9) * 0.22;
-    rig.arms[1].sh.rotation.x = -0.65 + Math.sin(t * 16) * 0.45;
-  } else {
-    rig.torso.rotation.z = 0;
+    // Explosive Overdrive Jump-Split + Lightning Guitar Lift!
+    const jumpArc = Math.abs(Math.sin(t * 5.2)) * 0.62;
+    rig.pelvis.position.y = jumpArc;
+    rig.legs[0].hip.rotation.set(-0.35 * jumpArc, 0, -0.24 - jumpArc * 0.52);
+    rig.legs[0].knee.rotation.set(0.32 + jumpArc * 0.85, 0, 0);
+    rig.legs[1].hip.rotation.set(-0.35 * jumpArc, 0, 0.24 + jumpArc * 0.52);
+    rig.legs[1].knee.rotation.set(0.32 + jumpArc * 0.85, 0, 0);
+    rig.torso.rotation.x = -0.22 + Math.sin(t * 9) * 0.12;
+    rig.torso.rotation.y = Math.sin(t * 6.5) * 0.38;
+    rig.head.rotation.x = -0.24 + Math.sin(t * 11) * 0.26;
+    rig.arms[1].sh.rotation.x = -0.72 + Math.sin(t * 18) * 0.55;
+    if (rig.instrument) rig.instrument.rotation.z = 0.44 + 0.28 + Math.sin(t * 10) * 0.12;
+  }
+
+  // ---- BASSIST EXPLOSIVE ACTION SCENES ----
+  if (bassAnim && bassAnim.action === 'lowGroove') {
+    const env = Math.sin(bProgress * Math.PI);
+    const bounce = Math.sin(t * 11.5) * 0.09;
+    rig.pelvis.position.y = -0.24 * env + bounce;
+    rig.legs[0].hip.rotation.set(-0.55 * env, 0, -0.36 * env);
+    rig.legs[0].knee.rotation.set(0.95 * env, 0, 0);
+    rig.legs[1].hip.rotation.set(-0.55 * env, 0, 0.36 * env);
+    rig.legs[1].knee.rotation.set(0.95 * env, 0, 0);
+    rig.torso.rotation.x = 0.24 * env;
+    rig.head.rotation.x = Math.sin(t * 12) * 0.42;
+  } else if (bassAnim && bassAnim.action === 'neckSwing') {
+    const env = Math.sin(bProgress * Math.PI);
+    rig.pelvis.position.y = 0.18 * env;
+    rig.torso.rotation.y = 0.42 * env;
+    rig.torso.rotation.z = -0.24 * env;
+    rig.legs[0].hip.rotation.set(-0.30 * env, 0, -0.28);
+    rig.legs[1].hip.rotation.set(0.24 * env, 0, 0.28);
+    if (rig.instrument) rig.instrument.rotation.z = 0.52 + 0.55 * env;
   }
 
   if (anim) anim.mixer.update(dt);
 }
 
-export function updateVocalist(rig: CharacterRig, t: number, store: GameState): void {
+/**
+ * Explosive Vocalist animation with Mic-Stand Lean-Back Scream, Stage-Edge Crowd Point, and Jump-Kick.
+ */
+export function updateVocalist(
+  rig: CharacterRig,
+  t: number,
+  store: GameState,
+  dt = 0.016,
+  actionState?: MemberActionState<VocalistAction>,
+): void {
   const bass = store.bassLevel;
   const mid = store.midLevel;
   const ph = rig.phase;
+  const progress = actionState ? advanceAction(actionState, 'sing', dt) : 0;
+  const act = actionState?.action ?? 'sing';
 
-  rig.torso.rotation.x = 0.12 + mid * 0.22;
-  rig.torso.rotation.y = Math.sin(t * 1.1 + ph) * 0.22;
-  rig.head.rotation.x = -0.14 - mid * 0.26;
-  rig.arms[1].sh.rotation.x = -1.30 - mid * 0.18;
-  rig.arms[1].sh.rotation.z = -0.16;
-  rig.arms[1].el.rotation.x = -0.62;
-  rig.arms[1].el.rotation.z = -0.24;
+  const bounce = Math.max(0, Math.sin(t * 5.2 + ph)) * (0.07 + bass * 0.11);
+  resetStandingLegs(rig, bounce, 0.15);
 
-  const raise = Math.min(1, store.combo / 30);
-  rig.arms[0].sh.rotation.x = -0.14 - raise * 2.55;
-  rig.arms[0].sh.rotation.z = -0.12 - raise * 0.34;
-  rig.arms[0].el.rotation.x = -0.30 + raise * 0.22;
-  rig.pelvis.position.y = Math.max(0, Math.sin(t * 4.4 + ph)) * 0.07 * (0.3 + bass);
+  rig.torso.rotation.x = 0.12 + mid * 0.24;
+  rig.torso.rotation.y = Math.sin(t * 1.6 + ph) * 0.28;
+  rig.torso.rotation.z = Math.sin(t * 2.1 + ph) * 0.08;
+  rig.head.rotation.x = -0.14 - mid * 0.30;
+  rig.head.rotation.z = Math.sin(t * 2.6 + ph) * 0.12;
+
+  // Right arm gripping mic, left arm pumping to crowd
+  rig.arms[1].sh.rotation.set(-1.32 - mid * 0.20, 0, -0.16);
+  rig.arms[1].el.rotation.set(-0.62, 0, -0.24);
+  const raise = Math.min(1, store.combo / 25);
+  rig.arms[0].sh.rotation.set(-0.18 - raise * 2.55, 0, -0.14 - raise * 0.38);
+  rig.arms[0].el.rotation.set(-0.30 + raise * 0.22, 0, 0);
+
+  if (act === 'micLean') {
+    // Dramatic lean-back rock scream!
+    const env = Math.sin(progress * Math.PI);
+    rig.pelvis.position.set(0, -0.12 * env, -0.16 * env);
+    rig.legs[0].hip.rotation.set(-0.44 * env, 0, -0.22);
+    rig.legs[0].knee.rotation.set(0.62 * env, 0, 0);
+    rig.legs[1].hip.rotation.set(0.32 * env, 0, 0.22);
+    rig.legs[1].knee.rotation.set(0.45 * env, 0, 0);
+    rig.torso.rotation.x = -0.38 * env;
+    rig.head.rotation.x = -0.42 * env;
+    rig.arms[0].sh.rotation.set(-2.85 * env, 0, -0.45 * env);
+  } else if (act === 'crowdPoint') {
+    // Stage-edge power lunge pointing out to festival crowd
+    const env = Math.sin(progress * Math.PI);
+    rig.pelvis.position.set(0, -0.16 * env, 0.30 * env);
+    rig.legs[0].hip.rotation.set(-0.65 * env, 0, -0.20);
+    rig.legs[0].knee.rotation.set(0.85 * env, 0, 0);
+    rig.legs[1].hip.rotation.set(0.55 * env, 0, 0.20);
+    rig.legs[1].knee.rotation.set(0.28 * env, 0, 0);
+    rig.torso.rotation.x = 0.34 * env;
+    rig.arms[0].sh.rotation.set(-1.55 * env, 0, -0.10);
+    rig.arms[0].el.rotation.set(-0.08, 0, 0);
+  } else if (act === 'jumpKick') {
+    // Explosive aerial anime rock jump-kick!
+    const arc = Math.sin(progress * Math.PI);
+    rig.pelvis.position.y = arc * 0.72;
+    rig.pelvis.rotation.y = 0.35 * arc;
+    rig.legs[0].hip.rotation.set(-1.28 * arc, 0, -0.22);
+    rig.legs[0].knee.rotation.set(0.16 * arc, 0, 0);
+    rig.legs[1].hip.rotation.set(0.48 * arc, 0, 0.28);
+    rig.legs[1].knee.rotation.set(1.15 * arc, 0, 0);
+    rig.torso.rotation.x = -0.26 * arc;
+    rig.arms[0].sh.rotation.set(-2.35 * arc, 0, -0.75 * arc);
+    rig.arms[1].sh.rotation.set(-2.15 * arc, 0, 0.65 * arc);
+  }
 }
 
-export function updateDrummer(rig: CharacterRig, t: number, store: GameState): void {
+/**
+ * Explosive Drummer animation with Double-Stick Overhead Cymbal Crash and Rapid Double-Kick Fill.
+ */
+export function updateDrummer(
+  rig: CharacterRig,
+  t: number,
+  store: GameState,
+  dt = 0.016,
+  actionState?: MemberActionState<DrummerAction>,
+): void {
   const mid = store.midLevel;
   const snare = store.snare;
   const hat = Math.max(0, Math.sin(t * 9.5));
+  const progress = actionState ? advanceAction(actionState, 'beat', dt) : 0;
+  const act = actionState?.action ?? 'beat';
 
-  rig.head.rotation.x = Math.sin(t * 6.8) * (0.10 + mid * 0.34);
-  rig.arms[0].sh.rotation.x = -1.02 - hat * 0.20;
-  rig.arms[0].sh.rotation.z = -0.52;
-  rig.arms[0].el.rotation.x = -0.86 - hat * 0.24;
-  rig.arms[1].sh.rotation.x = -0.98 - snare * 0.42;
-  rig.arms[1].sh.rotation.z = 0.44;
-  rig.arms[1].el.rotation.x = -0.74 - snare * 0.52;
-  rig.torso.rotation.x = 0.16 + snare * 0.10;
+  rig.head.rotation.x = Math.sin(t * 7.2) * (0.14 + mid * 0.38);
+  rig.head.rotation.z = Math.sin(t * 3.6) * 0.10;
+  rig.torso.rotation.x = 0.16 + snare * 0.14;
+  rig.torso.rotation.y = Math.sin(t * 3.2) * 0.14;
+
+  rig.arms[0].sh.rotation.set(-1.02 - hat * 0.24, 0, -0.52);
+  rig.arms[0].el.rotation.set(-0.86 - hat * 0.26, 0, 0);
+  rig.arms[1].sh.rotation.set(-0.98 - snare * 0.46, 0, 0.44);
+  rig.arms[1].el.rotation.set(-0.74 - snare * 0.54, 0, 0);
+
+  // Double-kick foot bounce on seated legs
+  rig.legs[0].knee.rotation.x = Math.max(0, Math.sin(t * 10)) * 0.14;
+  rig.legs[1].knee.rotation.x = store.kick * 0.28;
+
+  if (act === 'doubleCrash') {
+    // Both arms flung sky-high crashing both overhead brass cymbals!
+    const slam = Math.sin(progress * Math.PI);
+    const strike = progress > 0.55 ? (progress - 0.55) / 0.45 : 0;
+    const armX = -2.65 * slam + strike * 1.45;
+    rig.arms[0].sh.rotation.set(armX, 0, -0.78 * slam);
+    rig.arms[0].el.rotation.set(-0.22, 0, 0);
+    rig.arms[1].sh.rotation.set(armX, 0, 0.78 * slam);
+    rig.arms[1].el.rotation.set(-0.22, 0, 0);
+    rig.torso.rotation.x = -0.18 * slam + strike * 0.45;
+    rig.head.rotation.x = -0.35 * slam + strike * 0.55;
+  } else if (act === 'rapidFill') {
+    // Turbo alternating snare/tom fill + furious double-kick + wild headbang
+    const roll = Math.sin(t * 34);
+    rig.arms[0].sh.rotation.set(-1.18 + roll * 0.48, 0, -0.38);
+    rig.arms[0].el.rotation.set(-0.75 - roll * 0.52, 0, 0);
+    rig.arms[1].sh.rotation.set(-1.18 - roll * 0.48, 0, 0.38);
+    rig.arms[1].el.rotation.set(-0.75 + roll * 0.52, 0, 0);
+    rig.torso.rotation.y = Math.sin(t * 14) * 0.28;
+    rig.head.rotation.x = Math.sin(t * 18) * 0.45;
+    rig.legs[0].knee.rotation.x = Math.abs(Math.sin(t * 22)) * 0.28;
+    rig.legs[1].knee.rotation.x = Math.abs(Math.cos(t * 22)) * 0.28;
+  }
 }

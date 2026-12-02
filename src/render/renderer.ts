@@ -96,6 +96,7 @@ export class SceneHost {
     this.fx = new VenueFx(this.venueScene, bus, FESTIVAL_VENUE_SPEC);
     this.band = new BandRig(this.venueScene, lineup, guitar, bus);
     this.director = new Director();
+    this.band.setSpotlightListener((role, dur) => this.director.spotlightRole(role, dur));
     this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
 
     window.addEventListener('resize', () => {

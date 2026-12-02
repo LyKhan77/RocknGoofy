@@ -12,7 +12,7 @@
 
 ## Arah Visual Terkunci (Visual Lock)
 
-- **Gaya Utama:** **Anime / Manga Rock Festival** — kombinasi **Anime Cel-Shaded** (karakter & rambut: 2–3 band toon ramp, Fresnel rim-light tajam, *angel-ring* highlight, outline tinta tipis) × **Stylized Photorealistic PBR** (alat musik, amp, truss, prop panggung: `MeshPhysicalMaterial` clearcoat, metalness/roughness terkalibrasi, IBL `PMREM` envMap, shadow map + contact shadows, ACES Filmic color grading).
+- **Gaya Utama:** **Anime / Manga Rock Festival** — kombinasi **Anime Cel-Shaded** (karakter & rambut: 4-band toon ramp, Fresnel/stage rim-light tajam, outline tinta tipis, mata anime ekspresif) × **Stylized Photorealistic PBR** (alat musik, amp, truss, prop panggung: `MeshPhysicalMaterial` clearcoat, metalness/roughness terkalibrasi, IBL `PMREM` envMap, shadow map + contact shadows, ACES Filmic color grading).
 - **Folder Khusus (masuk `.gitignore`):**
   - `refs/` — gambar referensi gaya Anime PBR/Cel hasil MaPic (`refs/style/`, `refs/instruments/`, `refs/characters/`, `refs/amp/`).
   - `exports/glb/` — ekspor `.glb` seluruh aset procedural (alat musik, karakter/rambut, 3D Amp) untuk inspeksi langsung di Blender / 3D Viewer via `npm run export:glb`.
@@ -23,63 +23,51 @@
 ## Task List (5 Vertical Slices)
 
 ### Slice 1 — Fondasi Visual Anime PBR/Cel, Lighting/Shadow, Crowd Cleanup & Highway Repositioning *(SELESAI ✅ — Commit `4ff4e73`)*
-- [x] **1.1** Tambahkan `refs/` dan `exports/` ke `.gitignore`, lalu perbarui [docs/design/art-bible.md](docs/design/art-bible.md) §1 dengan spesifikasi resmi **Anime Cel-Shaded × Stylized Photorealistic PBR**.
-- [x] **1.2** Generate Style Anchor Anime/Manga Stage via MaPic MCP (VPN `10.8.0.194`, **0 cr**) ke `refs/style/anime-stage-anchor.png`.
-- [x] **1.3** Upgrade rendering di `src/render/stageEnv.ts`, `renderer.ts`, `post.ts`, `src/venue/lights.ts`, `stage.ts`, `props.ts`, `src/characters/builder.ts` (`ColorManagement`, IBL `PMREM`, `PCFShadowMap` bertingkat per tier, ACES Filmic + Anime grade).
-- [x] **1.4** Nonaktifkan titik putih crowd (`this.phones`) & pindahkan festival totems ke sayap luar (`|x| >= 13.5`) dengan `MeshStandardMaterial`.
-- [x] **1.5** Reposisi Guitar Highway (`y = 0.9`, `+4.5°`, `L = 40`, gradient alpha fade-out 38%) sehingga ~55–58% panggung atas terbuka lega.
-- [x] **1.6** Gate Slice 1 LULUS: `build` OK, `test` 35/35, `test:e2e` 1/1, sRGB luma `0.1900 (High) / 0.1677 (Ultra)`, 0 shadow warnings, committed di `4ff4e73`.
+- [x] **1.1** `.gitignore` (`refs/`, `exports/`) & [docs/design/art-bible.md](docs/design/art-bible.md) §1 diperbarui ke **Anime Cel-Shaded × Stylized Photorealistic PBR**.
+- [x] **1.2** Style Anchor Anime Stage via MaPic VPN (**0 cr**) → `refs/style/anime-stage-anchor.png`.
+- [x] **1.3** Pipeline rendering (`stageEnv.ts`, `renderer.ts`, `post.ts`, `lights.ts`, `stage.ts`, `props.ts`, `builder.ts`): `ColorManagement`, IBL `PMREM`, `PCFShadowMap` bertingkat, ACES Filmic + Anime grade.
+- [x] **1.4** Nonaktifkan titik putih crowd (`phones`) & pindahkan festival totems ke sayap luar (`|x| >= 13.5`).
+- [x] **1.5** Reposisi Guitar Highway (`y = 0.9`, `+4.5°`, `L = 40`, fade-out 38% atas) → ~55–58% panggung atas terbuka lega.
+- [x] **1.6** Gate Slice 1 LULUS (`build` OK, `test` 35/35, `e2e` 1/1, luma `0.1900 / 0.1677`, committed `4ff4e73`).
 
 ---
 
-### Slice 2 — Referensi MaPic (`refs/`) + Rebuild Seluruh Alat Musik via `img2threejs` + Ekspor `.glb` Inspeksi *(SELESAI ✅)*
-- [x] **2.1** Generate 7 gambar referensi Anime PBR detail via MaPic MCP (VPN `10.8.0.194`, **0 cr**) ke `refs/instruments/`:
-  - `guitar-double-cut.png` (`1058 KB`), `guitar-single-cut.png` (`968 KB`), `guitar-v-body.png` (`933 KB`), `guitar-zap.png` (`979 KB`)
-  - `bass-guitar.png` (`957 KB`), `drum-kit.png` (`1216 KB`), `mic-stand.png` (`854 KB`) — seluruhnya diinspeksi visual sebelum coding.
-- [x] **2.2** Terapkan workflow skill **`img2threejs`** (visual analysis → geometry/material rebuild → studio comparison sheet → self-correction) untuk seluruh alat musik procedural:
-  - **Material Kit** (`src/instruments/materialKit.ts`): upgrade ke `THREE.MeshPhysicalMaterial` (`clearcoat` lacquer, chrome/gold/black metallic, pearloid/anodized/tortoise pickguard, satin maple, rosewood, crimson lacquer drum shell, hammered lathed B20 bronze/brass cymbal, woven wire-mesh mic grille).
-  - **4 Body Gitar Lead** (`src/instruments/guitarBuilder.ts`): `double-cut`, `single-cut`, `v-body`, `zap` dengan `Shape` + multi-segment beveled `ExtrudeGeometry`, normalized planar UVs, pickguard berlapis, dual humbuckers + 12 pole-pieces, tune-o-matic bridge + 6 saddles + stopbar, knurled `LatheGeometry` knobs, toggle switch, 22/24 nickel fretwires, inlays, bone nut, headstock berkontur + 6 tuning pegs (6-inline / 3+3), 6 taut steel strings, dan strap rapi di belakang bodi.
-  - **Bass Guitar** (`src/instruments/bassBuilder.ts`): bodi offset 4-senar panjang, full-face pickguard, 3 pickup + oversized pole-pieces, heavy 4-saddle bridge, 4 knurled knobs, 20 fretwires, maple paddle headstock + 4 cloverleaf bass tuners + 4 thick strings.
-  - **Drum Kit** (`src/instruments/drumKitBuilder.ts`): 5-piece crimson lacquer shells + wooden kick hoops + chrome counterhoops & tension lugs/rods + kick mic port + spurs + kick pedal + double tom mount + 3 braced tripod boom stands + hi-hat stand + 5 animated lathed hammered brass cymbals (wired ke `src/characters/band.ts`, menghapus 111 baris primitif lama).
-  - **Mic & Stand** (`src/instruments/micBuilder.ts`): stepped cast-iron round base (`LatheGeometry`), telescoping chrome shaft + ribbed clutch, T-bar swivel boom joint + counterweight, mic clip, tapered gunmetal mic body, wire-mesh spherical grille + chrome ring, dan helical XLR cable (`TubeGeometry`).
-- [x] **2.3** Pipeline ekspor `.glb` otomatis (`scripts/export-glb.mjs`, `scripts/glbExportClient.ts`, `"export:glb"` di `package.json`) memakai Three.js `GLTFExporter` berhasil mengekspor **7 `.glb` valid** ke `exports/glb/`:
-  - `guitar-double-cut.glb` (`670.1 KB`, 11 meshes, 19,953 verts)
-  - `guitar-single-cut.glb` (`1046.7 KB`, 12 meshes, 23,325 verts)
-  - `guitar-v-body.glb` (`311.6 KB`, 12 meshes, 9,285 verts)
-  - `guitar-zap.glb` (`313.8 KB`, 12 meshes, 9,357 verts)
-  - `bass-guitar.glb` (`725.9 KB`, 10 meshes, 22,605 verts)
-  - `drum-kit.glb` (`1511.1 KB`, 11 meshes, 44,008 verts — dipangkas 52% saat self-correction)
-  - `mic-stand.glb` (`317.2 KB`, 5 meshes, 9,481 verts)
-- [x] **2.4** Gate Slice 2 LULUS:
-  - `npm run build` OK (`1.30s`, `tsc --noEmit` 0 error, `Manifest OK: 31 assets`).
-  - `npm run export:glb` OK (7/7 `.glb` header glTF v2 valid + studio inspection sheet `slice2-instruments-sheet.png` diverifikasi visual).
-  - `npm test` OK (**12/12 files, 38/38 unit tests passed**, termasuk 3 tes baru di `tests/unit/instruments.test.ts`).
-  - `npm run test:e2e` OK (**1/1 Playwright e2e passed**, `14.1s`) + capture in-game Gear Shop & panggung (`slice2-gear-closeup.png`, `slice2-stage-instruments.png`, 0 errors), lalu `TODO.md` di-overwrite penuh.
+### Slice 2 — Referensi MaPic (`refs/`) + Rebuild Seluruh Alat Musik via `img2threejs` + Ekspor `.glb` Inspeksi *(SELESAI ✅ — Commit `c321777`)*
+- [x] **2.1** Generate 7 referensi Anime PBR via MaPic VPN (**0 cr**) ke `refs/instruments/`.
+- [x] **2.2** Rebuild seluruh alat musik procedural detail via `img2threejs` + `MeshPhysicalMaterial` (`materialKit.ts`, `guitarBuilder.ts`, `bassBuilder.ts`, `drumKitBuilder.ts`, `micBuilder.ts`, wired ke `band.ts`).
+- [x] **2.3** Pipeline `npm run export:glb` (`scripts/export-glb.mjs`, `scripts/glbExportClient.ts`) mengekspor 7 `.glb` instrumen valid ke `exports/glb/`.
+- [x] **2.4** Gate Slice 2 LULUS (`build` OK, `export:glb` 7/7, `test` 38/38, `e2e` 1/1, visual sheet & in-game OK, committed `c321777`).
 
 ---
 
-### Slice 3 — Karakter Anime (Rambut Rapih & Variasi), Rigging Eksplosif & Band Lineup Poster Konser *(BERIKUTNYA ⏭️)*
-- [ ] **3.1** Generate referensi karakter & variasi rambut Anime Cel-Shaded via MaPic (0 cr) ke `refs/characters/`.
-- [ ] **3.2** Perbaiki & tingkatkan sistem **Rambut & Wajah Anime** (`src/characters/wardrobe.ts`, `characterSpec.ts`) mengikuti kontrak rambut `img2threejs`:
-  - Root binding ke koordinat scalp `(u, v)` dengan clearance dahi/wajah tegas → **0% rambut menembus atau menutupi mata/wajah**.
-  - Upgrade shading karakter ke **Anime Cel-Shaded** (toon gradient + Fresnel rim-light + outline tinta tipis + ekspresi wajah anime ekspresif).
-  - Tambah variasi gaya rambut dari 6 → **12 gaya anime/rock** (misalnya: *Spiky Shonen*, *Twin-Tails*, *Wolf-Cut*, *Pompadour*, *Visual-Kei Swept*, *High Ponytail*, *Mohawk*, *Long Metal*, *Afro*, *Bob*, *Undercut Flame*, *Bald + Beard*).
-- [ ] **3.3** Upgrade **Rigging & Animasi Band Eksplosif** (`src/characters/builder.ts`, `animation.ts`, `band.ts`, `src/render/director.ts`) menggunakan `genex-threejs-procedural-animation` + `genex-threejs-camera-direction`:
-  - Tambah artikulasi rig: **pelvis root** (untuk jongkok/lompat), **spine/torso twist**, **lutut/kaki power-stance**, dan **pergelangan tangan**.
-  - Tambah **Unique Performance Action Scenes** per personel yang dipicu oleh momen lagu (combo tinggi, Overdrive, miss, solo):
-    - *Kiki (Guitarist):* Power-Slide / Kneel Solo, 360° Windmill Strum, Overdrive Jump-Split + Lightning Pose, Amp-Shock Recoil.
-    - *Vocalist:* Mic-Stand Lean-Back Scream, Stage-Edge Crowd Point, Jump Kick.
-    - *Bassist:* Low-Stance Groove Bounce, Neck-Swing Accent.
-    - *Drummer:* Double-Stick Overhead Cymbal Crash, Rapid Double-Kick Fill.
-  - Sinkronkan cut kamera `Director` untuk menyorot aksi unik tiap personel saat momen puncak.
-- [ ] **3.4** Redesign **Halaman Band Lineup** (`src/ui/bandScreen.ts`, `src/styles/main.css`) menggunakan `frontend-design`:
-  - Ubah kartu personel menjadi **Poster / Tiket Konser Manga-Rock** (bingkai gig-poster miring, nomor tur, stempel role band, sobekan/barcode tiket, tipografi Neobrutalist).
-  - Tambah **Avatar Portrait 3D Wajah Live** di setiap kartu (render offscreen portrait snapshot 256×256 langsung dari mesh 3D karakter tiap kali re-roll atau diedit di Character Creator).
-- [ ] **3.5** Ekspor karakter Kiki + variasi rambut ke `exports/glb/character-kiki.glb` untuk inspeksi, jalankan unit test determinisme + `npm run build` + `npm run test:e2e`, verifikasi screenshot Band Lineup + Character Creator + aksi band panggung, lalu **OVERWRITE `TODO.md`**.
+### Slice 3 — Karakter Anime (Rambut Rapih & Variasi), Rigging Eksplosif & Band Lineup Poster Konser *(SELESAI ✅)*
+- [x] **3.1** Generate 2 referensi karakter & gaya rambut Anime Cel-Shaded via MaPic VPN (**0 cr**) ke `refs/characters/`:
+  - `anime-band-hairstyles.png` (`1349 KB`) & `anime-guitarist-kiki.png` (`1076 KB`) — diinspeksi visual sebelum implementasi.
+- [x] **3.2** Perbaiki & tingkatkan sistem **Rambut & Wajah Anime** (`src/characters/wardrobe.ts`, `src/characters/characterSpec.ts`) mengikuti kontrak rambut `img2threejs`:
+  - Seluruh 12 gaya rambut dibangun dari `createScalpCapGeometry` + `createTaperedLock` (parallel-transport ribbon-loft) berbasis koordinat scalp `(u, v)` + hard barrier `enforceFaceClearance` → **0% rambut menembus atau menutupi mata/wajah** (terbukti via unit test matematis & screenshot).
+  - Upgrade shading ke **Anime Cel-Shaded** (4-band toon ramp, normal-extruded `BackSide` manga ink outline via `createAnimeOutlineMesh` untuk hero band, dan wajah anime ekspresif dengan gradient iris + twin specular catchlights).
+  - Ekspansi gaya rambut dari 6 → **12 gaya anime/rock**: *Spiky Shonen*, *Twin-Tails*, *Wolf-Cut*, *Pompadour*, *Visual-Kei*, *High Ponytail*, *Mohawk*, *Long Metal*, *Rock Afro*, *Anime Bob*, *Undercut Flame*, *Bald + Beard* (6 ID lama tetap utuh untuk kompatibilitas save).
+- [x] **3.3** Upgrade **Rigging & Animasi Band Eksplosif** (`src/characters/builder.ts`, `animation.ts`, `band.ts`, `src/render/director.ts`, `src/render/renderer.ts`):
+  - Tambah artikulasi rig penuh: **pelvis root**, **artikulasi pinggul + lutut (`legs: [LegJoint, LegJoint]`)**, **torso spine twist/lean**, **lengan + cuff**.
+  - Tambah **Unique Performance Action Scenes** untuk seluruh 4 personel dipicu oleh combo milestone (tiap 15), Overdrive (`fx:pyro`), miss recoil, dan choreo interval:
+    - *Kiki (Guitarist):* `kneelSolo` (Power-Slide), `windmill` (360° strum + hop), `overdrive` (Jump-Split + Guitar Lift), `flinch` (Amp-Shock Recoil).
+    - *Vocalist:* `micLean` (Lean-Back Scream), `crowdPoint` (Stage-Edge Lunge), `jumpKick` (Aerial Rock Kick).
+    - *Bassist:* `lowGroove` (Wide Knee-Bent Bounce), `neckSwing` (High Headstock Swing).
+    - *Drummer:* `doubleCrash` (Overhead Twin Cymbal Crash), `rapidFill` (Turbo Snare/Tom Roll + Double-Kick).
+  - Sinkronkan cut kamera `Director.spotlightRole()` lewat `BandRig.setSpotlightListener()`.
+- [x] **3.4** Redesign **Halaman Band Lineup** (`src/render/portraitRenderer.ts`, `src/ui/bandScreen.ts`, `src/styles/main.css`, `src/main.ts`):
+  - Ubah 4 kartu personel menjadi **Poster / Tiket Konser Manga-Rock** (bingkai miring dinamis, badge role `LEAD GUITAR / VOCALS / BASS / DRUMS`, nomor `ACT #01–#04`, grid trait `HAIR / BODY / GEAR / VIBE`, garis sobek stub tiket + barcode + `PASS #SEED`).
+  - Tambah **Live 3D Anime Avatar Portrait (`256×256`)** di setiap kartu yang dirender offscreen via `PortraitRenderer` (`src/render/` menjaga `src/ui/` 100% bersih dari Three.js) dan otomatis diperbarui tiap Re-roll atau edit Character Creator.
+- [x] **3.5** Gate Slice 3 LULUS:
+  - `npm run export:glb` mengekspor **8/8 `.glb`** termasuk `exports/glb/character-kiki.glb` (`1053.6 KB`, 36 meshes, 20 mats, 33,358 verts).
+  - `npm run build` OK (`1.37s`, 0 error TS, manifest 31 aset OK).
+  - `npm test` OK (**12/12 files, 39/39 unit tests passed**, termasuk validasi 12 gaya rambut + 0% frontal eye-box overlap).
+  - `npm run test:e2e` OK (**1/1 Playwright e2e passed**, `14.4s`).
+  - Inspeksi visual `slice3-band-posters.png` (`4/4` live 3D avatars), `slice3-creator-spiky.png`, `slice3-creator-twintails.png` (`12/12` hair buttons, 0% overlap), `slice3-glb-sheet.png` — lalu `TODO.md` di-overwrite penuh.
 
 ---
 
-### Slice 4 — 3D Explosive AMP-TO-11 Widget & Stage VFX Polish
+### Slice 4 — 3D Explosive AMP-TO-11 Widget & Stage VFX Polish *(BERIKUTNYA ⏭️)*
 - [ ] **4.1** Generate referensi 3D Mini Guitar Amp Anime-PBR via MaPic (0 cr) ke `refs/amp/amp-to-11-ref.png`.
 - [ ] **4.2** Bangun **3D Interactive AMP-TO-11 Mesh & Viewport** (`src/render/ampHud3d.ts` — menjaga batas modul `src/ui/` tetap bersih):
   - Mini 3D Guitar Amp Head + Cabinet PBR/Cel di sudut kiri bawah (menggantikan SVG datar), lengkap dengan knob fisik 3D berputar `0 → 11`, speaker cone/grille yang memompa fisik mengikuti kick/bass, dan 2 tabung vakum kaca yang membara sesuai zona (`Cold → Warm → Hot → Overdrive`).
@@ -105,12 +93,12 @@
 | Slice | Fokus | Status | File Utama | Bukti Verifikasi | Metrik / Catatan |
 |---|---|---|---|---|---|
 | **Slice 1** | Anime PBR/Cel, IBL, Shadow, Crowd Fix, Highway Fade-Out | `DONE ✅` | `.gitignore`, `art-bible.md`, `stageEnv.ts`, `renderer.ts`, `post.ts`, `lights.ts`, `stage.ts`, `props.ts`, `crowd.ts`, `highway.ts` | Commit `4ff4e73`; `build` OK, `test` **35/35**, `e2e` **1/1**, visual High/Ultra OK | Luma `0.1900 / 0.1677`, 0 shadow warnings, 0 crowd dots, highway `+4.5°` + 38% fade-out |
-| **Slice 2** | Referensi MaPic (`refs/`) + `img2threejs` Instrumen + `GLTFExporter` | `DONE ✅` | `materialKit.ts`, `guitarBuilder.ts`, `bassBuilder.ts`, `drumKitBuilder.ts`, `micBuilder.ts`, `band.ts`, `scripts/export-glb.mjs`, `scripts/glbExportClient.ts`, `tests/unit/instruments.test.ts` | `build` `1.30s`, `export:glb` **7/7 `.glb`**, `test` **38/38**, `e2e` **1/1**, visual `slice2-instruments-sheet.png` + Gear Shop + Stage | 7 ref MaPic (0 cr); 7 `.glb` siap inspeksi di `exports/glb/`; `drum-kit.glb` dioptimasi ke 44k verts (`1.51 MB`); 0 console/runtime errors |
-| **Slice 3** | Rambut Anime 12 Gaya, Rigging Eksplosif, Band Poster + Avatar 3D | `NEXT ⏭️` | `wardrobe.ts`, `characterSpec.ts`, `builder.ts`, `animation.ts`, `director.ts`, `bandScreen.ts` | — | Target: 0% hair overlap wajah, 12 gaya rambut, aksi khas 4 personel, portrait 3D live + `character-kiki.glb` |
-| **Slice 4** | 3D Explosive AMP-TO-11 Widget & Stage VFX Polish | `PENDING` | `ampHud3d.ts`, `hud.ts`, `fx.ts` | — | Target: knob/speaker/tube 3D aktif, Overdrive arcs, Amp Blown burst + `amp-dial-3d.glb` |
+| **Slice 2** | Referensi MaPic (`refs/`) + `img2threejs` Instrumen + `GLTFExporter` | `DONE ✅` | `materialKit.ts`, `guitarBuilder.ts`, `bassBuilder.ts`, `drumKitBuilder.ts`, `micBuilder.ts`, `band.ts`, `export-glb.mjs`, `glbExportClient.ts`, `instruments.test.ts` | Commit `c321777`; `build` `1.30s`, `export:glb` **7/7**, `test` **38/38**, `e2e` **1/1** | 7 ref MaPic (0 cr); 7 `.glb` instrumen valid di `exports/glb/`; `drum-kit.glb` 44k verts |
+| **Slice 3** | Rambut Anime 12 Gaya, Rigging Eksplosif, Band Poster + Avatar 3D | `DONE ✅` | `characterSpec.ts`, `wardrobe.ts`, `builder.ts`, `animation.ts`, `band.ts`, `director.ts`, `renderer.ts`, `portraitRenderer.ts`, `bandScreen.ts`, `main.css`, `main.ts`, `characters.test.ts` | `build` `1.37s`, `export:glb` **8/8** (`character-kiki.glb`), `test` **39/39**, `e2e` **1/1**, visual Band Posters & Creator OK | 2 ref MaPic (0 cr); **12 gaya rambut**, **0% eye overlap**, articulated legs + aksi khas 4 personel, **4/4 live 3D avatars**, 0 console errors |
+| **Slice 4** | 3D Explosive AMP-TO-11 Widget & Stage VFX Polish | `NEXT ⏭️` | `ampHud3d.ts`, `hud.ts`, `fx.ts` | — | Target: knob/speaker/tube 3D aktif, Overdrive arcs, Amp Blown burst + `amp-dial-3d.glb` |
 | **Slice 5** | Cross-Tier QA, Final `.glb` Export, Build & Release Sync | `PENDING` | `package.json`, `roadmap.md`, `tests/*` | — | Target: 0 error di semua tier, ZIP ≤ 25 MB, semua `.glb` lolos inspeksi |
 
 ### Keputusan & Kendala Aktif
-- **Kredit:** 0 kredit Genex baru dipakai (sisa 18 cr utuh); 8 gambar referensi (1 Style Anchor + 7 Instrumen) via **MaPic MCP (VPN `10.8.0.194`, 0 cr)**.
-- **Runtime vs `.glb`:** Runtime tetap procedural Three.js agar kustomisasi warna/finish/hardware/pickguard real-time; `npm run export:glb` menghasilkan 7 file `.glb` lengkap di `exports/glb/` (termasuk CanvasTextures ter-embed) tanpa membebani bundle produksi `dist/`.
-- **Checkpoint Git:** HEAD berada di `4ff4e73` (Slice 1). Perubahan **Slice 2** berada di working tree (belum di-commit, menunggu izin user).
+- **Kredit:** 0 kredit Genex baru dipakai (sisa 18 cr utuh); total 10 gambar referensi (1 Style Anchor + 7 Instrumen + 2 Karakter/Rambut) via **MaPic MCP (VPN `10.8.0.194`, 0 cr)**.
+- **Batas Arsitektur:** `src/ui/*` tetap 100% bersih dari Three.js — `PortraitRenderer` berada di `src/render/portraitRenderer.ts` dan diinjeksi via data URL dari `src/main.ts`.
+- **Checkpoint Git:** HEAD berada di `c321777` (Slice 2). Perubahan **Slice 3** berada di working tree (belum di-commit, menunggu izin user).

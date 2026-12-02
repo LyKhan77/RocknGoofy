@@ -7,11 +7,17 @@ import type { GuitarSpec } from '../instruments/guitarSpec';
 import { buildMicStandMesh } from '../instruments/micBuilder';
 import {
   createGuitaristAnimState,
+  createMemberActionState,
   triggerGuitaristAction,
+  triggerMemberAction,
   updateDrummer,
   updateGuitaristOrBassist,
   updateVocalist,
+  type BassistAction,
+  type DrummerAction,
   type GuitaristAnimState,
+  type MemberActionState,
+  type VocalistAction,
 } from './animation';
 import { buildCharacterRig, type CharacterRig } from './builder';
 import type { BandLineup } from './lineup';
@@ -19,9 +25,11 @@ import type { BandLineup } from './lineup';
 const DECK_Y = -2.2;
 const RISER_Y = -0.4;
 
+export type BandSpotlightRole = 'gtr' | 'singer' | 'bass' | 'drums';
+
 /**
  * Band on stage: Kiki Voltage (guitarist) + 3 seed-generated NPC performers
- * built from the unified CharacterSpec builder (ADR-0003).
+ * with articulated explosive action scenes synchronized with song combo/Overdrive moments.
  */
 export class BandRig {
   private readonly scene: THREE.Scene;
@@ -31,11 +39,18 @@ export class BandRig {
   private bassist!: CharacterRig;
   private drummer!: CharacterRig;
   private gtrAnim!: GuitaristAnimState;
+  private readonly vocAnim: MemberActionState<VocalistAction> = createMemberActionState('sing');
+  private readonly bassAnim: MemberActionState<BassistAction> = createMemberActionState('groove');
+  private readonly drumAnim: MemberActionState<DrummerAction> = createMemberActionState('beat');
   private readonly cymbals: THREE.Mesh[] = [];
   private kitGroup: THREE.Group | null = null;
   private readonly spot: THREE.SpotLight;
   private readonly wash: THREE.SpotLight;
   private previewYaw = 0.32;
+  private lastComboMilestone = 0;
+  private choreoTimer = 5.5;
+  private choreoIndex = 0;
+  private onSpotlight: ((role: BandSpotlightRole, durationSec: number) => void) | null = null;
 
   constructor(scene: THREE.Scene, lineup: BandLineup, guitar: GuitarSpec, bus: EventBus) {
     this.scene = scene;
@@ -64,15 +79,26 @@ export class BandRig {
     this.wash.target.position.set(0, -1.5, -30);
     scene.add(this.wash, this.wash.target);
 
-    // Wire gameplay reactions to Guitarist action states (ADR-0006)
+    // Wire gameplay reactions to explosive band choreography
     bus.on('hud:judge', ({ text }) => {
       if (text === 'MISS' || text === 'HOLD BROKEN') {
-        triggerGuitaristAction(this.gtrAnim, 'flinch', 0.45);
+        triggerGuitaristAction(this.gtrAnim, 'flinch', 0.48);
+        this.lastComboMilestone = 0;
       }
     });
     bus.on('fx:pyro', () => {
-      triggerGuitaristAction(this.gtrAnim, 'overdrive', 1.2);
+      // Whole band goes explosive on Overdrive / Pyro climax!
+      triggerGuitaristAction(this.gtrAnim, 'overdrive', 2.4);
+      triggerMemberAction(this.vocAnim, 'jumpKick', 1.4);
+      triggerMemberAction(this.bassAnim, 'neckSwing', 1.6);
+      triggerMemberAction(this.drumAnim, 'doubleCrash', 1.5);
+      this.onSpotlight?.('gtr', 3.2);
     });
+  }
+
+  /** Register a Director camera spotlight callback fired whenever a band member performs a signature move. */
+  setSpotlightListener(fn: (role: BandSpotlightRole, durationSec: number) => void): void {
+    this.onSpotlight = fn;
   }
 
   setLineup(lineup: BandLineup, guitar: GuitarSpec): void {
@@ -114,17 +140,52 @@ export class BandRig {
     this.gtr.root.rotation.y = this.previewYaw;
   }
 
+  private triggerChoreoBeat(cycle: number): void {
+    const slot = cycle % 4;
+    if (slot === 0) {
+      triggerGuitaristAction(this.gtrAnim, cycle % 8 === 0 ? 'kneelSolo' : 'windmill', 2.2);
+      this.onSpotlight?.('gtr', 3.0);
+    } else if (slot === 1) {
+      triggerMemberAction(this.vocAnim, cycle % 8 === 1 ? 'micLean' : 'crowdPoint', 2.2);
+      this.onSpotlight?.('singer', 2.8);
+    } else if (slot === 2) {
+      triggerMemberAction(this.bassAnim, cycle % 8 === 2 ? 'lowGroove' : 'neckSwing', 2.2);
+      this.onSpotlight?.('bass', 2.8);
+    } else {
+      triggerMemberAction(this.drumAnim, cycle % 8 === 3 ? 'doubleCrash' : 'rapidFill', 2.0);
+      this.onSpotlight?.('drums', 2.8);
+    }
+  }
+
   update(t: number, dt: number, focus: THREE.Vector3, store: GameState): void {
+    // Trigger signature band performance scenes on combo milestones (every 15 notes)
+    // and rhythmic showcase intervals so the stage is constantly alive & explosive!
+    if (store.phase === 'play') {
+      const milestone = Math.floor(store.combo / 15);
+      if (milestone > this.lastComboMilestone && milestone > 0) {
+        this.lastComboMilestone = milestone;
+        this.triggerChoreoBeat(milestone - 1);
+      }
+      this.choreoTimer -= dt;
+      if (this.choreoTimer <= 0) {
+        this.choreoTimer = 6.5;
+        this.triggerChoreoBeat(this.choreoIndex++);
+      }
+    }
+
     updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim);
-    updateGuitaristOrBassist(this.bassist, t, dt, store);
-    updateVocalist(this.singer, t, store);
-    updateDrummer(this.drummer, t, store);
+    updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim);
+    updateVocalist(this.singer, t, store, dt, this.vocAnim);
+    updateDrummer(this.drummer, t, store, dt, this.drumAnim);
 
     const hat = Math.max(0, Math.sin(t * 9.5));
+    const crashBoost = this.drumAnim.action === 'doubleCrash' ? 0.24 : 0;
     for (let i = 0; i < this.cymbals.length; i++) {
       const c = this.cymbals[i];
       const tilt = (c.userData.tilt as number) || 0;
-      c.rotation.z = tilt + Math.sin(t * 26 + i) * 0.10 * (i < 2 ? hat * 0.4 : store.snare);
+      c.rotation.z =
+        tilt +
+        Math.sin(t * 26 + i) * (0.10 * (i < 2 ? hat * 0.4 : store.snare) + (i >= 2 ? crashBoost : 0));
     }
     if (this.kitGroup) this.kitGroup.position.z = -37.2 + store.kick * 0.04;
 

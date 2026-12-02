@@ -39,9 +39,17 @@ export class Director {
   private grace = 0;
   private bag: number[] = [];
   private readonly look = new THREE.Vector3();
+  private pendingRole: string | null = null;
+  private pendingDur = 0;
   readonly focus = new THREE.Vector3(0, -1, -26);
 
-  next(camera: THREE.PerspectiveCamera, force?: number): void {
+  /** Queue a synced hero camera cut for a band member performing an explosive signature move. */
+  spotlightRole(role: 'gtr' | 'singer' | 'bass' | 'drums', durationSec = 2.8): void {
+    this.pendingRole = role;
+    this.pendingDur = durationSec;
+  }
+
+  next(camera: THREE.PerspectiveCamera, force?: number, customDur?: number): void {
     if (force !== undefined) {
       this.i = force;
     } else {
@@ -62,7 +70,7 @@ export class Director {
     }
 
     const s = SHOTS[this.i];
-    this.dur = s.d[0] + Math.random() * (s.d[1] - s.d[0]);
+    this.dur = customDur ?? s.d[0] + Math.random() * (s.d[1] - s.d[0]);
     this.left = this.dur;
     this.grace = 1.5;
     this.t = 0;
@@ -73,6 +81,12 @@ export class Director {
   }
 
   update(dt: number, camera: THREE.PerspectiveCamera, store: GameState): void {
+    if (this.pendingRole && store.phase === 'play') {
+      const idx = SHOTS.findIndex((s) => s.n === this.pendingRole);
+      const dur = this.pendingDur;
+      this.pendingRole = null;
+      if (idx >= 0) this.next(camera, idx, dur);
+    }
     if (this.i < 0) this.next(camera);
     this.t += dt;
     this.left -= dt;

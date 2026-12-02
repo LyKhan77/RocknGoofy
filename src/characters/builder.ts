@@ -11,6 +11,7 @@ import {
   buildAccessoryMesh,
   buildHairMesh,
   buildOutfitMeshes,
+  createAnimeOutlineMesh,
   getFaceTexture,
   makeToonMaterial,
 } from './wardrobe';
@@ -21,6 +22,11 @@ export interface ArmJoint {
   el: THREE.Group;
 }
 
+export interface LegJoint {
+  hip: THREE.Group;
+  knee: THREE.Group;
+}
+
 export interface CharacterRig {
   spec: CharacterSpec;
   root: THREE.Group;
@@ -28,6 +34,7 @@ export interface CharacterRig {
   torso: THREE.Group;
   head: THREE.Group;
   arms: [ArmJoint, ArmJoint];
+  legs: [LegJoint, LegJoint];
   instrument: THREE.Group | null;
   baseY: number;
   speed: number;
@@ -56,8 +63,9 @@ function part(
 }
 
 /**
- * Unified CharacterSpec -> Three.js pivot rig builder (ADR-0003 & Art Bible §3-4).
- * Used for Guitarist (Kiki Voltage), NPC band members, and Crowd Tier A.
+ * Unified CharacterSpec -> articulated Anime Cel Three.js pivot rig builder (ADR-0003 & Slice 3).
+ * Standing band characters have articulated hip + knee joints for explosive power-slides,
+ * wide stances, jump-splits, and jump-kicks, plus clean inverted-hull manga ink outlines.
  */
 export function buildCharacterRig(
   spec: CharacterSpec,
@@ -65,125 +73,178 @@ export function buildCharacterRig(
 ): CharacterRig {
   const prop = BODY_PROPORTIONS[spec.body];
   const seated = Boolean(options.seated || spec.role === 'drummer');
+  const isHero = spec.role !== 'crowd';
   const root = new THREE.Group();
   root.name = `char_${spec.role}_${spec.seed}`;
 
   const skinHex = SKIN_PALETTE[spec.skinTone % SKIN_PALETTE.length];
   const accentHex = ART_PALETTE_TINTS[spec.outfit.tint % ART_PALETTE_TINTS.length];
-  const skinMat = makeToonMaterial(skinHex, skinHex, 0.20);
+  const skinMat = makeToonMaterial(skinHex, skinHex, 0.16);
   const pantsMat = makeToonMaterial(0x161124);
-  const shoeMat = makeToonMaterial(0xf4efe6, 0xf4efe6, 0.12);
-  const shoeTrimMat = makeToonMaterial(accentHex, accentHex, 0.18);
+  const shoeMat = makeToonMaterial(0xf4efe6, 0xf4efe6, 0.10);
+  const shoeTrimMat = makeToonMaterial(accentHex, accentHex, 0.22);
   const cuffMat = makeToonMaterial(0x3a4152);
   const darkMat = makeToonMaterial(0x0e0a14);
   const chromeMat = makeToonMaterial(0xcfd8e3);
 
   const pelvis = new THREE.Group();
+  pelvis.name = 'Pelvis';
   root.add(pelvis);
-
-  // Legs + rolled jean cuffs + chunky caricature sneakers (matching kiki-turnaround-v1.png)
-  const pants: MergePart[] = [];
-  const cuffs: MergePart[] = [];
-  const shoes: MergePart[] = [];
-  const shoeTrim: MergePart[] = [];
-  const stoolDark: MergePart[] = [];
-  const stoolChrome: MergePart[] = [];
 
   const legH = 0.88 * prop.height;
   const hipW = 0.20 * prop.width;
+  const hipY = seated ? 1.00 : 0.18 + legH;
+
+  // Pelvis hip block
+  const hipGeo = new THREE.BoxGeometry(0.62 * prop.width, 0.28, 0.38);
+  const hipMesh = new THREE.Mesh(hipGeo, pantsMat);
+  hipMesh.position.set(0, hipY, seated ? 0.04 : 0);
+  hipMesh.name = 'Hips';
+  pelvis.add(hipMesh);
+
+  const legs: LegJoint[] = [];
 
   if (seated) {
-    part(stoolDark, new THREE.CylinderGeometry(0.36, 0.32, 0.14, 10), 0, 0.88, 0);
-    part(stoolChrome, new THREE.CylinderGeometry(0.05, 0.05, 0.88, 6), 0, 0.44, 0);
+    // Drum throne + articulated seated legs
+    const stoolDark: MergePart[] = [];
+    const stoolChrome: MergePart[] = [];
+    part(stoolDark, new THREE.CylinderGeometry(0.36, 0.32, 0.14, 12), 0, 0.88, 0);
+    part(stoolChrome, new THREE.CylinderGeometry(0.05, 0.05, 0.88, 8), 0, 0.44, 0);
+    root.add(new THREE.Mesh(mergeParts(stoolDark), darkMat));
+    root.add(new THREE.Mesh(mergeParts(stoolChrome), chromeMat));
+
     for (const sx of [-1, 1]) {
-      part(pants, new THREE.BoxGeometry(0.24 * prop.width, 0.24, 0.68), sx * hipW, 0.84, 0.32);
-      part(pants, new THREE.CylinderGeometry(0.13, 0.11, 0.68, 6), sx * hipW, 0.38, 0.64);
-      part(cuffs, new THREE.CylinderGeometry(0.145, 0.145, 0.10, 7), sx * hipW, 0.25, 0.64);
-      part(shoes, new THREE.BoxGeometry(0.32, 0.22, 0.56), sx * hipW, 0.11, 0.80);
-      part(shoeTrim, new THREE.BoxGeometry(0.34, 0.07, 0.58), sx * hipW, 0.04, 0.80);
+      const hip = new THREE.Group();
+      hip.position.set(sx * hipW, 0.86, 0.06);
+      pelvis.add(hip);
+
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24 * prop.width, 0.24, 0.62), pantsMat);
+      thigh.position.set(0, 0, 0.28);
+      hip.add(thigh);
+
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.02, 0.56);
+      hip.add(knee);
+
+      const shinParts: MergePart[] = [];
+      const cuffParts: MergePart[] = [];
+      const shoeParts: MergePart[] = [];
+      const trimParts: MergePart[] = [];
+      part(shinParts, new THREE.CylinderGeometry(0.13, 0.11, 0.66, 8), 0, -0.34, 0);
+      part(cuffParts, new THREE.CylinderGeometry(0.145, 0.145, 0.10, 8), 0, -0.58, 0);
+      part(shoeParts, new THREE.BoxGeometry(0.32, 0.22, 0.56), 0, -0.73, 0.16);
+      part(trimParts, new THREE.BoxGeometry(0.34, 0.07, 0.58), 0, -0.80, 0.16);
+      knee.add(
+        new THREE.Mesh(mergeParts(shinParts), pantsMat),
+        new THREE.Mesh(mergeParts(cuffParts), cuffMat),
+        new THREE.Mesh(mergeParts(shoeParts), shoeMat),
+        new THREE.Mesh(mergeParts(trimParts), shoeTrimMat),
+      );
+      legs.push({ hip, knee });
     }
   } else {
+    // Articulated standing hip + knee joints for power-slides, wide stances, jump-splits & kicks
+    const thighLen = legH * 0.52;
+    const shinLen = legH * 0.48;
     for (const sx of [-1, 1]) {
-      part(
-        pants,
-        new THREE.CylinderGeometry(0.15 * prop.width, 0.13 * prop.width, legH, 7),
-        sx * hipW,
-        0.18 + legH * 0.5,
-        0,
+      const hip = new THREE.Group();
+      hip.position.set(sx * hipW, hipY - 0.04, 0);
+      pelvis.add(hip);
+
+      const thighGeo = new THREE.CylinderGeometry(0.155 * prop.width, 0.14 * prop.width, thighLen + 0.04, 8);
+      const thigh = new THREE.Mesh(thighGeo, pantsMat);
+      thigh.position.set(0, -thighLen * 0.5, 0);
+      hip.add(thigh);
+
+      const knee = new THREE.Group();
+      knee.position.set(0, -thighLen, 0);
+      hip.add(knee);
+
+      const shinParts: MergePart[] = [];
+      const cuffParts: MergePart[] = [];
+      const shoeParts: MergePart[] = [];
+      const trimParts: MergePart[] = [];
+      part(shinParts, new THREE.CylinderGeometry(0.14 * prop.width, 0.125 * prop.width, shinLen + 0.04, 8), 0, -shinLen * 0.5, 0);
+      part(cuffParts, new THREE.CylinderGeometry(0.155 * prop.width, 0.155 * prop.width, 0.11, 8), 0, -shinLen + 0.09, 0);
+      part(shoeParts, new THREE.BoxGeometry(0.34, 0.22, 0.58), 0, -shinLen - 0.03, 0.10);
+      part(trimParts, new THREE.BoxGeometry(0.36, 0.08, 0.60), 0, -shinLen - 0.10, 0.10);
+      knee.add(
+        new THREE.Mesh(mergeParts(shinParts), pantsMat),
+        new THREE.Mesh(mergeParts(cuffParts), cuffMat),
+        new THREE.Mesh(mergeParts(shoeParts), shoeMat),
+        new THREE.Mesh(mergeParts(trimParts), shoeTrimMat),
       );
-      part(cuffs, new THREE.CylinderGeometry(0.155 * prop.width, 0.155 * prop.width, 0.11, 7), sx * hipW, 0.25, 0);
-      part(shoes, new THREE.BoxGeometry(0.34, 0.22, 0.58), sx * hipW, 0.11, 0.10);
-      part(shoeTrim, new THREE.BoxGeometry(0.36, 0.08, 0.60), sx * hipW, 0.04, 0.10);
+      legs.push({ hip, knee });
     }
   }
 
-  const hipY = seated ? 1.00 : 0.18 + legH;
-  part(pants, new THREE.BoxGeometry(0.62 * prop.width, 0.28, 0.38), 0, hipY, seated ? 0.04 : 0);
-
-  if (stoolDark.length) root.add(new THREE.Mesh(mergeParts(stoolDark), darkMat));
-  if (stoolChrome.length) root.add(new THREE.Mesh(mergeParts(stoolChrome), chromeMat));
-  pelvis.add(new THREE.Mesh(mergeParts(pants), pantsMat));
-  pelvis.add(new THREE.Mesh(mergeParts(cuffs), cuffMat));
-  pelvis.add(new THREE.Mesh(mergeParts(shoes), shoeMat));
-  pelvis.add(new THREE.Mesh(mergeParts(shoeTrim), shoeTrimMat));
-
   // Torso pivot
   const torso = new THREE.Group();
+  torso.name = 'Torso';
   torso.position.set(0, hipY + 0.08, 0);
   torso.scale.set(prop.width, prop.height, Math.max(0.85, prop.width * 0.92));
   pelvis.add(torso);
 
   const { baseMesh, accentMesh } = buildOutfitMeshes(spec.outfit.id, spec.outfit.tint);
   torso.add(baseMesh);
+  if (isHero) torso.add(createAnimeOutlineMesh(baseMesh.geometry, 0.015));
   if (accentMesh) torso.add(accentMesh);
 
   // Neck
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 7), skinMat);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 8), skinMat);
   neck.position.set(0, 0.84, 0);
   torso.add(neck);
 
-  // Oversized caricature head (~1/3.5 total height) compensated for torso non-uniform scale
+  // Oversized Anime Head (~1/3.5 total height) compensated for torso non-uniform scale
   const head = new THREE.Group();
+  head.name = 'Head';
   head.position.set(0, 0.90, 0);
   const headScale = 1.18 * prop.head;
   head.scale.set(headScale / prop.width, headScale / prop.height, headScale / Math.max(0.85, prop.width * 0.92));
   torso.add(head);
 
-  const headSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 14, 12),
-    skinMat,
-  );
+  const headGeo = new THREE.SphereGeometry(0.25, 16, 14);
+  const headSphere = new THREE.Mesh(headGeo, skinMat);
   headSphere.scale.set(1.04, 1.06, 1.02);
   headSphere.position.set(0, 0.23, 0);
+  headSphere.name = 'HeadSphere';
   head.add(headSphere);
+  if (isHero) {
+    const headOutline = createAnimeOutlineMesh(headGeo, 0.012);
+    headOutline.scale.copy(headSphere.scale);
+    headOutline.position.copy(headSphere.position);
+    head.add(headOutline);
+  }
 
-  // Curved transparent face decal hugging the front of the rounded head sphere
+  // Curved transparent Anime face decal hugging the front of the head sphere cleanly below the hairline
+  const faceTex = getFaceTexture(spec.face);
   const faceMat = new THREE.MeshBasicMaterial({
-    map: getFaceTexture(spec.face),
+    map: faceTex,
     transparent: true,
     depthWrite: false,
   });
   const facePatch = new THREE.Mesh(
-    new THREE.SphereGeometry(0.258, 12, 10, Math.PI * 0.26, Math.PI * 0.48, Math.PI * 0.24, Math.PI * 0.50),
+    new THREE.SphereGeometry(0.259, 14, 12, Math.PI * 0.25, Math.PI * 0.50, Math.PI * 0.26, Math.PI * 0.50),
     faceMat,
   );
   facePatch.scale.set(1.04, 1.06, 1.02);
   facePatch.position.set(0, 0.23, 0);
+  facePatch.name = 'FaceDecal';
   head.add(facePatch);
 
-  // Chunky ears
-  const earGeo = new THREE.SphereGeometry(0.065, 6, 5);
+  // Ears
+  const earGeo = new THREE.SphereGeometry(0.062, 7, 6);
   for (const sx of [-1, 1]) {
     const ear = new THREE.Mesh(earGeo, skinMat);
     ear.position.set(sx * 0.25, 0.21, -0.01);
     head.add(ear);
   }
 
-  head.add(buildHairMesh(spec.hair.style, spec.hair.color));
+  head.add(buildHairMesh(spec.hair.style, spec.hair.color, isHero));
   const acc = buildAccessoryMesh(spec.accessory, spec.outfit.tint);
   if (acc) head.add(acc);
 
-  // Arms with big chunky hands
+  // Arms with shoulder + elbow + oversized stylized hands
   const sleeveMat = makeToonMaterial(
     spec.outfit.id === 'hawaiian' || spec.outfit.id === 'hoodie' || spec.outfit.id === 'dino'
       ? accentHex
@@ -195,7 +256,7 @@ export function buildCharacterRig(
     sh.position.set(sx * 0.48, 0.66, 0);
     torso.add(sh);
 
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.42, 7), sleeveMat);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.42, 8), sleeveMat);
     upper.position.set(0, -0.21, 0);
     sh.add(upper);
 
@@ -204,9 +265,12 @@ export function buildCharacterRig(
     sh.add(el);
 
     const fore: MergePart[] = [];
-    part(fore, new THREE.CylinderGeometry(0.09, 0.085, 0.38, 7), 0, -0.19, 0);
-    // Oversized chunky hand
-    part(fore, new THREE.SphereGeometry(0.135, 8, 6), 0, -0.42, 0, 0, 0, 0, 1.1, 1.0, 1.15);
+    part(fore, new THREE.CylinderGeometry(0.09, 0.085, 0.38, 8), 0, -0.19, 0);
+    // Stylized cuff bracelet on hero band members
+    if (isHero) {
+      part(fore, new THREE.CylinderGeometry(0.105, 0.105, 0.07, 8), 0, -0.32, 0);
+    }
+    part(fore, new THREE.SphereGeometry(0.135, 9, 7), 0, -0.42, 0, 0, 0, 0, 1.1, 1.0, 1.15);
     el.add(new THREE.Mesh(mergeParts(fore), skinMat));
     arms.push({ sh, el });
   }
@@ -222,9 +286,9 @@ export function buildCharacterRig(
     torso.add(instrument);
   }
 
-  if (spec.role !== 'crowd') {
+  if (isHero) {
     root.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
+      if (child instanceof THREE.Mesh && child.name !== 'AnimeInkOutline' && child.name !== 'FaceDecal') {
         child.castShadow = true;
       }
     });
@@ -237,6 +301,7 @@ export function buildCharacterRig(
     torso,
     head,
     arms: [arms[0], arms[1]],
+    legs: [legs[0], legs[1]],
     instrument,
     baseY: 0,
     speed: spec.role === 'guitarist' ? 3.2 : spec.role === 'bassist' ? 2.3 : 2.6,

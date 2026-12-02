@@ -1,11 +1,15 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { buildCharacterRig } from '../../src/characters/builder';
 import {
   BODY_TYPES,
   cloneCharacterSpec,
   DEFAULT_KIKI_SPEC,
+  HAIR_STYLES,
   validateCharacterSpec,
 } from '../../src/characters/characterSpec';
 import { generateBandLineup, rerollBandSeeds } from '../../src/characters/lineup';
+import { buildHairMesh } from '../../src/characters/wardrobe';
 import { createRng } from '../../src/core/rng';
 
 describe('CharacterSpec and Band Lineup determinism', () => {
@@ -52,5 +56,29 @@ describe('CharacterSpec and Band Lineup determinism', () => {
     expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, schemaVersion: 2 })).toBeNull();
     expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, body: 'giant' })).toBeNull();
     expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, skinTone: 99 })).toBeNull();
+  });
+
+  it('builds all 12 anime hairstyles with 0% frontal eye-box overlap and articulated leg joints', () => {
+    expect(HAIR_STYLES.length).toBe(12);
+    for (const style of HAIR_STYLES) {
+      const hairGrp = buildHairMesh(style, 2, false);
+      expect(hairGrp.children.length).toBeGreaterThan(0);
+      if (style === 'baldBeard') continue;
+      hairGrp.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const y = pos.getY(i);
+          const z = pos.getZ(i);
+          // Strict frontal eye-box clearance check
+          const insideEyeBox = z > 0.215 && Math.abs(x) < 0.21 && y > 0.11 && y < 0.34;
+          expect(insideEyeBox).toBe(false);
+        }
+      });
+    }
+    const rig = buildCharacterRig(DEFAULT_KIKI_SPEC);
+    expect(rig.legs.length).toBe(2);
+    expect(rig.arms.length).toBe(2);
   });
 });

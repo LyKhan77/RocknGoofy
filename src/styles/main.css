@@ -1244,95 +1244,246 @@ kbd {
   font-weight: 800;
 }
 
-/* ---------- Band Lineup & Character Creator & Gear Shop ---------- */
+/* ---------- Band Lineup (Manga-Rock Concert Poster / Ticket Cards) ---------- */
 #bandCards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(175px, 1fr));
-  gap: 14px;
-  width: min(980px, 94vw);
+  grid-template-columns: repeat(4, minmax(195px, 1fr));
+  gap: 16px;
+  width: min(1060px, 95vw);
 }
 
-@media (max-width: 780px) {
+@media (max-width: 860px) {
   #bandCards {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 .bandCard {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 12px;
+  padding: 12px 12px 10px;
   border: 3px solid #000000;
-  background: var(--steel-plate);
-  box-shadow: 6px 6px 0 #000000;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(25, 227, 255, 0.14), transparent 55%),
+    linear-gradient(175deg, #1d2233 0%, #101320 65%, #0a0912 100%);
+  box-shadow: 7px 7px 0 #000000;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.bandCard:nth-child(odd) {
+  transform: rotate(-0.75deg);
+}
+
+.bandCard:nth-child(even) {
+  transform: rotate(0.75deg);
+}
+
+.bandCard:hover {
+  transform: translateY(-4px) rotate(0deg);
+  box-shadow: 9px 9px 0 var(--cyan);
 }
 
 .bandCard.hero {
   border-color: var(--magenta);
-  box-shadow: 6px 6px 0 var(--magenta);
+  background:
+    radial-gradient(circle at 80% 10%, rgba(255, 46, 147, 0.24), transparent 58%),
+    linear-gradient(175deg, #271530 0%, #120c1c 68%, #0a0710 100%);
+  box-shadow: 7px 7px 0 var(--magenta);
+}
+
+.bandCard.hero:hover {
+  box-shadow: 9px 9px 0 var(--volt);
 }
 
 .bandCard.locked {
   border-color: var(--volt);
-  box-shadow: 6px 6px 0 var(--volt);
+  box-shadow: 7px 7px 0 var(--volt);
+}
+
+.posterTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .bandRole {
   display: inline-block;
-  align-self: flex-start;
   padding: 2px 8px;
   background: #000000;
   color: var(--cyan);
   font-family: var(--font-display);
-  transform: skewX(-6deg);
+  transform: skewX(-7deg);
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  border: 2px solid var(--cyan);
 }
 
 .bandCard.hero .bandRole {
   background: var(--magenta);
+  border-color: #000000;
   color: #ffffff;
+}
+
+.bandCard.role-bassist .bandRole {
+  color: #c79cff;
+  border-color: #9c5cff;
+}
+
+.bandCard.role-drummer .bandRole {
+  color: var(--volt);
+  border-color: var(--volt);
+}
+
+.posterTourNo {
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #9fb2c9;
+  padding: 2px 5px;
+  border: 1px solid rgba(244, 239, 230, 0.28);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.posterAvatarWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.92;
+  overflow: hidden;
+  border: 3px solid #000000;
+  background: #0d0a16;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+}
+
+.posterAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.posterAvatarFallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 56px;
+  color: var(--volt);
+}
+
+.posterLiveBadge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  background: #000000;
+  color: var(--volt);
+  border: 2px solid var(--volt);
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  transform: skewX(-8deg);
+}
+
+.bandCard.hero .posterLiveBadge {
+  background: var(--volt);
+  color: #000000;
+  border-color: #000000;
 }
 
 .bandName {
   font-family: var(--font-display);
   transform: skewX(-6deg);
-  font-size: 24px;
+  font-size: 22px;
   color: var(--paper);
-  line-height: 1.05;
+  line-height: 1.04;
   text-shadow: 3px 3px 0 #000000;
+  letter-spacing: 0.03em;
 }
 
-.bandMeta {
-  font-size: 12px;
-  color: #b7c6d8;
-  line-height: 1.55;
+.posterTraits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
 }
 
-.bandMeta b {
+.traitChip {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  background: rgba(8, 6, 14, 0.72);
+  border: 1.5px solid rgba(214, 224, 236, 0.22);
+}
+
+.traitChip i {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--cyan);
+}
+
+.bandCard.hero .traitChip i {
+  color: var(--magenta);
+}
+
+.traitChip b {
+  font-size: 11px;
   color: var(--paper);
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.posterStub {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(244, 239, 230, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.posterBarcode {
+  height: 14px;
+  flex: 1 1 auto;
+  opacity: 0.72;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--paper) 0 2px,
+    transparent 2px 4px,
+    var(--paper) 4px 7px,
+    transparent 7px 9px,
+    var(--paper) 9px 10px,
+    transparent 10px 13px
+  );
 }
 
 .bandSeed {
   font-family: 'Courier New', monospace;
-  font-size: 10px;
-  color: #7c90a8;
-  margin-top: auto;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #9bb0c8;
+  white-space: nowrap;
 }
 
 .bandActions {
   display: flex;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .bandActions button {
   flex: 1;
   font-size: 13px;
-  min-height: 40px;
+  min-height: 38px;
   padding: 6px 8px;
 }
 

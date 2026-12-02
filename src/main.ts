@@ -13,6 +13,7 @@ import {
   cloneCharacterSpec,
   DEFAULT_KIKI_SPEC,
   FACE_IDS,
+  HAIR_STYLE_LABELS,
   HAIR_STYLES,
   OUTFIT_IDS,
   SKIN_PALETTE,
@@ -34,6 +35,7 @@ import { startMainLoop } from './core/loop';
 import { createStore } from './core/store';
 import { HighwayView } from './gameplay/highway';
 import { GameSession } from './gameplay/session';
+import { PortraitRenderer } from './render/portraitRenderer';
 import { BindingsManager, formatKeyLabel, formatPadLabel } from './input/binds';
 import { GamepadManager } from './input/gamepad';
 import { InputRouter } from './input/keyboard';
@@ -139,6 +141,7 @@ function boot(): void {
 
   const highway = new HighwayView(sceneHost.playScene, bus);
   const session = new GameSession(store, bus, audio);
+  const portraits = new PortraitRenderer();
 
   const rebuildBand = (): void => {
     lineup = generateBandLineup(profile.guitarist, profile.band);
@@ -157,52 +160,68 @@ function boot(): void {
     const v = lineup.vocalist;
     const b = lineup.bassist;
     const d = lineup.drummer;
-    const hex = (n: number): string => '0x' + (n >>> 0).toString(16).padStart(8, '0');
+    const hex = (n: number): string => (n >>> 0).toString(16).toUpperCase().padStart(8, '0');
     return {
       cards: [
         {
           role: 'guitarist',
-          roleLabel: 'Lead Guitar (You)',
+          roleLabel: 'Lead Guitar',
+          tourNumber: 'ACT #01',
           name: g.name || 'Kiki Voltage',
           body: g.body,
           hairStyle: g.hair.style,
+          hairLabel: HAIR_STYLE_LABELS[g.hair.style],
+          face: g.face,
           outfit: g.outfit.id,
           accessory: g.accessory || 'None',
           seedHex: hex(g.seed),
           locked: false,
+          avatarUrl: portraits.renderPortrait(g),
         },
         {
           role: 'vocalist',
-          roleLabel: 'Vocalist',
+          roleLabel: 'Vocals',
+          tourNumber: 'ACT #02',
           name: 'Frontperson',
           body: v.body,
           hairStyle: v.hair.style,
+          hairLabel: HAIR_STYLE_LABELS[v.hair.style],
+          face: v.face,
           outfit: v.outfit.id,
           accessory: v.accessory || 'None',
           seedHex: hex(v.seed),
           locked: profile.locks.vocalist,
+          avatarUrl: portraits.renderPortrait(v),
         },
         {
           role: 'bassist',
-          roleLabel: 'Bassist',
+          roleLabel: 'Bass',
+          tourNumber: 'ACT #03',
           name: 'Low-End',
           body: b.body,
           hairStyle: b.hair.style,
+          hairLabel: HAIR_STYLE_LABELS[b.hair.style],
+          face: b.face,
           outfit: b.outfit.id,
           accessory: b.accessory || 'None',
           seedHex: hex(b.seed),
           locked: profile.locks.bassist,
+          avatarUrl: portraits.renderPortrait(b),
         },
         {
           role: 'drummer',
-          roleLabel: 'Drummer',
+          roleLabel: 'Drums',
+          tourNumber: 'ACT #04',
           name: 'Backbeat',
           body: d.body,
           hairStyle: d.hair.style,
+          hairLabel: HAIR_STYLE_LABELS[d.hair.style],
+          face: d.face,
           outfit: d.outfit.id,
           accessory: d.accessory || 'None',
           seedHex: hex(d.seed),
           locked: profile.locks.drummer,
+          avatarUrl: portraits.renderPortrait(d),
         },
       ],
       creator: {
@@ -218,7 +237,7 @@ function boot(): void {
         options: {
           bodies: BODY_TYPES,
           skins: SKIN_PALETTE,
-          hairStyles: HAIR_STYLES,
+          hairStyles: HAIR_STYLES.map((id) => ({ id, label: HAIR_STYLE_LABELS[id] })),
           tints: ART_PALETTE_TINTS,
           faces: FACE_IDS,
           outfits: OUTFIT_IDS,

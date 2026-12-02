@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+import { buildCharacterRig } from '../src/characters/builder';
+import { DEFAULT_KIKI_SPEC } from '../src/characters/characterSpec';
 import { buildStandaloneBassMesh } from '../src/instruments/bassBuilder';
 import { buildStandaloneDrumKitMesh } from '../src/instruments/drumKitBuilder';
 import { buildStandaloneGuitarMesh } from '../src/instruments/guitarBuilder';
+import { DEFAULT_GUITAR_SPEC } from '../src/instruments/guitarSpec';
 import { buildMicStandMesh } from '../src/instruments/micBuilder';
 import { createStageEnvironment } from '../src/render/stageEnv';
 
@@ -83,6 +86,10 @@ export async function runGlbExport(renderSheet: boolean): Promise<{
     {
       name: 'mic-stand',
       build: () => buildMicStandMesh(),
+    },
+    {
+      name: 'character-kiki',
+      build: () => buildCharacterRig(DEFAULT_KIKI_SPEC, { attachInstrument: true, guitar: DEFAULT_GUITAR_SPEC }).root,
     },
   ];
 

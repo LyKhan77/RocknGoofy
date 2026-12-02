@@ -1,6 +1,18 @@
 export type BodyType = 'skinny' | 'regular' | 'heavy' | 'tall' | 'short';
 export type CharacterRole = 'guitarist' | 'vocalist' | 'bassist' | 'drummer' | 'crowd';
-export type HairStyle = 'spiky' | 'mohawk' | 'longMetal' | 'afro' | 'bob' | 'baldBeard';
+export type HairStyle =
+  | 'spiky'
+  | 'twintails'
+  | 'wolfcut'
+  | 'pompadour'
+  | 'vkei'
+  | 'ponytail'
+  | 'mohawk'
+  | 'longMetal'
+  | 'afro'
+  | 'bob'
+  | 'flame'
+  | 'baldBeard';
 export type OutfitId = 'metalhead' | 'punk' | 'raver' | 'hawaiian' | 'hoodie' | 'dino';
 export type AccessoryId = 'sunglasses' | 'headband' | 'hat';
 export type FaceId = 'smirk' | 'fierce' | 'hyped' | 'goofy' | 'cool';
@@ -19,7 +31,35 @@ export interface CharacterSpec {
 }
 
 export const BODY_TYPES: readonly BodyType[] = ['skinny', 'regular', 'heavy', 'tall', 'short'];
-export const HAIR_STYLES: readonly HairStyle[] = ['spiky', 'mohawk', 'longMetal', 'afro', 'bob', 'baldBeard'];
+export const HAIR_STYLES: readonly HairStyle[] = [
+  'spiky',
+  'twintails',
+  'wolfcut',
+  'pompadour',
+  'vkei',
+  'ponytail',
+  'mohawk',
+  'longMetal',
+  'afro',
+  'bob',
+  'flame',
+  'baldBeard',
+];
+
+export const HAIR_STYLE_LABELS: Record<HairStyle, string> = {
+  spiky: 'Spiky Shonen',
+  twintails: 'Twin-Tails',
+  wolfcut: 'Wolf-Cut',
+  pompadour: 'Pompadour',
+  vkei: 'Visual-Kei',
+  ponytail: 'High Ponytail',
+  mohawk: 'Mohawk',
+  longMetal: 'Long Metal',
+  afro: 'Rock Afro',
+  bob: 'Anime Bob',
+  flame: 'Undercut Flame',
+  baldBeard: 'Bald + Beard',
+};
 export const OUTFIT_IDS: readonly OutfitId[] = ['metalhead', 'punk', 'raver', 'hawaiian', 'hoodie', 'dino'];
 export const ACCESSORY_IDS: readonly (AccessoryId | null)[] = [null, 'sunglasses', 'headband', 'hat'];
 export const FACE_IDS: readonly FaceId[] = ['smirk', 'fierce', 'hyped', 'goofy', 'cool'];
