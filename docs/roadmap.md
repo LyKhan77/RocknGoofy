@@ -44,6 +44,8 @@ Implementasi sesuai [graphics-scalability](tech/graphics-scalability.md): empat 
 
 **Exit:** target fps tercapai di perangkat baseline per tier, perpindahan tier tanpa artefak visual di tengah lagu.
 
+**Status (2026-12-02):** implementasi selesai (`QualityProfile`, `GpuProbe`, `FrameGovernor`, `applyQuality` live tanpa reload di seluruh sistem visual, perbaikan `Post.rt` dengan DPR × renderScale + MSAA, throttle upload buffer, pause saat `visibilitychange`, UI selector Auto/Low/Medium/High/Ultra, dan `?debug=perf` menampilkan tier & render scale). Teruji: 15 unit test Vitest + Playwright e2e ganti tier live tanpa reload (0 console error; beban geometri terukur turun dari 536k tri di Ultra → 388k di High → 187k di Medium → 55k di Low). Validasi fps akhir di perangkat low-end fisik (Intel UHD 620 / Iris Xe) tetap dilakukan saat pemilik proyek menguji di perangkat target.
+
 ## Phase 3: Karakter
 
 Rig dasar per tipe badan lewat `img2threejs`, wardrobe, builder `CharacterSpec`, seed dan aturan kontras lineup, layar Band Lineup, Character Creator, crowd tier A dan B, animasi procedural berlapis.

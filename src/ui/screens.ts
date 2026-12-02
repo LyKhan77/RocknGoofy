@@ -1,4 +1,4 @@
-import type { DifficultyName, KeyScheme } from '../core/config';
+import type { DifficultyName, KeyScheme, QualityMode } from '../core/config';
 import type { EventBus, ScreenId } from '../core/eventBus';
 import type { GameState } from '../core/store';
 
@@ -104,18 +104,24 @@ export class ScreenManager {
     };
 
     const qualRow = el('qualRow');
-    [...qualRow.children].forEach((c) =>
-      c.classList.toggle('sel', (c as HTMLElement).dataset.qual === this.store.qualityName),
-    );
+    const syncQualButtons = (): void => {
+      [...qualRow.children].forEach((c) =>
+        c.classList.toggle('sel', (c as HTMLElement).dataset.qual === this.store.qualityMode),
+      );
+      const hint = document.getElementById('qualHint');
+      if (hint) {
+        hint.textContent =
+          this.store.qualityMode === 'auto'
+            ? `Auto active (currently ${this.store.qualityTier.toUpperCase()}) — adapts resolution cleanly without reloading.`
+            : `Manual ${this.store.qualityTier.toUpperCase()} tier active — changes apply immediately without reloading.`;
+      }
+    };
+    syncQualButtons();
     qualRow.onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
-      if (!b || !b.dataset.qual || b.dataset.qual === this.store.qualityName) return;
-      try {
-        localStorage.setItem('rockgoofy.quality', b.dataset.qual);
-      } catch {
-        /* ignore */
-      }
-      location.reload();
+      if (!b || !b.dataset.qual || b.dataset.qual === this.store.qualityMode) return;
+      this.bus.emit('action:setQualityMode', { mode: b.dataset.qual as QualityMode });
+      syncQualButtons();
     };
 
     const schemeRow = el('schemeRow');

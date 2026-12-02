@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { C_BONE, C_CRIMSON, C_STEEL, CROWD, type QualityConfig } from '../core/config';
+import { C_BONE, C_CRIMSON, C_STEEL, type QualityProfile } from '../core/config';
 import type { GameState } from '../core/store';
+import { QUALITY_POOL_MAX } from '../quality/qualityProfile';
 import { getSparkTexture, mergeParts } from '../render/utils';
 
 const FAR_W = (z: number): number => 81 + (z - 18) * 1.9;
@@ -20,20 +21,25 @@ export class CrowdSystem {
   private readonly crowdYawC: Float32Array;
   private readonly crowdYawS: Float32Array;
   private readonly crowdArmUp: Uint8Array;
+  private activeNearCount: number;
+  private nearTick = 0;
+  private updateEvery: 1 | 2 | 3 = 1;
 
-  private farCrowd: THREE.InstancedMesh | null = null;
-  private farHeads: THREE.InstancedMesh | null = null;
-  private farArr: Float32Array | null = null;
-  private farHeadArr: Float32Array | null = null;
+  private readonly farCrowd: THREE.InstancedMesh;
+  private readonly farHeads: THREE.InstancedMesh;
+  private readonly farArr: Float32Array;
+  private readonly farHeadArr: Float32Array;
   private readonly farX: Float32Array;
   private readonly farZ: Float32Array;
   private readonly farPhase: Float32Array;
+  private activeFarCount = 0;
   private farTick = 0;
 
   private readonly phones: THREE.Points;
   private readonly phonePhase: Float32Array;
   private readonly phoneBase: Float32Array;
   private readonly phoneCol: Float32Array;
+  private activePhoneCount = 0;
 
   private readonly totems: THREE.InstancedMesh;
   private readonly totemArr: Float32Array;
@@ -42,12 +48,14 @@ export class CrowdSystem {
   private readonly totemZ: Float32Array;
   private readonly totemPhase: Float32Array;
   private readonly totemScale: Float32Array;
-  private readonly expectedFarCount: number;
 
-  constructor(scene: THREE.Scene, quality: QualityConfig) {
-    this.expectedFarCount = quality.farCrowd;
+  constructor(scene: THREE.Scene, profile: QualityProfile) {
+    const MAX_NEAR = QUALITY_POOL_MAX.crowdInstanced;
+    const MAX_FAR = QUALITY_POOL_MAX.crowdFar;
+    const MAX_PHONES = QUALITY_POOL_MAX.phones;
+    this.activeNearCount = profile.crowd.instanced;
 
-    // Near pit crowd (1200)
+    // Near pit crowd pool (up to Ultra 1500)
     const T = new THREE.Matrix4();
     const bodyGeo = mergeParts([
       { geo: new THREE.CylinderGeometry(0.30, 0.40, 1.25, 6, 1), matrix: T.clone().makeTranslation(0, 0.30, 0) },
@@ -77,9 +85,9 @@ export class CrowdSystem {
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.02 });
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 });
 
-    this.crowd = new THREE.InstancedMesh(bodyGeo, mat, CROWD);
-    this.crowdHeads = new THREE.InstancedMesh(headGeo, skinMat(), CROWD);
-    this.crowdArms = new THREE.InstancedMesh(armGeo, skinMat(), CROWD);
+    this.crowd = new THREE.InstancedMesh(bodyGeo, mat, MAX_NEAR);
+    this.crowdHeads = new THREE.InstancedMesh(headGeo, skinMat(), MAX_NEAR);
+    this.crowdArms = new THREE.InstancedMesh(armGeo, skinMat(), MAX_NEAR);
     for (const m of [this.crowd, this.crowdHeads, this.crowdArms]) m.frustumCulled = false;
     this.crowdArr = this.crowd.instanceMatrix.array as Float32Array;
     this.crowdHeadArr = this.crowdHeads.instanceMatrix.array as Float32Array;
@@ -89,16 +97,17 @@ export class CrowdSystem {
     const SKINS = [0x100c08, 0x0d0906, 0x090604, 0x14100c, 0x0b0806];
     const col = new THREE.Color();
 
-    this.crowdX = new Float32Array(CROWD);
-    this.crowdZ = new Float32Array(CROWD);
-    this.crowdPhase = new Float32Array(CROWD);
-    this.crowdScale = new Float32Array(CROWD);
-    this.crowdYawC = new Float32Array(CROWD);
-    this.crowdYawS = new Float32Array(CROWD);
-    this.crowdArmUp = new Uint8Array(CROWD);
+    this.crowdX = new Float32Array(MAX_NEAR);
+    this.crowdZ = new Float32Array(MAX_NEAR);
+    this.crowdPhase = new Float32Array(MAX_NEAR);
+    this.crowdScale = new Float32Array(MAX_NEAR);
+    this.crowdYawC = new Float32Array(MAX_NEAR);
+    this.crowdYawS = new Float32Array(MAX_NEAR);
+    this.crowdArmUp = new Uint8Array(MAX_NEAR);
 
-    for (let i = 0; i < CROWD; i++) {
-      const row = Math.floor(i / 40);
+    for (let i = 0; i < MAX_NEAR; i++) {
+      // Interleave rows across the pool so lowering .count thins evenly rather than cutting the back off
+      const row = Math.floor((i % 1200) / 40);
       const yaw = (Math.random() - 0.5) * 0.9;
       this.crowdX[i] = (Math.random() - 0.5) * (26 + row * 1.7);
       this.crowdZ[i] = -12 + row * 0.92 + Math.random() * 0.7;
@@ -117,28 +126,30 @@ export class CrowdSystem {
     this.crowdArms.instanceColor!.needsUpdate = true;
     scene.add(this.crowd, this.crowdHeads, this.crowdArms);
 
-    // Far crowd (0 on low, 4000 on high)
-    const farN = quality.farCrowd;
-    this.farX = new Float32Array(farN);
-    this.farZ = new Float32Array(farN);
-    this.farPhase = new Float32Array(farN);
-    if (farN > 0) this.buildFarCrowd(scene, farN);
+    // Far crowd pool (up to Ultra 6000, toggled live via .count / .visible)
+    this.farX = new Float32Array(MAX_FAR);
+    this.farZ = new Float32Array(MAX_FAR);
+    this.farPhase = new Float32Array(MAX_FAR);
+    const farBuilt = this.buildFarCrowd(scene, MAX_FAR);
+    this.farCrowd = farBuilt.farCrowd;
+    this.farHeads = farBuilt.farHeads;
+    this.farArr = farBuilt.farArr;
+    this.farHeadArr = farBuilt.farHeadArr;
 
-    // Phone screens cloud
-    const phoneN = quality.phones;
-    const pos = new Float32Array(phoneN * 3);
-    const pcol = new Float32Array(phoneN * 3);
-    this.phonePhase = new Float32Array(phoneN);
-    this.phoneBase = new Float32Array(phoneN * 3);
-    for (let i = 0; i < phoneN; i++) {
+    // Phone screens pool (up to Ultra 1200, sliced live via setDrawRange)
+    const pos = new Float32Array(MAX_PHONES * 3);
+    const pcol = new Float32Array(MAX_PHONES * 3);
+    this.phonePhase = new Float32Array(MAX_PHONES);
+    this.phoneBase = new Float32Array(MAX_PHONES * 3);
+    for (let i = 0; i < MAX_PHONES; i++) {
       const o = i * 3;
-      if (this.farX.length === 0 || Math.random() < 0.42) {
-        const j = (Math.random() * CROWD) | 0;
+      if (Math.random() < 0.42) {
+        const j = (Math.random() * 1200) | 0;
         pos[o] = this.crowdX[j] + (Math.random() - 0.5) * 0.5;
         pos[o + 1] = CROWD_BASE_Y + 1.75 + Math.random() * 0.5;
         pos[o + 2] = this.crowdZ[j];
       } else {
-        const j = (Math.random() * this.farX.length) | 0;
+        const j = (Math.random() * MAX_FAR) | 0;
         pos[o] = this.farX[j] + (Math.random() - 0.5) * 0.5;
         pos[o + 1] = CROWD_BASE_Y + 1.75 + Math.random() * 0.5;
         pos[o + 2] = this.farZ[j];
@@ -195,9 +206,19 @@ export class CrowdSystem {
     }
     this.totems.instanceColor!.needsUpdate = true;
     scene.add(this.totems);
+
+    this.applyQuality(profile);
   }
 
-  private buildFarCrowd(scene: THREE.Scene, N: number): void {
+  private buildFarCrowd(
+    scene: THREE.Scene,
+    N: number,
+  ): {
+    farCrowd: THREE.InstancedMesh;
+    farHeads: THREE.InstancedMesh;
+    farArr: Float32Array;
+    farHeadArr: Float32Array;
+  } {
     const T = new THREE.Matrix4();
     const bodyGeo = mergeParts([
       { geo: new THREE.CylinderGeometry(0.30, 0.40, 1.25, 5, 1), matrix: T.clone().makeTranslation(0, 0.30, 0) },
@@ -212,12 +233,12 @@ export class CrowdSystem {
 
     const mat = (): THREE.MeshStandardMaterial =>
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0.05 });
-    this.farCrowd = new THREE.InstancedMesh(bodyGeo, mat(), N);
-    this.farHeads = new THREE.InstancedMesh(headGeo, mat(), N);
-    this.farCrowd.frustumCulled = false;
-    this.farHeads.frustumCulled = false;
-    this.farArr = this.farCrowd.instanceMatrix.array as Float32Array;
-    this.farHeadArr = this.farHeads.instanceMatrix.array as Float32Array;
+    const farCrowd = new THREE.InstancedMesh(bodyGeo, mat(), N);
+    const farHeads = new THREE.InstancedMesh(headGeo, mat(), N);
+    farCrowd.frustumCulled = false;
+    farHeads.frustumCulled = false;
+    const farArr = farCrowd.instanceMatrix.array as Float32Array;
+    const farHeadArr = farHeads.instanceMatrix.array as Float32Array;
 
     const M = new THREE.Matrix4();
     const E = new THREE.Euler();
@@ -236,24 +257,39 @@ export class CrowdSystem {
       Qt.setFromEuler(E);
       S.set(s, s, s);
       M.compose(P, Qt, S);
-      M.toArray(this.farArr, i * 16);
-      M.toArray(this.farHeadArr, i * 16);
-      this.farCrowd.setColorAt(i, col.setHex(SHIRTS[(Math.random() * SHIRTS.length) | 0]));
-      this.farHeads.setColorAt(i, col.setHex(SKINS[(Math.random() * SKINS.length) | 0]));
+      M.toArray(farArr, i * 16);
+      M.toArray(farHeadArr, i * 16);
+      farCrowd.setColorAt(i, col.setHex(SHIRTS[(Math.random() * SHIRTS.length) | 0]));
+      farHeads.setColorAt(i, col.setHex(SKINS[(Math.random() * SKINS.length) | 0]));
     }
-    this.farCrowd.instanceColor!.needsUpdate = true;
-    this.farHeads.instanceColor!.needsUpdate = true;
-    this.farCrowd.instanceMatrix.needsUpdate = true;
-    this.farHeads.instanceMatrix.needsUpdate = true;
-    scene.add(this.farCrowd, this.farHeads);
+    farCrowd.instanceColor!.needsUpdate = true;
+    farHeads.instanceColor!.needsUpdate = true;
+    farCrowd.instanceMatrix.needsUpdate = true;
+    farHeads.instanceMatrix.needsUpdate = true;
+    scene.add(farCrowd, farHeads);
+    return { farCrowd, farHeads, farArr, farHeadArr };
+  }
+
+  applyQuality(profile: QualityProfile): void {
+    this.activeNearCount = Math.min(QUALITY_POOL_MAX.crowdInstanced, profile.crowd.instanced);
+    this.crowd.count = this.activeNearCount;
+    this.crowdHeads.count = this.activeNearCount;
+    this.crowdArms.count = this.activeNearCount;
+    this.updateEvery = profile.crowd.updateEvery;
+    this.nearTick = 0;
+
+    this.activeFarCount = Math.min(QUALITY_POOL_MAX.crowdFar, profile.crowd.far);
+    this.farCrowd.count = this.activeFarCount;
+    this.farHeads.count = this.activeFarCount;
+    this.farCrowd.visible = this.activeFarCount > 0;
+    this.farHeads.visible = this.activeFarCount > 0;
+
+    this.activePhoneCount = Math.min(QUALITY_POOL_MAX.phones, profile.phones);
+    this.phones.geometry.setDrawRange(0, this.activePhoneCount);
   }
 
   selfCheck(): boolean {
-    const N = this.farX.length;
-    if (N !== this.expectedFarCount) {
-      throw new Error(`far crowd count ${N} != expected ${this.expectedFarCount}`);
-    }
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < this.activeFarCount; i++) {
       const z = this.farZ[i];
       const x = this.farX[i];
       if (z < 18 || z > 72) throw new Error(`i=${i} z=${z} outside [18,72]`);
@@ -266,69 +302,72 @@ export class CrowdSystem {
   update(t: number, store: GameState): void {
     const bass = store.bassLevel;
     const mid = store.midLevel;
+    const doNearStep = this.nearTick++ % this.updateEvery === 0;
 
-    // Phone screens twinkle
-    const PC = this.phoneCol;
-    const PB = this.phoneBase;
-    for (let i = 0; i < this.phonePhase.length; i++) {
-      const o = i * 3;
-      const f = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + this.phonePhase[i]));
-      PC[o] = PB[o] * f;
-      PC[o + 1] = PB[o + 1] * f;
-      PC[o + 2] = PB[o + 2] * f;
-    }
-    (this.phones.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
-
-    // Near crowd
-    const A = this.crowdArr;
-    const H = this.crowdHeadArr;
-    const R = this.crowdArmArr;
-    const jumpAmp = 0.35 + bass * 1.5;
-    const surge = -Math.min(1, store.combo / 40) * 1.5;
-    const bangAmp = 0.30 + mid * 0.75;
-    for (let i = 0; i < CROWD; i++) {
-      const ph = this.crowdPhase[i];
-      const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * jumpAmp;
-      const bang = Math.sin(t * 9.4 + ph) * bangAmp * 0.45;
-      const s = this.crowdScale[i];
-      const cy = this.crowdYawC[i];
-      const sy = this.crowdYawS[i];
-      const cb = Math.cos(bang);
-      const sb = Math.sin(bang);
-      const o = i * 16;
-      A[o] = cy * s;
-      A[o + 1] = 0;
-      A[o + 2] = -sy * s;
-      A[o + 3] = 0;
-      A[o + 4] = sy * sb * s;
-      A[o + 5] = cb * s;
-      A[o + 6] = cy * sb * s;
-      A[o + 7] = 0;
-      A[o + 8] = sy * cb * s;
-      A[o + 9] = -sb * s;
-      A[o + 10] = cy * cb * s;
-      A[o + 11] = 0;
-      A[o + 12] = this.crowdX[i];
-      A[o + 13] = CROWD_BASE_Y + jump;
-      A[o + 14] = this.crowdZ[i] + surge;
-      A[o + 15] = 1;
-      const up = this.crowdArmUp[i];
-      for (let k = 0; k < 16; k++) {
-        const val = A[o + k];
-        H[o + k] = val;
-        R[o + k] = up ? val : k === 15 ? 1 : 0;
+    // Phone screens twinkle (throttled with tier update cadence)
+    if (doNearStep) {
+      const PC = this.phoneCol;
+      const PB = this.phoneBase;
+      for (let i = 0; i < this.activePhoneCount; i++) {
+        const o = i * 3;
+        const f = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + this.phonePhase[i]));
+        PC[o] = PB[o] * f;
+        PC[o + 1] = PB[o + 1] * f;
+        PC[o + 2] = PB[o + 2] * f;
       }
+      (this.phones.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+
+      // Near crowd matrices
+      const A = this.crowdArr;
+      const H = this.crowdHeadArr;
+      const R = this.crowdArmArr;
+      const jumpAmp = 0.35 + bass * 1.5;
+      const surge = -Math.min(1, store.combo / 40) * 1.5;
+      const bangAmp = 0.30 + mid * 0.75;
+      for (let i = 0; i < this.activeNearCount; i++) {
+        const ph = this.crowdPhase[i];
+        const jump = Math.max(0, Math.sin(t * 6.2 + ph * 0.7)) * jumpAmp;
+        const bang = Math.sin(t * 9.4 + ph) * bangAmp * 0.45;
+        const s = this.crowdScale[i];
+        const cy = this.crowdYawC[i];
+        const sy = this.crowdYawS[i];
+        const cb = Math.cos(bang);
+        const sb = Math.sin(bang);
+        const o = i * 16;
+        A[o] = cy * s;
+        A[o + 1] = 0;
+        A[o + 2] = -sy * s;
+        A[o + 3] = 0;
+        A[o + 4] = sy * sb * s;
+        A[o + 5] = cb * s;
+        A[o + 6] = cy * sb * s;
+        A[o + 7] = 0;
+        A[o + 8] = sy * cb * s;
+        A[o + 9] = -sb * s;
+        A[o + 10] = cy * cb * s;
+        A[o + 11] = 0;
+        A[o + 12] = this.crowdX[i];
+        A[o + 13] = CROWD_BASE_Y + jump;
+        A[o + 14] = this.crowdZ[i] + surge;
+        A[o + 15] = 1;
+        const up = this.crowdArmUp[i];
+        for (let k = 0; k < 16; k++) {
+          const val = A[o + k];
+          H[o + k] = val;
+          R[o + k] = up ? val : k === 15 ? 1 : 0;
+        }
+      }
+      this.crowd.instanceMatrix.needsUpdate = true;
+      this.crowdHeads.instanceMatrix.needsUpdate = true;
+      this.crowdArms.instanceMatrix.needsUpdate = true;
     }
-    this.crowd.instanceMatrix.needsUpdate = true;
-    this.crowdHeads.instanceMatrix.needsUpdate = true;
-    this.crowdArms.instanceMatrix.needsUpdate = true;
 
     // Far crowd (throttled every 3rd frame)
-    if (this.farCrowd && this.farHeads && this.farArr && this.farHeadArr && ++this.farTick % 3 === 0) {
+    if (this.activeFarCount > 0 && ++this.farTick % 3 === 0) {
       const F = this.farArr;
       const FH = this.farHeadArr;
       const amp = 0.25 + bass * 0.9;
-      for (let i = 0; i < this.farZ.length; i++) {
+      for (let i = 0; i < this.activeFarCount; i++) {
         const y = CROWD_BASE_Y + Math.max(0, Math.sin(t * 6.2 + this.farPhase[i] * 0.7)) * amp;
         F[i * 16 + 13] = y;
         FH[i * 16 + 13] = y;

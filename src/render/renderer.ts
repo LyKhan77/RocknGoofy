@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C_BONE, C_CRIMSON, C_HORIZON, C_NAVY } from '../core/config';
+import { C_BONE, C_CRIMSON, C_HORIZON, C_NAVY, type QualityProfile } from '../core/config';
 import type { EventBus } from '../core/eventBus';
 import type { PerfHooks } from '../core/loop';
 import type { GameState } from '../core/store';
@@ -12,7 +12,7 @@ import { VenueStage } from '../venue/stage';
 import { Director } from './director';
 import { PostProcessor } from './post';
 
-// shortcut: keep legacy non-color-managed pipeline during Phase 1 strangler migration for visual parity with r128 baseline; migrate in Phase 2.
+// shortcut: keep legacy non-color-managed pipeline during early phases for visual parity with r128 baseline; revisit when authoring PBR assets in Phase 7.
 THREE.ColorManagement.enabled = false;
 
 export class SceneHost {
@@ -30,10 +30,14 @@ export class SceneHost {
   readonly crowd: CrowdSystem;
   readonly fx: VenueFx;
   readonly band: BandRig;
+  private desiredBloomStrength = 0.52;
+  private currentRenderScale: number;
 
   constructor(canvas: HTMLCanvasElement, store: GameState, bus: EventBus) {
+    this.currentRenderScale = store.renderScale;
+
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, store.quality.maxDpr));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setClearColor(C_NAVY, 1);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -57,7 +61,6 @@ export class SceneHost {
     this.playCam.position.set(0, 4.6, 12);
     this.playCam.lookAt(0, 5.4, -8);
 
-    // Highway lighting rig (isolated from venue lights)
     this.playScene.add(new THREE.AmbientLight(0x243352, 1.6));
     const pk = new THREE.DirectionalLight(C_BONE, 0.75);
     pk.position.set(0, 16, 14);
@@ -66,15 +69,15 @@ export class SceneHost {
     this.playRim.position.set(0, 5, -12);
     this.playScene.add(this.playRim);
 
-    // Build domain subsystems
-    this.lights = new VenueLights(this.venueScene);
+    this.lights = new VenueLights(this.venueScene, store.quality);
     this.stage = new VenueStage(this.venueScene);
+    this.stage.applyQuality(store.quality);
     this.sky = new VenueSky(this.venueScene, store.quality);
     this.crowd = new CrowdSystem(this.venueScene, store.quality);
     this.fx = new VenueFx(this.venueScene, bus);
     this.band = new BandRig(this.venueScene);
     this.director = new Director();
-    this.post = new PostProcessor(this.renderer);
+    this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
 
     window.addEventListener('resize', () => {
       const a = window.innerWidth / window.innerHeight;
@@ -83,8 +86,28 @@ export class SceneHost {
       this.playCam.aspect = a;
       this.playCam.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.post.resize();
+      this.post.resize(this.renderer, this.currentRenderScale);
     });
+  }
+
+  applyQuality(profile: QualityProfile, renderScale: number): void {
+    this.currentRenderScale = renderScale;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.maxDpr));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.post.applyQuality(this.renderer, profile, renderScale);
+    this.lights.applyQuality(profile);
+    this.stage.applyQuality(profile);
+    this.sky.applyQuality(profile);
+    this.crowd.applyQuality(profile);
+  }
+
+  applyRenderScale(renderScale: number): void {
+    this.currentRenderScale = renderScale;
+    this.post.resize(this.renderer, renderScale);
+  }
+
+  getContext(): WebGLRenderingContext | WebGL2RenderingContext {
+    return this.renderer.getContext();
   }
 
   get perfHooks(): PerfHooks {
@@ -108,7 +131,7 @@ export class SceneHost {
 
   update(t: number, dt: number, store: GameState): void {
     this.lights.update(t, dt, this.cineCam.position, store);
-    this.stage.update(store);
+    this.stage.update(dt, store);
     this.sky.update(t, dt, store);
     this.crowd.update(t, store);
     this.fx.update(dt);
@@ -122,10 +145,8 @@ export class SceneHost {
     this.playCam.lookAt(0, 5.4, -8);
     this.playRim.intensity = 0.9 + bass * 2.2;
 
-    if (this.post.on) {
-      this.post.comp.uniforms.strength.value =
-        0.52 + bass * 0.30 + (store.mult >= 4 ? 0.34 : 0) + store.strobe * 0.20;
-    }
+    this.desiredBloomStrength =
+      0.52 + bass * 0.30 + (store.mult >= 4 ? 0.34 : 0) + store.strobe * 0.20;
   }
 
   render(): void {
@@ -135,7 +156,7 @@ export class SceneHost {
     r.render(this.venueScene, this.cineCam);
     r.clearDepth();
     r.render(this.playScene, this.playCam);
-    if (this.post.on) this.post.run(r);
+    if (this.post.on) this.post.run(r, this.desiredBloomStrength);
     r.setRenderTarget(null);
   }
 }

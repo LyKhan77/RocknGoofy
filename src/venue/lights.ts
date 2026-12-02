@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C_BONE, C_CRIMSON, C_STEEL } from '../core/config';
+import { C_BONE, C_CRIMSON, C_STEEL, type QualityProfile } from '../core/config';
 import type { GameState } from '../core/store';
 import { mergeParts, type MergePart } from '../render/utils';
 
@@ -21,18 +21,22 @@ interface HazeLayer {
 export class VenueLights {
   private readonly spots: SpotRig[] = [];
   private readonly spotLights: THREE.SpotLight[] = [];
+  private readonly keyLight: THREE.DirectionalLight;
   private readonly rimLight: THREE.PointLight;
   private readonly strobeLight: THREE.PointLight;
+  private readonly blindMesh: THREE.Mesh;
   private readonly blindMat: THREE.MeshBasicMaterial;
   private readonly blindLight: THREE.PointLight;
   private readonly haze: HazeLayer[] = [];
+  private dynamicBudget = 6;
+  private blindersEnabled = true;
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, profile: QualityProfile) {
     scene.add(new THREE.AmbientLight(0x1a2436, 1.1));
     scene.add(new THREE.HemisphereLight(C_STEEL, 0x05070c, 0.55));
-    const key = new THREE.DirectionalLight(C_BONE, 0.45);
-    key.position.set(0, 24, 14);
-    scene.add(key);
+    this.keyLight = new THREE.DirectionalLight(C_BONE, 0.45);
+    this.keyLight.position.set(0, 24, 14);
+    scene.add(this.keyLight);
 
     this.rimLight = new THREE.PointLight(C_CRIMSON, 1.6, 70, 2);
     this.rimLight.position.set(0, 8, -18);
@@ -45,8 +49,11 @@ export class VenueLights {
     this.buildSpots(scene);
     this.buildHaze(scene);
     const blind = this.buildBlinders(scene);
+    this.blindMesh = blind.mesh;
     this.blindMat = blind.mat;
     this.blindLight = blind.light;
+
+    this.applyQuality(profile);
   }
 
   private beamTexture(): THREE.CanvasTexture {
@@ -160,6 +167,7 @@ export class VenueLights {
   }
 
   private buildBlinders(scene: THREE.Scene): {
+    mesh: THREE.Mesh;
     mat: THREE.MeshBasicMaterial;
     light: THREE.PointLight;
   } {
@@ -183,14 +191,29 @@ export class VenueLights {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const m = new THREE.Mesh(mergeParts(parts), mat);
-    m.renderOrder = 3;
-    scene.add(m);
+    const mesh = new THREE.Mesh(mergeParts(parts), mat);
+    mesh.renderOrder = 3;
+    scene.add(mesh);
 
     const light = new THREE.PointLight(0xffe2b0, 0, 80, 1.6);
     light.position.set(0, 13, -18);
     scene.add(light);
-    return { mat, light };
+    return { mesh, mat, light };
+  }
+
+  applyQuality(profile: QualityProfile): void {
+    this.dynamicBudget = profile.dynamicLights;
+    this.blindersEnabled = profile.blinders;
+
+    // Gate dynamic lights cleanly by tier budget (2: key+rim, 4: +strobe+spot0, 6: +spot1)
+    this.keyLight.visible = true;
+    this.rimLight.visible = this.dynamicBudget >= 2;
+    this.strobeLight.visible = this.dynamicBudget >= 3;
+    if (this.spotLights[0]) this.spotLights[0].visible = this.dynamicBudget >= 4;
+    if (this.spotLights[1]) this.spotLights[1].visible = this.dynamicBudget >= 6;
+    this.blindMesh.visible = this.blindersEnabled;
+    this.blindLight.visible = this.blindersEnabled;
+    if (!this.blindersEnabled) this.blindLight.intensity = 0;
   }
 
   update(t: number, dt: number, cinePos: THREE.Vector3, store: GameState): void {
@@ -209,13 +232,14 @@ export class VenueLights {
 
     for (let i = 0; i < this.spotLights.length; i++) {
       const sl = this.spotLights[i];
+      if (!sl.visible) continue;
       sl.intensity = 0.7 + bass * 1.6;
       sl.target.position.x = Math.sin(t * 0.6 + i * 2) * 14;
       sl.target.position.z = -18 + Math.cos(t * 0.4 + i) * 8;
     }
 
-    this.strobeLight.intensity = store.strobe * 4.5;
-    this.rimLight.intensity = 0.6 + bass * 1.7;
+    if (this.strobeLight.visible) this.strobeLight.intensity = store.strobe * 4.5;
+    if (this.rimLight.visible) this.rimLight.intensity = 0.6 + bass * 1.7;
 
     for (let i = 0; i < this.haze.length; i++) {
       const hz = this.haze[i];
@@ -223,9 +247,11 @@ export class VenueLights {
       hz.mat.opacity = hz.base * (0.7 + bass * 0.9);
     }
 
-    const wantBlind = (store.phase === 'play' && store.mult >= 4 ? 0.55 : 0) + store.strobe * 0.45;
-    store.blind += (wantBlind - store.blind) * Math.min(1, dt * 9);
-    this.blindMat.opacity = store.blind * 0.85;
-    this.blindLight.intensity = store.blind * 3.2;
+    if (this.blindersEnabled) {
+      const wantBlind = (store.phase === 'play' && store.mult >= 4 ? 0.55 : 0) + store.strobe * 0.45;
+      store.blind += (wantBlind - store.blind) * Math.min(1, dt * 9);
+      this.blindMat.opacity = store.blind * 0.85;
+      this.blindLight.intensity = store.blind * 3.2;
+    }
   }
 }

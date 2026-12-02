@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { C_DUSK, C_HORIZON, C_ZENITH, type QualityConfig } from '../core/config';
+import { C_DUSK, C_HORIZON, C_ZENITH, type QualityProfile } from '../core/config';
 import type { GameState } from '../core/store';
+import { QUALITY_POOL_MAX } from '../quality/qualityProfile';
 import { getSparkTexture, mergeParts, type MergePart } from '../render/utils';
 
 interface DistantGlow {
+  mesh: THREE.Mesh;
   mat: THREE.MeshBasicMaterial;
   phase: number;
   speed: number;
@@ -14,6 +16,7 @@ export class VenueSky {
   private readonly stars: THREE.Points;
   private readonly starPhase: Float32Array;
   private readonly starCol: Float32Array;
+  private readonly palms: THREE.InstancedMesh;
   private readonly wheel: THREE.Group;
   private readonly wheelLamps: THREE.Points;
   private readonly wheelCol: Float32Array;
@@ -21,10 +24,14 @@ export class VenueSky {
   private readonly glows: DistantGlow[] = [];
   private readonly towerLamps: THREE.Points;
   private readonly towerCol: Float32Array;
-  private readonly wheelChase: boolean;
 
-  constructor(scene: THREE.Scene, quality: QualityConfig) {
-    this.wheelChase = quality.wheelChase;
+  private activeStars = 0;
+  private wheelChase = true;
+  private glowsEnabled = true;
+  private updateEvery: 1 | 2 | 3 = 1;
+  private uploadTick = 0;
+
+  constructor(scene: THREE.Scene, profile: QualityProfile) {
     const sparkTex = getSparkTexture();
 
     // Sky dome
@@ -64,12 +71,12 @@ export class VenueSky {
     sky.frustumCulled = false;
     scene.add(sky);
 
-    // Stars
-    const starN = quality.stars;
-    const starPos = new Float32Array(starN * 3);
-    const starCol = new Float32Array(starN * 3);
-    this.starPhase = new Float32Array(starN);
-    for (let i = 0; i < starN; i++) {
+    // Stars pool (up to max 500)
+    const maxStars = QUALITY_POOL_MAX.stars;
+    const starPos = new Float32Array(maxStars * 3);
+    const starCol = new Float32Array(maxStars * 3);
+    this.starPhase = new Float32Array(maxStars);
+    for (let i = 0; i < maxStars; i++) {
       const o = i * 3;
       const u = Math.random() * Math.PI * 2;
       const v = Math.random() * 0.85 + 0.06;
@@ -102,17 +109,18 @@ export class VenueSky {
     this.stars.renderOrder = 0;
     scene.add(this.stars);
 
-    // Ferris wheel
     const wheelBuilt = this.buildWheel(scene, sparkTex);
     this.wheel = wheelBuilt.wheel;
     this.wheelLamps = wheelBuilt.lamps;
     this.wheelCol = wheelBuilt.col;
     this.wheelBase = wheelBuilt.base;
 
-    // Skyline: palms, distant stage glows, light masts
-    const skylineBuilt = this.buildSkyline(scene, quality, sparkTex);
+    const skylineBuilt = this.buildSkyline(scene, sparkTex);
+    this.palms = skylineBuilt.palms;
     this.towerLamps = skylineBuilt.towerLamps;
     this.towerCol = skylineBuilt.towerCol;
+
+    this.applyQuality(profile);
   }
 
   private buildWheel(
@@ -207,9 +215,8 @@ export class VenueSky {
 
   private buildSkyline(
     scene: THREE.Scene,
-    quality: QualityConfig,
     sparkTex: THREE.CanvasTexture,
-  ): { towerLamps: THREE.Points; towerCol: Float32Array } {
+  ): { palms: THREE.InstancedMesh; towerLamps: THREE.Points; towerCol: Float32Array } {
     const M = new THREE.Matrix4();
     const E = new THREE.Euler();
     const Qt = new THREE.Quaternion();
@@ -235,17 +242,18 @@ export class VenueSky {
     }
     const palmGeo = mergeParts(parts);
 
+    const maxPalms = QUALITY_POOL_MAX.palms;
     const palms = new THREE.InstancedMesh(
       palmGeo,
       new THREE.MeshBasicMaterial({ color: 0x04060a }),
-      quality.palms,
+      maxPalms,
     );
     palms.frustumCulled = false;
-    const half = quality.palms >> 1;
-    for (let i = 0; i < quality.palms; i++) {
+    for (let i = 0; i < maxPalms; i++) {
+      // Alternate field / flanking so lower palm counts keep both areas populated
       let x: number;
       let z: number;
-      if (i < half) {
+      if (i % 2 === 0) {
         z = 30 + Math.random() * 70;
         x = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 60);
       } else {
@@ -262,28 +270,26 @@ export class VenueSky {
     palms.instanceMatrix.needsUpdate = true;
     scene.add(palms);
 
-    if (quality.glows) {
-      const spec: readonly [number, number, number][] = [
-        [-70, 0xff6a2a, 0.9],
-        [70, 0x2a7aff, 1.4],
-      ];
-      for (const [x, hex, speed] of spec) {
-        const mat = new THREE.MeshBasicMaterial({
-          color: hex,
-          transparent: true,
-          opacity: 0.05,
-          map: sparkTex,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        });
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(46, 26), mat);
-        m.position.set(x, 2, 70);
-        m.renderOrder = 1;
-        m.frustumCulled = false;
-        scene.add(m);
-        this.glows.push({ mat, phase: Math.random() * 6.28, speed });
-      }
+    const spec: readonly [number, number, number][] = [
+      [-70, 0xff6a2a, 0.9],
+      [70, 0x2a7aff, 1.4],
+    ];
+    for (const [x, hex, speed] of spec) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: 0.05,
+        map: sparkTex,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(46, 26), mat);
+      mesh.position.set(x, 2, 70);
+      mesh.renderOrder = 1;
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      this.glows.push({ mesh, mat, phase: Math.random() * 6.28, speed });
     }
 
     const mastParts: MergePart[] = [];
@@ -329,48 +335,64 @@ export class VenueSky {
     );
     towerLamps.frustumCulled = false;
     scene.add(towerLamps);
-    return { towerLamps, towerCol: lampCol };
+    return { palms, towerLamps, towerCol: lampCol };
+  }
+
+  applyQuality(profile: QualityProfile): void {
+    this.activeStars = Math.min(QUALITY_POOL_MAX.stars, profile.stars);
+    this.stars.geometry.setDrawRange(0, this.activeStars);
+    this.palms.count = Math.min(QUALITY_POOL_MAX.palms, profile.palms);
+    this.wheelChase = profile.wheelChase;
+    this.glowsEnabled = profile.glows;
+    for (const g of this.glows) g.mesh.visible = this.glowsEnabled;
+    this.updateEvery = profile.crowd.updateEvery;
+    this.uploadTick = 0;
   }
 
   update(t: number, dt: number, store: GameState): void {
     this.skyMat.uniforms.uGlow.value = 1.0 + store.bassLevel * 0.08;
-
-    const sc = this.starCol;
-    for (let i = 0; i < this.starPhase.length; i++) {
-      const o = i * 3;
-      const v = 0.35 + Math.abs(Math.sin(t * 0.6 + this.starPhase[i])) * 0.45;
-      sc[o] = sc[o + 1] = sc[o + 2] = v;
-    }
-    (this.stars.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
-
     this.wheel.rotation.z += dt * 0.05;
-    const wc = this.wheelCol;
-    const wb = this.wheelBase;
-    const chase = this.wheelChase ? (t * 0.28) % 1 : 0;
-    for (let i = 0; i < wb.length; i++) {
-      const o = i * 3;
-      let d = wb[i] - chase;
-      d -= Math.floor(d);
-      const v = this.wheelChase ? 0.25 + Math.pow(1 - d, 6) * 0.95 : 0.55;
-      wc[o] = v;
-      wc[o + 1] = v * 0.72;
-      wc[o + 2] = v * 0.34;
-    }
-    (this.wheelLamps.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
 
-    for (let i = 0; i < this.glows.length; i++) {
-      const g2 = this.glows[i];
-      g2.mat.opacity = 0.035 + Math.abs(Math.sin(t * g2.speed * 0.35 + g2.phase)) * 0.055;
+    // Throttle GPU color buffer uploads per tier
+    if (this.uploadTick++ % this.updateEvery === 0) {
+      const sc = this.starCol;
+      for (let i = 0; i < this.activeStars; i++) {
+        const o = i * 3;
+        const v = 0.35 + Math.abs(Math.sin(t * 0.6 + this.starPhase[i])) * 0.45;
+        sc[o] = sc[o + 1] = sc[o + 2] = v;
+      }
+      (this.stars.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+
+      const wc = this.wheelCol;
+      const wb = this.wheelBase;
+      const chase = this.wheelChase ? (t * 0.28) % 1 : 0;
+      for (let i = 0; i < wb.length; i++) {
+        const o = i * 3;
+        let d = wb[i] - chase;
+        d -= Math.floor(d);
+        const v = this.wheelChase ? 0.25 + Math.pow(1 - d, 6) * 0.95 : 0.55;
+        wc[o] = v;
+        wc[o + 1] = v * 0.72;
+        wc[o + 2] = v * 0.34;
+      }
+      (this.wheelLamps.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+
+      const tc = this.towerCol;
+      for (let i = 0; i < 4; i++) {
+        const o = i * 3;
+        const v = Math.sin(t * 1.4 + i * 1.9) > 0.72 ? 1.0 : 0.06;
+        tc[o] = v;
+        tc[o + 1] = v * 0.08;
+        tc[o + 2] = v * 0.05;
+      }
+      (this.towerLamps.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
     }
 
-    const tc = this.towerCol;
-    for (let i = 0; i < 4; i++) {
-      const o = i * 3;
-      const v = Math.sin(t * 1.4 + i * 1.9) > 0.72 ? 1.0 : 0.06;
-      tc[o] = v;
-      tc[o + 1] = v * 0.08;
-      tc[o + 2] = v * 0.05;
+    if (this.glowsEnabled) {
+      for (let i = 0; i < this.glows.length; i++) {
+        const g2 = this.glows[i];
+        g2.mat.opacity = 0.035 + Math.abs(Math.sin(t * g2.speed * 0.35 + g2.phase)) * 0.055;
+      }
     }
-    (this.towerLamps.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
   }
 }

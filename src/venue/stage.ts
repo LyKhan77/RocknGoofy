@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C_BONE, C_CRIMSON, LANE_COLORS } from '../core/config';
+import { C_BONE, C_CRIMSON, LANE_COLORS, type QualityProfile } from '../core/config';
 import type { GameState } from '../core/store';
 import { mergeParts, type MergePart } from '../render/utils';
 
@@ -7,7 +7,8 @@ export class VenueStage {
   private readonly ledMat: THREE.MeshBasicMaterial;
   private readonly ledCtx: CanvasRenderingContext2D;
   private readonly ledTex: THREE.CanvasTexture;
-  private ledTick = 0;
+  private ledAccum = 0;
+  private ledInterval = 1 / 15;
 
   constructor(scene: THREE.Scene) {
     const steel = this.steelTexture();
@@ -362,8 +363,16 @@ export class VenueStage {
     );
   }
 
-  update(store: GameState): void {
+  applyQuality(profile: QualityProfile): void {
+    this.ledInterval = 1 / Math.max(1, profile.ledHz);
+  }
+
+  update(dt: number, store: GameState): void {
     this.ledMat.color.setHex(store.strobe > 0.5 ? C_BONE : C_CRIMSON);
-    if ((++this.ledTick & 3) === 0) this.paintLed(store.bands);
+    this.ledAccum += dt;
+    if (this.ledAccum >= this.ledInterval) {
+      this.ledAccum %= this.ledInterval;
+      this.paintLed(store.bands);
+    }
   }
 }

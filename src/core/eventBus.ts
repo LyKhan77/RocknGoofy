@@ -1,4 +1,4 @@
-import type { DifficultyName, KeyScheme, PadPreset } from './config';
+import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 
 export type ScreenId = 'menu' | 'loading' | 'result' | 'pad' | null;
 
@@ -10,6 +10,7 @@ export interface AppEvents {
   'action:toMenu': void;
   'action:togglePause': void;
   'action:setDiff': { diff: DifficultyName };
+  'action:setQualityMode': { mode: QualityMode };
   'action:setScheme': { scheme: KeyScheme };
   'action:setSyncOffset': { seconds: number };
   'action:showPadScreen': void;

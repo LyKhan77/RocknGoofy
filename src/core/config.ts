@@ -15,31 +15,32 @@ export const TAIL_POOL   = 24;
 export const PARTICLES   = 90;
 export const CROWD       = 1200;
 
-export type QualityName = 'low' | 'high';
+export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
+export type QualityMode = 'auto' | QualityTier;
+export type BloomMode = 'off' | 'half' | 'full';
 
-export interface QualityConfig {
-  readonly farCrowd: number;
-  readonly palms: number;
+export interface QualityProfile {
+  readonly tier: QualityTier;
+  readonly targetFps: 30 | 60;
+  readonly renderScale: { readonly min: number; readonly max: number };
+  readonly maxDpr: number;
+  readonly msaaSamples: 0 | 4;
+  readonly bloom: BloomMode;
+  readonly bloomRadius: number;
+  readonly crowd: {
+    readonly featured: number;
+    readonly instanced: number;
+    readonly far: number;
+    readonly updateEvery: 1 | 2 | 3;
+  };
   readonly phones: number;
   readonly stars: number;
+  readonly palms: number;
   readonly wheelChase: boolean;
   readonly glows: boolean;
-}
-
-export const QUALITY: Record<QualityName, QualityConfig> = {
-  low:  { farCrowd: 0,    palms: 16, phones: 200, stars: 200, wheelChase: false, glows: false },
-  high: { farCrowd: 4000, palms: 36, phones: 900, stars: 500, wheelChase: true,  glows: true  },
-};
-
-export function resolveQualityName(): QualityName {
-  try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem('rockgoofy.quality') === 'low') {
-      return 'low';
-    }
-  } catch {
-    /* private mode: fall through to high */
-  }
-  return 'high';
+  readonly ledHz: number;
+  readonly dynamicLights: number;
+  readonly blinders: boolean;
 }
 
 export const WIN_PERFECT = 0.045;

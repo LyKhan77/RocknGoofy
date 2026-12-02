@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('boots menu, renders non-blank WebGL canvas, and enters demo gameplay without console errors', async ({ page }) => {
+test('boots menu, switches quality tiers live without reload, and enters demo gameplay without console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -19,8 +19,22 @@ test('boots menu, renders non-blank WebGL canvas, and enters demo gameplay witho
   const box = await canvas.boundingBox();
   expect(box && box.width >= 800 && box.height >= 500).toBe(true);
 
-  // Confirm canvas renders pixels (not blank transparent/solid zero buffer)
-  await page.waitForTimeout(400);
+  // Switch quality tiers live without page reload (attach sentinel on window)
+  await page.evaluate(() => {
+    (window as unknown as { __noReload?: boolean }).__noReload = true;
+  });
+  for (const tier of ['low', 'medium', 'ultra', 'high', 'auto'] as const) {
+    await page.click(`#qualRow button[data-qual="${tier}"]`);
+    await expect(page.locator(`#qualRow button[data-qual="${tier}"]`)).toHaveClass(/\bsel\b/);
+    await page.waitForTimeout(80);
+  }
+  const stayedAlive = await page.evaluate(
+    () => (window as unknown as { __noReload?: boolean }).__noReload === true,
+  );
+  expect(stayedAlive).toBe(true);
+
+  // Confirm canvas renders non-blank pixels
+  await page.waitForTimeout(300);
   const screenshotMenu = await page.screenshot();
   expect(screenshotMenu.byteLength).toBeGreaterThan(20_000);
 
@@ -29,7 +43,7 @@ test('boots menu, renders non-blank WebGL canvas, and enters demo gameplay witho
   await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 15_000 });
   await expect(page.locator('#menu')).toBeHidden();
 
-  // Press a lane key during gameplay to exercise input -> session -> highway pipeline
+  // Exercise input -> session -> highway pipeline
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(120);
   await page.keyboard.up('KeyD');

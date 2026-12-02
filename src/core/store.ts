@@ -1,19 +1,20 @@
-import {
-  QUALITY,
-  resolveQualityName,
-  type ChartNote,
-  type DifficultyName,
-  type GamePhase,
-  type JudgeCounts,
-  type KeyScheme,
-  type QualityConfig,
-  type QualityName,
+import type {
+  ChartNote,
+  DifficultyName,
+  GamePhase,
+  JudgeCounts,
+  KeyScheme,
+  QualityMode,
+  QualityProfile,
+  QualityTier,
 } from './config';
 
 export interface GameState {
   phase: GamePhase;
-  qualityName: QualityName;
-  quality: QualityConfig;
+  qualityMode: QualityMode;
+  qualityTier: QualityTier;
+  quality: QualityProfile;
+  renderScale: number;
   diff: DifficultyName;
   scheme: KeyScheme;
   syncOffset: number;
@@ -54,12 +55,13 @@ export interface GameState {
   clock: number;
 }
 
-export function createStore(): GameState {
-  const qualityName = resolveQualityName();
+export function createStore(initialMode: QualityMode, initialProfile: QualityProfile): GameState {
   return {
     phase: 'menu',
-    qualityName,
-    quality: QUALITY[qualityName],
+    qualityMode: initialMode,
+    qualityTier: initialProfile.tier,
+    quality: initialProfile,
+    renderScale: initialProfile.renderScale.max,
     diff: 'medium',
     scheme: 'ergo',
     syncOffset: 0,

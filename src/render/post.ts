@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { BloomMode, QualityProfile } from '../core/config';
 
 const VERT = [
   'varying vec2 vUv;',
@@ -6,12 +7,12 @@ const VERT = [
 ].join('\n');
 
 /**
- * Hand-rolled bloom chain (bright pass, 2x half-res gaussian blur, additive composite + sRGB).
- * shortcut: rt uses CSS pixel size without DPR/MSAA to match Phase 0 baseline; upgraded in Phase 2.
+ * Adaptive bloom & sRGB composite chain.
+ * Target resolution follows DPR * renderScale and supports WebGL2 MSAA samples.
  */
 export class PostProcessor {
   on = true;
-  readonly rt: THREE.WebGLRenderTarget;
+  rt: THREE.WebGLRenderTarget;
   private readonly rtA: THREE.WebGLRenderTarget;
   private readonly rtB: THREE.WebGLRenderTarget;
   private readonly scene: THREE.Scene;
@@ -20,31 +21,35 @@ export class PostProcessor {
   private readonly bright: THREE.ShaderMaterial;
   private readonly blur: THREE.ShaderMaterial;
   readonly comp: THREE.ShaderMaterial;
+  private readonly type: THREE.TextureDataType;
+  private currentSamples = 0;
+  private bloomMode: BloomMode = 'full';
+  private bloomRadius = 1.4;
+  private activeWidth = 2;
+  private activeHeight = 2;
 
-  constructor(renderer: THREE.WebGLRenderer) {
-    const w = Math.max(2, window.innerWidth);
-    const h = Math.max(2, window.innerHeight);
+  constructor(renderer: THREE.WebGLRenderer, profile: QualityProfile, renderScale: number) {
     const half =
       renderer.capabilities.isWebGL2 || !!renderer.extensions.get('OES_texture_half_float');
-    const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
-    const opt: THREE.RenderTargetOptions = {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      format: THREE.RGBAFormat,
-      type,
-      depthBuffer: true,
-      stencilBuffer: false,
-    };
+    this.type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    this.bloomMode = profile.bloom;
+    this.bloomRadius = profile.bloomRadius;
+    this.currentSamples = renderer.capabilities.isWebGL2 ? profile.msaaSamples : 0;
+
+    const { w, h } = this.computeSize(renderer, renderScale);
+    this.activeWidth = w;
+    this.activeHeight = h;
+
+    this.rt = this.createMainTarget(w, h, this.currentSamples);
     const small: THREE.RenderTargetOptions = {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
-      type,
+      type: this.type,
       depthBuffer: false,
     };
-    this.rt = new THREE.WebGLRenderTarget(w, h, opt);
-    this.rtA = new THREE.WebGLRenderTarget(w >> 1, h >> 1, small);
-    this.rtB = new THREE.WebGLRenderTarget(w >> 1, h >> 1, small);
+    this.rtA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), small);
+    this.rtB = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), small);
 
     const base = { depthTest: false, depthWrite: false, vertexShader: VERT };
 
@@ -108,12 +113,54 @@ export class PostProcessor {
     this.scene.add(this.quad);
   }
 
-  resize(): void {
-    const w = Math.max(2, window.innerWidth);
-    const h = Math.max(2, window.innerHeight);
+  private computeSize(renderer: THREE.WebGLRenderer, renderScale: number): { w: number; h: number } {
+    const dpr = renderer.getPixelRatio();
+    const scale = Math.max(0.5, renderScale);
+    const w = Math.max(2, Math.round(window.innerWidth * dpr * scale));
+    const h = Math.max(2, Math.round(window.innerHeight * dpr * scale));
+    return { w, h };
+  }
+
+  private createMainTarget(w: number, h: number, samples: number): THREE.WebGLRenderTarget {
+    return new THREE.WebGLRenderTarget(w, h, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: this.type,
+      depthBuffer: true,
+      stencilBuffer: false,
+      samples,
+    });
+  }
+
+  applyQuality(renderer: THREE.WebGLRenderer, profile: QualityProfile, renderScale: number): void {
+    this.bloomMode = profile.bloom;
+    this.bloomRadius = profile.bloomRadius;
+    const wantSamples = renderer.capabilities.isWebGL2 ? profile.msaaSamples : 0;
+    const { w, h } = this.computeSize(renderer, renderScale);
+
+    if (wantSamples !== this.currentSamples) {
+      this.currentSamples = wantSamples;
+      const old = this.rt;
+      this.rt = this.createMainTarget(w, h, wantSamples);
+      old.dispose();
+      this.activeWidth = w;
+      this.activeHeight = h;
+      this.rtA.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
+      this.rtB.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
+    } else {
+      this.resize(renderer, renderScale);
+    }
+  }
+
+  resize(renderer: THREE.WebGLRenderer, renderScale: number): void {
+    const { w, h } = this.computeSize(renderer, renderScale);
+    if (w === this.activeWidth && h === this.activeHeight) return;
+    this.activeWidth = w;
+    this.activeHeight = h;
     this.rt.setSize(w, h);
-    this.rtA.setSize(w >> 1, h >> 1);
-    this.rtB.setSize(w >> 1, h >> 1);
+    this.rtA.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
+    this.rtB.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
   }
 
   private pass(
@@ -126,23 +173,43 @@ export class PostProcessor {
     renderer.render(this.scene, this.cam);
   }
 
-  run(renderer: THREE.WebGLRenderer): void {
+  run(renderer: THREE.WebGLRenderer, desiredStrength: number): void {
     const w = this.rtA.width;
     const h = this.rtA.height;
+
+    if (this.bloomMode === 'off') {
+      // Low tier: skip bright + blur passes, keep single linear->sRGB composite for consistent color
+      this.comp.uniforms.tDiffuse.value = this.rt.texture;
+      this.comp.uniforms.tBloom.value = this.rt.texture;
+      this.comp.uniforms.strength.value = 0;
+      this.pass(renderer, this.comp, null);
+      return;
+    }
 
     this.bright.uniforms.tDiffuse.value = this.rt.texture;
     this.pass(renderer, this.bright, this.rtA);
 
-    this.blur.uniforms.tDiffuse.value = this.rtA.texture;
-    (this.blur.uniforms.dir.value as THREE.Vector2).set(1.4 / w, 0);
-    this.pass(renderer, this.blur, this.rtB);
+    const r = this.bloomRadius;
+    if (this.bloomMode === 'half') {
+      // Medium tier: single half-res blur pass
+      this.blur.uniforms.tDiffuse.value = this.rtA.texture;
+      (this.blur.uniforms.dir.value as THREE.Vector2).set(r / w, r / h);
+      this.pass(renderer, this.blur, this.rtB);
+      this.comp.uniforms.tBloom.value = this.rtB.texture;
+    } else {
+      // High / Ultra tier: separable H + V blur passes
+      this.blur.uniforms.tDiffuse.value = this.rtA.texture;
+      (this.blur.uniforms.dir.value as THREE.Vector2).set(r / w, 0);
+      this.pass(renderer, this.blur, this.rtB);
 
-    this.blur.uniforms.tDiffuse.value = this.rtB.texture;
-    (this.blur.uniforms.dir.value as THREE.Vector2).set(0, 1.4 / h);
-    this.pass(renderer, this.blur, this.rtA);
+      this.blur.uniforms.tDiffuse.value = this.rtB.texture;
+      (this.blur.uniforms.dir.value as THREE.Vector2).set(0, r / h);
+      this.pass(renderer, this.blur, this.rtA);
+      this.comp.uniforms.tBloom.value = this.rtA.texture;
+    }
 
     this.comp.uniforms.tDiffuse.value = this.rt.texture;
-    this.comp.uniforms.tBloom.value = this.rtA.texture;
+    this.comp.uniforms.strength.value = desiredStrength;
     this.pass(renderer, this.comp, null);
   }
 }
