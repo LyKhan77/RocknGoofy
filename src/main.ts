@@ -35,6 +35,7 @@ import { startMainLoop } from './core/loop';
 import { createStore } from './core/store';
 import { HighwayView } from './gameplay/highway';
 import { GameSession } from './gameplay/session';
+import { AmpHud3D } from './render/ampHud3d';
 import { PortraitRenderer } from './render/portraitRenderer';
 import { BindingsManager, formatKeyLabel, formatPadLabel } from './input/binds';
 import { GamepadManager } from './input/gamepad';
@@ -539,6 +540,7 @@ function boot(): void {
     (lane) => input.down(lane),
     (lane) => input.up(lane),
   );
+  const ampHud3d = new AmpHud3D(bus);
   new ScreenManager(store, bus);
   new PadScreenView(store, bus, () => gamepad.readTelemetry(), formatKeyLabel, formatPadLabel);
   new BandScreenView(bus, buildBandUiSnapshot);
@@ -586,6 +588,7 @@ function boot(): void {
 
       session.update(dt, clock);
       hud.flush();
+      ampHud3d.update(clock, dt, store);
       sceneHost.update(clock, dt, store);
       const highwayTime = store.phase === 'play' || store.phase === 'paused' ? store.songTime : -999;
       highway.draw(highwayTime, clock, dt, store);

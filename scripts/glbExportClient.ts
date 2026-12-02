@@ -7,6 +7,7 @@ import { buildStandaloneDrumKitMesh } from '../src/instruments/drumKitBuilder';
 import { buildStandaloneGuitarMesh } from '../src/instruments/guitarBuilder';
 import { DEFAULT_GUITAR_SPEC } from '../src/instruments/guitarSpec';
 import { buildMicStandMesh } from '../src/instruments/micBuilder';
+import { buildAmpHudModel } from '../src/render/ampHud3d';
 import { createStageEnvironment } from '../src/render/stageEnv';
 
 export interface ExportedAsset {
@@ -91,6 +92,10 @@ export async function runGlbExport(renderSheet: boolean): Promise<{
       name: 'character-kiki',
       build: () => buildCharacterRig(DEFAULT_KIKI_SPEC, { attachInstrument: true, guitar: DEFAULT_GUITAR_SPEC }).root,
     },
+    {
+      name: 'amp-dial-3d',
+      build: () => buildAmpHudModel().root,
+    },
   ];
 
   const exporter = new GLTFExporter();
@@ -113,10 +118,10 @@ export async function runGlbExport(renderSheet: boolean): Promise<{
 
     sheetCanvas = document.createElement('canvas');
     sheetCanvas.width = 1600;
-    sheetCanvas.height = 800;
+    sheetCanvas.height = Math.ceil(assets.length / 4) * 400;
     sheetCtx = sheetCanvas.getContext('2d')!;
     sheetCtx.fillStyle = '#14161e';
-    sheetCtx.fillRect(0, 0, 1600, 800);
+    sheetCtx.fillRect(0, 0, sheetCanvas.width, sheetCanvas.height);
   }
 
   for (let idx = 0; idx < assets.length; idx++) {

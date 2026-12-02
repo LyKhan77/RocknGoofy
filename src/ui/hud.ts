@@ -28,7 +28,6 @@ export class HudView {
   private readonly combo = el('combo');
   private readonly comboBox = el('comboBox');
   private readonly ampDialWrap = el('ampDialWrap');
-  private readonly dialNeedleGroup = el('dialNeedleGroup');
   private readonly dialVal = el('dialVal');
   private readonly dialZoneTag = el('dialZoneTag');
   private readonly crowdStageBadge = el('crowdStageBadge');
@@ -229,9 +228,7 @@ export class HudView {
     this.combo.textContent = String(S.combo);
     this.mult.textContent = S.overdrive ? `${S.mult}x ⚡` : `${S.mult}x`;
 
-    // Amp-to-11 Analog Dial (-90deg at 0 -> +90deg at 11)
-    const angleDeg = -90 + (S.dial / 11) * 180;
-    this.dialNeedleGroup.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+    // Amp-to-11 3D widget driven by AmpHud3D; keep crisp DOM readouts & accessible zone state synced
     this.dialVal.textContent = S.dial.toFixed(1);
     this.dialZoneTag.textContent = t(dialZoneKey(S.dial, S.overdrive));
     this.crowdStageBadge.textContent = t(`crowd.${S.crowdStage}` as I18nKey);

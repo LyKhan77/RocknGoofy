@@ -737,29 +737,22 @@ kbd {
   box-shadow: 0 0 12px var(--danger);
 }
 
-.ampGaugeSvg {
-  width: 184px;
-  height: 104px;
+canvas.amp3dCanvas {
+  position: relative;
+  inset: auto;
+  width: 204px;
+  height: 182px;
   display: block;
-  overflow: visible;
+  margin: -4px auto -4px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.72));
 }
 
-#dialNeedleGroup {
-  transform-origin: 100px 92px;
-  transition: transform 95ms cubic-bezier(0.22, 1, 0.36, 1);
+#ampDialWrap.overdrive .amp3dCanvas {
+  filter: drop-shadow(0 0 14px rgba(255, 230, 0, 0.65));
 }
 
-#ampDialWrap.hot #dialNeedleGroup {
-  animation: needleTremble 0.16s infinite alternate;
-}
-
-#ampDialWrap.overdrive #dialNeedleGroup {
-  animation: needleTremble 0.09s infinite alternate;
-}
-
-@keyframes needleTremble {
-  from { filter: drop-shadow(0 0 3px var(--volt)); }
-  to { filter: drop-shadow(0 0 8px var(--volt)); }
+#ampDialWrap.hot .amp3dCanvas {
+  filter: drop-shadow(0 0 10px rgba(255, 46, 147, 0.52));
 }
 
 .ampReadoutRow {

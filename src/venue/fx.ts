@@ -6,7 +6,7 @@ import { getSparkTexture } from '../render/utils';
 import { FESTIVAL_VENUE_SPEC, type VenueSpec } from './venueSpec';
 
 export class VenueFx {
-  private readonly count = 700;
+  private readonly count = 780;
   private readonly pos: Float32Array;
   private readonly col: Float32Array;
   private readonly vel: Float32Array;
@@ -14,11 +14,15 @@ export class VenueFx {
   private readonly base: Float32Array;
   private readonly drag: Float32Array;
   private readonly points: THREE.Points;
-  private readonly boltLine: THREE.Line;
-  private readonly boltMat: THREE.LineBasicMaterial;
-  private readonly boltPts: Float32Array;
+
+  // Multi-branch 3D Overdrive Lightning (main trunk + 2 fork branches + calibrated flash light)
+  private readonly boltLines: THREE.Line[] = [];
+  private readonly boltMats: THREE.LineBasicMaterial[] = [];
+  private readonly boltPts: Float32Array[] = [];
+  private readonly boltFlashLight: THREE.PointLight;
   private boltLife = 0;
   private overdrivePyroTimer = 0;
+  private emberTimer = 0;
   private alive = false;
 
   constructor(
@@ -53,21 +57,32 @@ export class VenueFx {
     this.points.frustumCulled = false;
     scene.add(this.points);
 
-    // Overdrive Volt-Yellow lightning bolt from Kiki's guitar (-8.5, 0.5, -24.5) to sky
-    this.boltPts = new Float32Array(12 * 3);
-    const boltGeo = new THREE.BufferGeometry();
-    boltGeo.setAttribute('position', new THREE.BufferAttribute(this.boltPts, 3));
-    this.boltMat = new THREE.LineBasicMaterial({
-      color: 0xffe600,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.boltLine = new THREE.Line(boltGeo, this.boltMat);
-    this.boltLine.visible = false;
-    this.boltLine.frustumCulled = false;
-    scene.add(this.boltLine);
+    // 3-branch Overdrive Volt-Yellow/Cyan lightning assembly rising from Kiki's guitar
+    const branchSizes = [14, 7, 7];
+    const branchColors = [0xffe600, 0xfff49a, 0x19e3ff];
+    for (let b = 0; b < branchSizes.length; b++) {
+      const pts = new Float32Array(branchSizes[b] * 3);
+      const boltGeo = new THREE.BufferGeometry();
+      boltGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: branchColors[b],
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(boltGeo, mat);
+      line.visible = false;
+      line.frustumCulled = false;
+      scene.add(line);
+      this.boltPts.push(pts);
+      this.boltMats.push(mat);
+      this.boltLines.push(line);
+    }
+
+    this.boltFlashLight = new THREE.PointLight(0xffe600, 0, 38, 1.5);
+    this.boltFlashLight.position.set(-8.5, 4.5, -24.5);
+    scene.add(this.boltFlashLight);
 
     bus.on('fx:pyro', () => this.pyro());
     bus.on('fx:confetti', () => this.confetti());
@@ -153,23 +168,48 @@ export class VenueFx {
   }
 
   lightningBolt(): void {
-    // Jagged volt-yellow lightning bolt rising from Kiki's guitar up to the festival sky
+    // Multi-branch 3D Volt-Yellow lightning bolt rising from Kiki's guitar up to the festival sky
     const startX = -8.5;
     const startY = 0.2;
     const startZ = -24.5;
-    for (let i = 0; i < 12; i++) {
-      const f = i / 11;
-      const jitter = i === 0 || i === 11 ? 0 : (1 - Math.abs(f - 0.5)) * 2.2;
-      this.boltPts[i * 3] = startX + (Math.random() - 0.5) * jitter;
-      this.boltPts[i * 3 + 1] = startY + f * 24;
-      this.boltPts[i * 3 + 2] = startZ + (Math.random() - 0.5) * jitter;
+    const trunk = this.boltPts[0];
+    const trunkCount = trunk.length / 3;
+    for (let i = 0; i < trunkCount; i++) {
+      const f = i / (trunkCount - 1);
+      const jitter = i === 0 || i === trunkCount - 1 ? 0 : (1 - Math.abs(f - 0.5)) * 2.5;
+      trunk[i * 3] = startX + (Math.random() - 0.5) * jitter;
+      trunk[i * 3 + 1] = startY + f * 24;
+      trunk[i * 3 + 2] = startZ + (Math.random() - 0.5) * jitter;
     }
-    (this.boltLine.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    this.boltLife = 0.36;
-    this.boltLine.visible = true;
-    this.boltMat.opacity = 1;
+
+    // Two forked side branches splitting from mid-trunk
+    const forkIndices = [4, 8];
+    const forkDirs = [-1, 1];
+    for (let b = 0; b < 2; b++) {
+      const pts = this.boltPts[b + 1];
+      const fi = forkIndices[b];
+      const ox = trunk[fi * 3];
+      const oy = trunk[fi * 3 + 1];
+      const oz = trunk[fi * 3 + 2];
+      const count = pts.length / 3;
+      for (let k = 0; k < count; k++) {
+        const f = k / (count - 1);
+        pts[k * 3] = ox + forkDirs[b] * f * 5.2 + (k > 0 ? (Math.random() - 0.5) * 1.1 : 0);
+        pts[k * 3 + 1] = oy + f * 7.4;
+        pts[k * 3 + 2] = oz + (k > 0 ? (Math.random() - 0.5) * 1.4 : 0);
+      }
+    }
+
+    for (let b = 0; b < this.boltLines.length; b++) {
+      (this.boltLines[b].geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+      this.boltLines[b].visible = true;
+      this.boltMats[b].opacity = b === 0 ? 1 : 0.85;
+    }
+    this.boltLife = 0.40;
+    this.boltFlashLight.intensity = 7.5;
+
     // Volt sparks bursting at Kiki's guitar tip
-    this.spawn(45, startX, startY + 0.6, startZ, 1.4, 9.5, 0.75, 1.0, 0.90, 0.08, 1.3);
+    this.spawn(52, startX, startY + 0.6, startZ, 1.6, 10.5, 0.82, 1.0, 0.90, 0.08, 1.25);
   }
 
   ampBlown(): void {
@@ -193,11 +233,40 @@ export class VenueFx {
       this.overdrivePyroTimer = 0;
     }
 
+    // Subtle rising concert embers when dial is Hot (>= 7) or Overdrive
+    if (store?.phase === 'play' && (store.dial >= 7 || store.overdrive)) {
+      this.emberTimer += dt;
+      const cadence = store.overdrive ? 0.14 : 0.28;
+      if (this.emberTimer >= cadence) {
+        this.emberTimer = 0;
+        const ex = (Math.random() - 0.5) * 26;
+        const isVolt = store.overdrive && Math.random() < 0.45;
+        this.spawn(
+          2,
+          ex,
+          -1.8,
+          -20 - Math.random() * 14,
+          1.4,
+          6.8,
+          1.9,
+          1.0,
+          isVolt ? 0.88 : 0.42,
+          isVolt ? 0.12 : 0.08,
+          0.35,
+        );
+      }
+    }
+
     if (this.boltLife > 0) {
       this.boltLife = Math.max(0, this.boltLife - dt);
-      this.boltMat.opacity = Math.min(1, this.boltLife / 0.36);
-      if (this.boltLife <= 0) this.boltLine.visible = false;
+      const frac = Math.min(1, this.boltLife / 0.40);
+      for (let b = 0; b < this.boltLines.length; b++) {
+        this.boltMats[b].opacity = frac * (b === 0 ? 1 : 0.82);
+        if (this.boltLife <= 0) this.boltLines[b].visible = false;
+      }
+      this.boltFlashLight.intensity = store?.reduceFlashing ? 0 : frac * 7.5;
     }
+
     if (!this.alive) return;
     let liveCount = 0;
     const P = this.pos;
@@ -221,7 +290,9 @@ export class VenueFx {
       const drag = 1 - D[i] * dt;
       V[o] *= drag;
       V[o + 2] *= drag;
-      V[o + 1] = V[o + 1] * drag - 9.0 * dt;
+      // Gentle negative gravity lift for light embers (low drag), real gravity for heavy sparks/pyro
+      const grav = D[i] < 0.4 ? -1.4 : 9.0;
+      V[o + 1] = V[o + 1] * drag - grav * dt;
       P[o] += V[o] * dt;
       P[o + 1] += V[o + 1] * dt;
       P[o + 2] += V[o + 2] * dt;

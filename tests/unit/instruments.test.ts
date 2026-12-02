@@ -5,6 +5,7 @@ import { buildDrumKitMesh } from '../../src/instruments/drumKitBuilder';
 import { buildStandaloneGuitarMesh } from '../../src/instruments/guitarBuilder';
 import { DEFAULT_GUITAR_SPEC, GUITAR_BODIES } from '../../src/instruments/guitarSpec';
 import { buildMicStandMesh } from '../../src/instruments/micBuilder';
+import { buildAmpHudModel } from '../../src/render/ampHud3d';
 
 function assertValidGroup(group: THREE.Group, minMeshes: number): void {
   const meshes: THREE.Mesh[] = [];
@@ -51,5 +52,14 @@ describe('Procedural Instrument Builders (Slice 2)', () => {
     const mic = buildMicStandMesh();
     assertValidGroup(mic, 5);
     expect(mic.children.some((c) => c.name === 'MicXLRCable')).toBe(true);
+  });
+
+  it('builds 3D explosive AMP-TO-11 widget with rotating knob, 2 speakers, 2 vacuum tubes, and 11 arc segments', () => {
+    const amp = buildAmpHudModel();
+    assertValidGroup(amp.root, 12);
+    expect(amp.speakers.length).toBe(2);
+    expect(amp.tubeCores.length).toBe(2);
+    expect(amp.arcMats.length).toBe(11);
+    expect(amp.knobGroup.name).toBe('DialKnob0To11');
   });
 });
