@@ -31,15 +31,19 @@ export class ScreenManager {
       band: el('bandScreen'),
       creator: el('creatorScreen'),
       gear: el('gearScreen'),
+      calibration: el('calibrationScreen'),
+      credits: el('creditsScreen'),
     };
 
     this.bindMenuEvents();
     this.syncAccessibilityButtons();
     this.syncVolumeSliders();
+    this.syncOffsetSlider();
 
     bus.on('screen:show', ({ screen }) => this.show(screen));
     bus.on('accessibility:updated', () => this.syncAccessibilityButtons());
     bus.on('volumes:updated', () => this.syncVolumeSliders());
+    bus.on('action:applyCalibration', () => this.syncOffsetSlider());
     bus.on('loading:progress', ({ text, pct }) => {
       this.loadTxt.textContent = text;
       this.barFill.style.width = `${pct.toFixed(1)}%`;
@@ -114,6 +118,12 @@ export class ScreenManager {
     (el('volMusic') as HTMLInputElement).value = String(Math.round(S.volumeMusic * 100));
     (el('volSfx') as HTMLInputElement).value = String(Math.round(S.volumeSfx * 100));
     (el('volVoice') as HTMLInputElement).value = String(Math.round(S.volumeVoice * 100));
+  }
+
+  private syncOffsetSlider(): void {
+    const ms = Math.round(this.store.syncOffset * 1000);
+    (el('offset') as HTMLInputElement).value = String(ms);
+    el('offsetVal').textContent = `${ms} ms`;
   }
 
   private bindMenuEvents(): void {
@@ -254,6 +264,19 @@ export class ScreenManager {
     el('btnGear').onclick = () => {
       this.bus.emit('audio:uiClick');
       this.bus.emit('action:openGear');
+    };
+    el('btnTutorial').onclick = () => {
+      blurActiveButton();
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:startTutorial');
+    };
+    el('btnCalibrate').onclick = () => {
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:openCalibration');
+    };
+    el('btnCredits').onclick = () => {
+      this.bus.emit('audio:uiClick');
+      this.bus.emit('action:openCredits');
     };
     el('btnResGear').onclick = () => {
       this.bus.emit('audio:uiClick');

@@ -86,6 +86,22 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   );
   expect(stayedAlive).toBe(true);
 
+  // Verify Credits & AI Disclosure screen reads from manifest.json cleanly
+  await page.click('#btnCredits');
+  await expect(page.locator('#creditsScreen')).toBeVisible();
+  await expect(page.locator('#creditsAiList')).toContainText('prop.amp-stack');
+  await expect(page.locator('#creditsAiList')).toContainText('ElevenLabs');
+  await page.click('#btnCreditsClose');
+  await expect(page.locator('#menu')).toBeVisible();
+
+  // Verify Latency Calibration Wizard opens and closes cleanly
+  await page.click('#btnCalibrate');
+  await expect(page.locator('#calibrationScreen')).toBeVisible();
+  await page.click('#btnCalStart');
+  await expect(page.locator('#btnCalTap')).toBeEnabled();
+  await page.click('#btnCalClose');
+  await expect(page.locator('#menu')).toBeVisible();
+
   // Verify Volume sliders persist cleanly
   await page.locator('#volMusic').fill('65');
   await page.locator('#volMusic').dispatchEvent('input');

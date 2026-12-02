@@ -1,7 +1,8 @@
 import { buildChart, buildEnvelope, scanAudio } from '../audio/analyzer';
 import type { AudioEngine } from '../audio/context';
-import { BUILTIN_SONGS, fetchSongChart, hydrateChartNotes } from '../audio/songCatalog';
+import { BUILTIN_SONGS, fetchSongChart, hydrateChartNotes, resolveRelativeAssetUrl } from '../audio/songCatalog';
 import { renderDemoRiff } from '../audio/synth';
+import { buildTutorialLesson, type TutorialCue } from './tutorial';
 import {
   DIFF,
   LANE_COLORS,
@@ -42,6 +43,8 @@ export class GameSession {
   private missSubCooldown = 0;
   private surfAnnounced = false;
   private voiceToggle = 0;
+  private tutorialCues: TutorialCue[] = [];
+  private nextCueIdx = 0;
 
   constructor(
     private readonly store: GameState,
@@ -49,6 +52,7 @@ export class GameSession {
     private readonly audio: AudioEngine,
   ) {
     this.bus.on('action:startBuiltinSong', ({ songId }) => void this.startBuiltinSong(songId));
+    this.bus.on('action:startTutorial', () => void this.startTutorial());
     this.bus.on('action:startDemo', () => void this.startDemo());
     this.bus.on('action:loadFile', ({ file }) => void this.loadFile(file));
     this.bus.on('action:restart', () => this.restart());
@@ -90,6 +94,8 @@ export class GameSession {
   }
 
   async startBuiltinSong(songId: string): Promise<void> {
+    this.tutorialCues = [];
+    this.nextCueIdx = 0;
     const meta = BUILTIN_SONGS.find((s) => s.id === songId) ?? BUILTIN_SONGS[0];
     this.store.phase = 'loading';
     this.store.fileName = meta.title;
@@ -104,8 +110,8 @@ export class GameSession {
       const chartFile = await fetchSongChart(meta.chartUrl);
       this.bus.emit('loading:progress', { text: 'Decoding backing & lead guitar stems', pct: 34 });
       const [backing, guitar] = await Promise.all([
-        this.audio.fetchAndDecode(chartFile.tracks.backing),
-        this.audio.fetchAndDecode(chartFile.tracks.guitar),
+        this.audio.fetchAndDecode(resolveRelativeAssetUrl(chartFile.tracks.backing)),
+        this.audio.fetchAndDecode(resolveRelativeAssetUrl(chartFile.tracks.guitar)),
       ]);
       if (!backing || !guitar) {
         throw new Error('Could not decode song stems');
@@ -141,6 +147,8 @@ export class GameSession {
   }
 
   async loadFile(file: File): Promise<void> {
+    this.tutorialCues = [];
+    this.nextCueIdx = 0;
     this.store.fileName = file.name;
     this.store.chartSource = 'auto-generated';
     this.store.songSubtitle = 'AUTO-GENERATED CHART · LOCAL ONLY';
@@ -161,7 +169,38 @@ export class GameSession {
     }
   }
 
+  async startTutorial(): Promise<void> {
+    this.store.phase = 'loading';
+    this.store.fileName = 'Quick Tutorial';
+    this.store.chartSource = 'hand-authored';
+    this.store.songSubtitle = 'INTERACTIVE TUTORIAL · 5 LANES · HOLDS · AMP-TO-11';
+    this.store.backingBuffer = null;
+    this.store.guitarBuffer = null;
+    this.store.encoderDelaySec = 0;
+    this.bus.emit('screen:show', { screen: 'loading' });
+    this.bus.emit('loading:progress', { text: 'Warming up tutorial stage', pct: 20 });
+    await new Promise((r) => setTimeout(r, 25));
+    const ctx = this.audio.init();
+    this.audio.preloadCoreSfx();
+    const buf = await renderDemoRiff(ctx);
+    const lesson = buildTutorialLesson();
+    this.store.buffer = buf;
+    this.store.songLen = Math.min(buf.duration, lesson.durationSec);
+    const scan = await scanAudio(buf, (p) => {
+      this.bus.emit('loading:progress', { text: 'Setting up tutorial lights', pct: 20 + p * 75 });
+    });
+    this.store.env = buildEnvelope(scan);
+    this.store.chart = lesson.notes;
+    this.tutorialCues = lesson.cues;
+    this.nextCueIdx = 0;
+    this.bus.emit('loading:progress', { text: 'Tutorial ready — follow the cues!', pct: 100 });
+    await new Promise((r) => setTimeout(r, 180));
+    this.play();
+  }
+
   async startDemo(): Promise<void> {
+    this.tutorialCues = [];
+    this.nextCueIdx = 0;
     this.store.phase = 'loading';
     this.store.chartSource = 'auto-generated';
     this.store.songSubtitle = 'DEMO SYNTH RIFF · AUTO-CHARTED';
@@ -233,6 +272,7 @@ export class GameSession {
     this.flashLimiter.reset();
     this.missSubCooldown = 0;
     this.surfAnnounced = false;
+    this.nextCueIdx = 0;
     S.score = 0;
     S.combo = 0;
     S.best = 0;
@@ -474,6 +514,11 @@ export class GameSession {
     const chart = S.chart;
     const D = DIFF[S.diff];
     const missAfter = now - WIN_OK * D.window;
+
+    while (this.nextCueIdx < this.tutorialCues.length && now >= this.tutorialCues[this.nextCueIdx].timeSec) {
+      this.bus.emit('hud:subtitle', { text: this.tutorialCues[this.nextCueIdx].text });
+      this.nextCueIdx++;
+    }
 
     for (let i = S.windowStart; i < chart.length; i++) {
       const n = chart[i];

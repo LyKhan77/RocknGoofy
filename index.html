@@ -83,7 +83,10 @@
       <div class="row">
         <button id="btnBand">Band Lineup</button>
         <button id="btnGear">Gear &amp; Picks</button>
-        <button id="btnPad">Use Controllers</button>
+        <button id="btnPad">Controllers</button>
+        <button id="btnTutorial">Tutorial</button>
+        <button id="btnCalibrate">Calibrate</button>
+        <button id="btnCredits">Credits &amp; AI</button>
       </div>
       <div class="row" id="schemeRow" style="margin-top:10px">
         <button data-scheme="ergo" class="sel">Two Hands &middot; D F J K L</button>
@@ -369,6 +372,43 @@
   </div>
 
   <div id="padTag"></div>
+
+  <!-- ============ CALIBRATION WIZARD ============ -->
+  <div class="screen hidden" id="calibrationScreen">
+    <div class="metal" style="font-size:clamp(26px,4.4vw,54px);color:var(--volt);text-shadow:5px 5px 0 #000">
+      Latency Calibration
+    </div>
+    <div class="rule"></div>
+    <div class="panel" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+      <h2>Audio-Visual Sync Wizard</h2>
+      <div id="calPulse" aria-hidden="true">&#9889;</div>
+      <div class="hint" id="calStatus" style="font-size:14px;color:var(--paper)">
+        Press START METRONOME, then tap SPACE or click TAP ON BEAT 8 times in rhythm.
+      </div>
+      <div class="metal" id="calResult" style="font-size:22px;color:var(--cyan)">Offset: &mdash;</div>
+      <div class="row">
+        <button id="btnCalStart">Start Metronome</button>
+        <button class="primary" id="btnCalTap" disabled>Tap On Beat (Space)</button>
+        <button id="btnCalApply" disabled>Apply Offset</button>
+        <button id="btnCalClose">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CREDITS & AI DISCLOSURE ============ -->
+  <div class="screen hidden" id="creditsScreen">
+    <div class="metal" style="font-size:clamp(26px,4.4vw,54px);color:var(--paper);text-shadow:5px 5px 0 #000,-3px 0 0 var(--magenta)">
+      Credits &amp; AI Disclosure
+    </div>
+    <div class="rule"></div>
+    <div class="panel accentMagenta">
+      <h2>Provenance &amp; Licensing (Manifest-Backed)</h2>
+      <div id="creditsAiList" class="creditsList"></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="btnCreditsClose">Back to Stage</button>
+    </div>
+  </div>
 
   <!-- ============ PAUSE OVERLAY ============ -->
   <div class="hidden" id="pauseTag" role="dialog" aria-modal="true" aria-label="Game Paused">

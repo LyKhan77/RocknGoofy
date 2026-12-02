@@ -92,6 +92,8 @@ Wizard kalibrasi, tutorial, perf pass, QA dua perangkat, credits dan disclosure 
 
 **Exit:** build rilis stabil di perangkat target dan semua exit criteria sebelumnya terpenuhi.
 
+**Status (2026-12-02):** selesai (siap rilis). Implementasi: **Wizard Kalibrasi Latency** metronom 120 BPM 8-tap dengan trimmed median & kompensasi tanda otomatis (`src/audio/calibration.ts`, `src/ui/calibrationScreen.ts`); **Tutorial Interaktif** 24 detik mencakup 5 lane/bentuk gem, sustain hold, dan Amp-to-11 Overdrive (`src/gameplay/tutorial.ts`); **Layar Credits & AI Disclosure** yang membaca langsung `public/assets/manifest.json` (`src/ui/creditsScreen.ts`); seluruh path aset & Draco dikonversi ke jalur relatif (`./assets/...`, `./draco/`) agar portabel di subpath itch.io maupun root domain Vercel Hobby; code-splitting bundle (`three-vendor` terpisah, app chunk `61 kB` gzipped, 0 warning Vite); `vercel.json` statis; serta skrip paket rilis `npm run package:itch` (`scripts/package-itch.mjs` → `release/rock-n-goofy-itch.zip` `17,08 MB` zipped / `18,31 MB` unzipped, di bawah batas `25 MB` ADR-0005). Terverifikasi: `npm run package:itch`, 35 unit test Vitest, Playwright e2e (0 error), dan cek visual seluruh layar Phase 8. Sisa verifikasi manual pemilik proyek: QA fisik pada perangkat low-end kedua (iGPU) dan upload ke itch.io / Vercel Hobby.
+
 ## Risiko
 
 | Risiko | Mitigasi |

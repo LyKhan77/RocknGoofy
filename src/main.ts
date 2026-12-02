@@ -3,7 +3,9 @@ import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/700.css';
 import '@fontsource/barlow/800.css';
 import './styles/main.css';
+import { computeCalibrationOffset } from './audio/calibration';
 import { AudioEngine } from './audio/context';
+import assetsManifest from '../public/assets/manifest.json';
 import {
   ACCESSORY_IDS,
   ART_PALETTE_TINTS,
@@ -66,6 +68,8 @@ import { probeInitialTier } from './quality/gpuProbe';
 import { QUALITY_PROFILES, saveQualityMode } from './quality/qualityProfile';
 import { SceneHost } from './render/renderer';
 import { BandScreenView, type BandUiSnapshot } from './ui/bandScreen';
+import { CalibrationScreenView } from './ui/calibrationScreen';
+import { CreditsScreenView, type DisclosureSummary } from './ui/creditsScreen';
 import { GearScreenView, type GearUiSnapshot, type ShopOption } from './ui/gearScreen';
 import { HudView } from './ui/hud';
 import { PadScreenView } from './ui/padScreen';
@@ -443,6 +447,18 @@ function boot(): void {
     audio.playSfx('ui-click', 0.65);
   });
 
+  bus.on('action:openCalibration', () => {
+    bus.emit('screen:show', { screen: 'calibration' });
+  });
+  bus.on('action:applyCalibration', ({ offsetMs }) => {
+    profile.settings.syncOffsetMs = offsetMs;
+    store.syncOffset = offsetMs / 1000;
+    saveProfile(profile);
+  });
+  bus.on('action:openCredits', () => {
+    bus.emit('screen:show', { screen: 'credits' });
+  });
+
   const applyAccessibility = (): void => {
     store.reduceFlashing = profile.settings.reduceFlashing;
     store.reduceShake = profile.settings.reduceShake;
@@ -508,6 +524,22 @@ function boot(): void {
   new PadScreenView(store, bus, () => gamepad.readTelemetry(), formatKeyLabel, formatPadLabel);
   new BandScreenView(bus, buildBandUiSnapshot);
   new GearScreenView(bus, buildGearUiSnapshot, () => exportProfileJson(profile));
+  new CalibrationScreenView(
+    bus,
+    () => audio.init().currentTime,
+    () => audio.currentTime(),
+    (when, accent) => audio.playMetronomeClick(when, accent),
+    computeCalibrationOffset,
+  );
+  new CreditsScreenView(bus, (): DisclosureSummary => {
+    const entries = assetsManifest.assets;
+    return {
+      totalAssets: entries.length,
+      aiModels: entries.filter((a) => a.kind === 'model' && a.provenance.aiGenerated).map((a) => a.id),
+      aiAudioCount: entries.filter((a) => a.kind === 'audio' && a.provenance.aiGenerated).length,
+      nonAiCount: entries.filter((a) => !a.provenance.aiGenerated).length,
+    };
+  });
 
   binds.load();
   input.init();

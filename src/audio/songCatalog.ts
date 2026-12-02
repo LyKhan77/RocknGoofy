@@ -39,10 +39,15 @@ export const BUILTIN_SONGS: readonly BuiltinSongMeta[] = [
     title: 'Voltage Overload',
     artist: 'Kiki Voltage & The Goofs',
     bpm: 148,
-    chartUrl: '/assets/songs/voltage-overload/chart.json',
+    chartUrl: './assets/songs/voltage-overload/chart.json',
     isHandAuthored: true,
   },
 ];
+
+/** Convert leading `/assets/...` paths to relative `./assets/...` for itch.io subpath portability. */
+export function resolveRelativeAssetUrl(url: string): string {
+  return url.startsWith('/') ? '.' + url : url;
+}
 
 export function validateSongChart(raw: unknown): SongChartFile | null {
   if (!raw || typeof raw !== 'object') return null;

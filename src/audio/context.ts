@@ -173,7 +173,7 @@ export class AudioEngine {
       'ui-buy',
     ];
     for (const id of ids) {
-      void this.fetchAndDecode(`/assets/audio/sfx/${id}.ogg`);
+      void this.fetchAndDecode(`./assets/audio/sfx/${id}.ogg`);
     }
   }
 
@@ -258,7 +258,7 @@ export class AudioEngine {
 
   playSfx(id: SfxId, gainScale = 1): void {
     if (this.volumes.sfx <= 0.001) return;
-    const url = `/assets/audio/sfx/${id}.ogg`;
+    const url = `./assets/audio/sfx/${id}.ogg`;
     const cached = this.cache.get(url);
     if (cached) {
       this.fireOneShot(cached, this.sfxBus, gainScale);
@@ -269,13 +269,29 @@ export class AudioEngine {
     });
   }
 
+  /** Crisp short WebAudio click at an exact AudioContext timestamp for Latency Calibration. */
+  playMetronomeClick(when: number, accent = false): void {
+    const ctx = this.init();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(accent ? 1320 : 880, when);
+    osc.frequency.exponentialRampToValueAtTime(accent ? 660 : 440, when + 0.045);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(accent ? 0.45 : 0.32, when + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.055);
+    osc.connect(g).connect(this.sfxBus ?? ctx.destination);
+    osc.start(when);
+    osc.stop(when + 0.06);
+  }
+
   /**
    * Plays a festival announcer clip and ducks music by ~4 dB (0.63x) while speaking
    * per audio-bible §6. Interrupts any overlapping announcer line cleanly.
    */
   playVoice(id: VoiceId): void {
     if (this.volumes.voice <= 0.001) return;
-    const url = `/assets/audio/voice/${id}.ogg`;
+    const url = `./assets/audio/voice/${id}.ogg`;
     const run = (buf: AudioBuffer): void => {
       const ctx = this.init();
       if (this.activeVoice) {
@@ -331,7 +347,7 @@ export class AudioEngine {
   }
 
   boo(): void {
-    const url = '/assets/audio/sfx/crowd-boo.ogg';
+    const url = './assets/audio/sfx/crowd-boo.ogg';
     if (this.cache.has(url)) {
       this.playSfx('crowd-boo');
       return;
@@ -355,7 +371,7 @@ export class AudioEngine {
   }
 
   cheer(): void {
-    const url = '/assets/audio/sfx/crowd-cheer.ogg';
+    const url = './assets/audio/sfx/crowd-cheer.ogg';
     if (this.cache.has(url)) {
       this.playSfx('crowd-cheer');
       return;

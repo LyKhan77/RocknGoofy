@@ -1,7 +1,18 @@
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 import type { Locale } from './i18n';
 
-export type ScreenId = 'photo' | 'menu' | 'loading' | 'result' | 'pad' | 'band' | 'creator' | 'gear' | null;
+export type ScreenId =
+  | 'photo'
+  | 'menu'
+  | 'loading'
+  | 'result'
+  | 'pad'
+  | 'band'
+  | 'creator'
+  | 'gear'
+  | 'calibration'
+  | 'credits'
+  | null;
 
 export type NpcSlotRole = 'vocalist' | 'bassist' | 'drummer';
 export type GearTabId = 'guitar' | 'neck' | 'profile';
@@ -9,6 +20,10 @@ export type GearTabId = 'guitar' | 'neck' | 'profile';
 export interface AppEvents {
   // User / UI actions
   'action:startBuiltinSong': { songId: string };
+  'action:startTutorial': void;
+  'action:openCalibration': void;
+  'action:applyCalibration': { offsetMs: number };
+  'action:openCredits': void;
   'action:startDemo': void;
   'action:loadFile': { file: File };
   'action:setVolumes': { music?: number; sfx?: number; voice?: number };

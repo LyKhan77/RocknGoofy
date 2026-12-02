@@ -97,7 +97,7 @@ export class VenueProps {
 
   constructor(scene: THREE.Scene, spec: VenueSpec, initialTier: QualityTier) {
     const draco = new DRACOLoader();
-    draco.setDecoderPath('/draco/');
+    draco.setDecoderPath('./draco/');
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.setDRACOLoader(draco);
 

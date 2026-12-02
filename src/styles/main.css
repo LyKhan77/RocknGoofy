@@ -1462,6 +1462,51 @@ button.lockedItem {
   background: #14111c;
 }
 
+/* ---------- Calibration Wizard & Credits ---------- */
+#calPulse {
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  background: #0b0811;
+  border: 4px solid #000000;
+  box-shadow: 6px 6px 0 #000000;
+  color: var(--volt);
+  transition: transform 60ms ease, background 60ms ease;
+}
+
+#calPulse.beat {
+  animation: calBeat 220ms ease-out;
+}
+
+@keyframes calBeat {
+  0% { transform: scale(1.22); background: var(--volt); color: #000000; box-shadow: 6px 6px 0 var(--magenta); }
+  100% { transform: scale(1); background: #0b0811; color: var(--volt); box-shadow: 6px 6px 0 #000000; }
+}
+
+.creditsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--paper);
+}
+
+.creditsList b {
+  color: var(--volt);
+}
+
+.creditsList code {
+  background: #09060e;
+  border: 1px solid #3c4a61;
+  padding: 1px 5px;
+  font-size: 12px;
+  color: var(--cyan);
+}
+
 /* ---------- Accessibility Mode Overrides (WCAG 2.3.1 & Reduced Motion) ---------- */
 body.reduce-flashing .eqBars i,
 body.reduce-flashing button.primary::after,
