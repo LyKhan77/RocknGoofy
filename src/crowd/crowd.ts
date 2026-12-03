@@ -6,12 +6,11 @@ import {
   BODY_TYPES,
   FACE_IDS,
   HAIR_STYLES,
-  LEGACY_OUTFIT_IDS,
-  garmentsFromLegacy,
   SKIN_PALETTE,
   type CharacterSpec,
 } from '../characters/characterSpec';
 import { buildCharacterRig, type CharacterRig } from '../characters/builder';
+import { pickGarments } from '../characters/lineup';
 import { C_BONE, C_CRIMSON, C_STEEL, type QualityProfile } from '../core/config';
 import { createRng, pick } from '../core/rng';
 import type { GameState } from '../core/store';
@@ -242,7 +241,6 @@ export class CrowdSystem {
     const rng = createRng(0x524f434b);
     for (let i = 0; i < MAX_TIER_A; i++) {
       const body = BODY_TYPES[i % BODY_TYPES.length];
-      const outfitId = LEGACY_OUTFIT_IDS[i % LEGACY_OUTFIT_IDS.length];
       const spec: CharacterSpec = {
         schemaVersion: 2,
         seed: (i + 1) * 7919,
@@ -254,10 +252,10 @@ export class CrowdSystem {
           color: Math.floor(rng() * ART_PALETTE_TINTS.length),
         },
         face: pick(rng, FACE_IDS),
-        ...garmentsFromLegacy(outfitId, Math.floor(rng() * ART_PALETTE_TINTS.length)),
+        ...pickGarments(rng, 'crowd', new Set()),
         accessory: rng() < 0.35 ? pick(rng, ACCESSORY_IDS.slice(1)) : null,
       };
-      const rig = buildCharacterRig(spec);
+      const rig = buildCharacterRig(spec, { lod: 'low', garmentTier: 'toon' });
       // Distribute in two front rows right behind the barricade (z ~ -12.6 to -10.8)
       const row = i % 2;
       const laneFrac = ((i * 0.6180339887) % 1) - 0.5;

@@ -9,6 +9,7 @@ import { buildGuitarMesh } from '../instruments/guitarBuilder';
 import { DEFAULT_GUITAR_SPEC, type GuitarSpec } from '../instruments/guitarSpec';
 import {
   buildAccessoryMesh,
+  buildHairLowLod,
   buildHairMesh,
   createAnimeOutlineMesh,
   getFaceTexture,
@@ -230,7 +231,7 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
   // Curved transparent anime face decal hugging the front of the head sphere below the hairline
   const faceMat = new THREE.MeshBasicMaterial({ map: getFaceTexture(spec.face), transparent: true, depthWrite: false });
   const facePatch = new THREE.Mesh(
-    new THREE.SphereGeometry(0.259, 14, 12, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.26, Math.PI * 0.5),
+    new THREE.SphereGeometry(0.259, lod === 'hero' ? 14 : 8, lod === 'hero' ? 12 : 6, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.26, Math.PI * 0.5),
     faceMat,
   );
   facePatch.scale.set(1.04, 1.06, 1.02);
@@ -242,7 +243,7 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
   for (const sx of [-1, 1]) part(ears, new THREE.SphereGeometry(0.062, 7, 6), sx * 0.25, 0.21, -0.01);
   head.add(new THREE.Mesh(mergeParts(ears), skinMat));
 
-  head.add(buildHairMesh(spec.hair.style, spec.hair.color, isHero));
+  head.add(lod === 'low' ? buildHairLowLod(spec.hair.style, spec.hair.color) : buildHairMesh(spec.hair.style, spec.hair.color, isHero));
   const acc = buildAccessoryMesh(spec.accessory, spec.top.accent);
   if (acc) head.add(acc);
 

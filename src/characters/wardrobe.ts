@@ -514,6 +514,17 @@ function pushScalpLock(
 /**
  * Build one of 12 Anime/Rock HairStyles anchored to scalp (u, v) coordinates with strict 0% face overlap.
  */
+/** Crowd low-LOD hair: one scalp cap in the hair color (bald styles stay bald). ~10× fewer triangles than the full locks. */
+export function buildHairLowLod(style: HairStyle, colorIndex: number): THREE.Group {
+  const grp = new THREE.Group();
+  grp.name = `Hair_${style}`;
+  if (style === 'baldBeard') return grp;
+  const mesh = new THREE.Mesh(createScalpCapGeometry(), makeToonMaterial(ART_PALETTE_TINTS[colorIndex % ART_PALETTE_TINTS.length]));
+  mesh.name = 'HairMain';
+  grp.add(mesh);
+  return grp;
+}
+
 export function buildHairMesh(style: HairStyle, colorIndex: number, includeOutline = false): THREE.Group {
   const grp = new THREE.Group();
   grp.name = `Hair_${style}`;

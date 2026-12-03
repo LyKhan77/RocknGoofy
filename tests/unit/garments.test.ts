@@ -239,3 +239,23 @@ describe('FEET catalog (Task 16)', () => {
     for (const id of [...TOP_IDS, ...BOTTOM_IDS, ...SHOE_IDS]) expect(GARMENT_DEFS[id].placeholder, id).toBeFalsy();
   });
 });
+
+describe('Crowd low LOD (Task 22)', () => {
+  it('low LOD rig stays <= 3k tris and uses only MeshToonMaterial / outline-free meshes', () => {
+    for (const body of BODY_TYPES) {
+      for (const top of TOP_IDS) {
+        const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), role: 'crowd' as const, body, top: { id: top, color: 2, accent: 3 } };
+        const rig = buildCharacterRig(spec, { lod: 'low', garmentTier: 'toon' });
+        let tris = 0;
+        rig.root.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          expect(o.name, `${body}/${top}`).not.toBe('AnimeInkOutline');
+          if (o.name !== 'FaceDecal') expect(o.material, `${body}/${top} ${o.name}`).toBeInstanceOf(THREE.MeshToonMaterial);
+          const g = o.geometry;
+          tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+        });
+        expect(tris, `${body}/${top}`).toBeLessThanOrEqual(3000);
+      }
+    }
+  });
+});
