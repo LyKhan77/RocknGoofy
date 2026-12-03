@@ -79,22 +79,32 @@ describe('Garment shells (Task 8)', () => {
 });
 
 describe('TOP catalog (Task 12)', () => {
-  const topSignature = (id: (typeof TOP_IDS)[number]): number => {
+  // plan: distinct when position.count OR bbox volume differs by more than 5%
+  const topSignature = (id: (typeof TOP_IDS)[number]): [number, number] => {
     const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'regular' as const, top: { id, color: 0, accent: 2 } };
     const rig = buildCharacterRig(spec);
+    rig.root.updateMatrixWorld(true);
     let verts = 0;
+    const box = new THREE.Box3();
     rig.root.traverse((o) => {
-      if (o instanceof THREE.Mesh && o.userData.layer === 2) verts += o.geometry.attributes.position.count;
+      if (o instanceof THREE.Mesh && o.userData.layer === 2) {
+        verts += o.geometry.attributes.position.count;
+        box.expandByObject(o);
+      }
     });
-    return verts;
+    const sz = box.getSize(new THREE.Vector3());
+    return [verts, sz.x * sz.y * sz.z];
   };
 
   it('each TOP has a dedicated builder, zero poke-through on 5 bodies (rest, seated, groove), and a silhouette distinct from bandTee', () => {
     const store = createStore('high', QUALITY_PROFILES.high);
-    const teeSig = topSignature('bandTee');
+    const [teeV, teeVol] = topSignature('bandTee');
     for (const id of TOP_IDS) {
       expect(GARMENT_DEFS[id].placeholder, id).toBeFalsy();
-      if (id !== 'bandTee') expect(Math.abs(topSignature(id) - teeSig) / teeSig, `${id} distinct`).toBeGreaterThan(0.05);
+      if (id !== 'bandTee') {
+        const [v, vol] = topSignature(id);
+        expect(Math.max(Math.abs(v - teeV) / teeV, Math.abs(vol - teeVol) / teeVol), `${id} distinct`).toBeGreaterThan(0.05);
+      }
       for (const body of BODY_TYPES) {
         const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, top: { id, color: 3, accent: 4 } };
         const rig = buildCharacterRig(spec, { attachInstrument: true });

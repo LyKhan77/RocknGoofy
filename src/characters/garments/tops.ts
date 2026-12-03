@@ -117,7 +117,7 @@ export const BAND_TEE = def(
       { pivot: 'torso', geo: bandRing(t.rings[t.rings.length - 1], 0.035, 0.012, radial), fabric: 'cotton', paint: 'color', outline: false },
       ...sleeves(ctx, { upperV: 0.5, offset: 0.026, fit: 0.16, fabric: 'cotton', paint: 'color' }),
     ];
-    if (hero(ctx)) pieces.push({ pivot: 'torso', geo: wrapShape(BURST, t.rings, 0, 0.6 * L, Math.min(1.1, L / 0.84)), fabric: 'cotton', paint: 'accent', outline: false });
+    if (hero(ctx)) pieces.push({ pivot: 'torso', geo: wrapShape(BURST, t.rings, 0, 0.56 * L, 1.7 * Math.min(1, L / 0.84)), fabric: 'cotton', paint: 'accent', outline: false });
     return pieces;
   },
 );
@@ -161,7 +161,8 @@ const STUDDED_VEST = def(
     ];
     if (hero(ctx)) {
       const studs: THREE.Vector3[] = [];
-      for (let row = 0; row < 4; row++) for (const sx of [-1, 1]) for (let col = 0; col < 3; col++) studs.push(front(v.rings, (0.22 + row * 0.15) * L, sx * (0.07 + col * 0.06), 0.006));
+      // dense stud field over both front panels (ref: top-sheet.png)
+      for (let row = 0; row < 7; row++) for (const sx of [-1, 1]) for (let col = 0; col < 4; col++) studs.push(front(v.rings, (0.1 + row * 0.11) * L, sx * (0.05 + col * 0.055), 0.006));
       pieces.push({ pivot: 'torso', geo: mergeAll(dots(studs, () => new THREE.ConeGeometry(0.013, 0.022, 4))), fabric: 'metal', paint: 'fixed', fixedHex: CHROME, outline: false });
       pieces.push({ pivot: 'torso', geo: mergeAll([wrapShape(RECT(0.1, 0.08), v.rings, 0.13, 0.42 * L), wrapShape(RECT(0.08, 0.06), v.rings, -0.12, 0.3 * L)]), fabric: 'canvas', paint: 'accent', outline: false });
     }
@@ -251,12 +252,15 @@ const HAWAIIAN = def(
 
 const RAVER_MESH = def(
   'raverMesh',
-  (ctx) => teeCoverage(ctx, 0.38 * ctx.frame.torsoLen, 0.92 * ctx.frame.torsoLen),
+  (ctx) => ({ ...teeCoverage(ctx, 0.38 * ctx.frame.torsoLen, 0.92 * ctx.frame.torsoLen), upperArm: [0, 0.45] }),
   (ctx) => {
     const L = ctx.frame.torsoLen;
     const radial = radialOf(ctx);
     const m = torsoShell(ctx, 0.38 * L, 0.92 * L, 0.014, 0.02);
-    const pieces: GarmentPiece[] = [{ pivot: 'torso', geo: m.geo, fabric: 'mesh', paint: 'color', outline: true, rings: m.rings }];
+    const pieces: GarmentPiece[] = [
+      { pivot: 'torso', geo: m.geo, fabric: 'mesh', paint: 'color', outline: true, rings: m.rings },
+      ...sleeves(ctx, { upperV: 0.45, offset: 0.014, fit: 0.06, fabric: 'mesh', paint: 'color' }),
+    ];
     const band = ringAt(m.rings, 0.6 * L) ?? m.rings[1];
     const harness: THREE.BufferGeometry[] = [bandRing(band, 0.03, 0.012, radial)];
     for (const sx of [-1, 1]) {
