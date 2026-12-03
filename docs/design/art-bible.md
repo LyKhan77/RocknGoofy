@@ -3,7 +3,7 @@
 ## 1. Arah visual
 
 **Anime / Manga Rock Festival — kombinasi Anime Cel-Shaded × Stylized Photorealistic PBR** (terinspirasi *Hi-Fi RUSH* / *Guilty Gear* / *Persona 5*):
-- **Karakter & Rambut:** Anime Cel-Shaded (2–3 band toon ramp tegas, Fresnel rim-light tajam, *angel-ring* highlight rambut, outline tinta hitam tipis, proporsi stylized heroik).
+- **Karakter — Hybrid (Fase 2):** kulit, wajah & rambut tetap **Anime Cel-Shaded** (toon ramp tegas, outline tinta, mata anime). **Body, pakaian & sepatu** memakai **Stylized Photorealistic PBR** (`MeshPhysicalMaterial` lewat `fabricKit`: cotton, denim, leather, nylon, knit, mesh, rubber, canvas, metal). Body adalah loft procedural per `BodyType` (`src/characters/body/`), pakaian adalah shell offset dari ring body yang sama (`src/characters/garments/`). Spec: `docs/superpowers/specs/2026-12-03-character-pbr-outfit-design.md`.
 - **Alat Musik (Gitar/Bass/Drum/Mic) & Prop Panggung:** Stylized PBR + Cel Accent (`MeshPhysicalMaterial` dengan `clearcoat` kilap cat bodi, `metalness`/`roughness` chrome & kayu terkalibrasi, memantulkan cahaya panggung lewat IBL `PMREM`).
 - **Environment & Lighting:** PBR Atmospheric Stage dengan `THREE.ColorManagement.enabled = true`, IBL environment map, directional shadow map (`PCFShadowMap`) + contact shadows, dan ACES Filmic exposure grading dalam satu mood panggung yang menyatu.
 
@@ -44,7 +44,12 @@ Gitar selalu sekitar 1.3 kali tinggi torso pemainnya, apa pun tipe badannya.
 Satu library dipakai Gitaris, band, crowd tier A, dan crowd tier B.
 
 - **Hair (12 gaya Anime/Rock, 0% overlap wajah via scalp `(u, v)` + tapered ribbon-loft):** Spiky Shonen (default Kiki), Twin-Tails, Wolf-Cut, Pompadour, Visual-Kei, High Ponytail, Mohawk, Long Metal, Rock Afro, Anime Bob, Undercut Flame, Bald + Beard.
-- **Outfit (6):** metalhead (kaos band), punk (rompi), raver neon (glow stick), kemeja Hawaii + topi bucket, hoodie, kostum maskot dino.
+- **Outfit tersegmen (Fase 2), 25 item:**
+  - **TOP (10):** Band Tee, Leather Jacket, Studded Vest, Hoodie, Hawaiian, Raver Mesh, Varsity, Tank Top, Gakuran, Dino Hoodie.
+  - **BOTTOM (8):** Skinny/Ripped/Baggy Jeans, Cargo, Leather Pants, Plaid Skirt (+legging), Shorts (+fishnet), Track Pants.
+  - **FEET (7):** High-Tops, Low Canvas, Combat Boots, Platform Creepers, Skate Shoes, Knee Boots, Chelsea Boots.
+  - Tiap segmen punya warna utama + aksen. Outfit v1 lama dipetakan lewat `V1_OUTFIT_MAP`.
+  - Crowd tier A memakai LOD `low` (≤ 3k tris, material toon, rambut berupa cap).
 - **Accessory (3):** kacamata hitam, headband, topi.
 - **Prop role (rebuilt via `img2threejs` + `MeshPhysicalMaterial` PBR, diekspor ke `exports/glb/*.glb`):** mic & boom stand ber-grille kawat + kabel XLR spiral, bass offset 4-senar, drum kit 5-piece crimson lacquer + simbal hammered brass. Menempel terpisah dari karakter.
 
