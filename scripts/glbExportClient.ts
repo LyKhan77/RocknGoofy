@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { buildCharacterRig } from '../src/characters/builder';
-import { DEFAULT_KIKI_SPEC } from '../src/characters/characterSpec';
+import { BODY_TYPES, cloneCharacterSpec, DEFAULT_KIKI_SPEC } from '../src/characters/characterSpec';
 import { buildStandaloneBassMesh } from '../src/instruments/bassBuilder';
 import { buildStandaloneDrumKitMesh } from '../src/instruments/drumKitBuilder';
 import { buildStandaloneGuitarMesh } from '../src/instruments/guitarBuilder';
@@ -92,6 +92,10 @@ export async function runGlbExport(renderSheet: boolean): Promise<{
       name: 'character-kiki',
       build: () => buildCharacterRig(DEFAULT_KIKI_SPEC, { attachInstrument: true, guitar: DEFAULT_GUITAR_SPEC }).root,
     },
+    ...BODY_TYPES.map((body) => ({
+      name: `character-${body}`,
+      build: () => buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body }, { attachInstrument: true, guitar: DEFAULT_GUITAR_SPEC }).root,
+    })),
     {
       name: 'amp-dial-3d',
       build: () => buildAmpHudModel().root,

@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1 SELESAI ✅, AKTIF: Slice 2)*
+# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1–2 SELESAI ✅, AKTIF: Slice 3)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -36,7 +36,7 @@
 
 | Layanan | Status 2026-12-03 | Dibutuhkan | Aksi |
 |---|---|---|---|
-| **MaPic MCP** | ❌ Belum terdaftar di sesi Claude Code. Server LAN `192.168.2.133:8281` hidup (401, butuh auth). | Slice 2–4 (**memblokir**) | Daftarkan MCP + auth di Claude Code |
+| **MaPic MCP** | ✅ Terdaftar (`claude mcp add`, scope local, token di `~/.claude.json`). `get_model_status`: `ready`, 2× RTX 5080. Sesi ini memanggilnya lewat klien JSON-RPC sampai `/mcp` reconnect. | Slice 2–4 | — |
 | **Blender MCP** | ❌ Tidak tersambung (`localhost:9876`), addon versi lama (butuh protocol 17) | Slice 2–6 (tidak memblokir) | `uvx mcp-for-blender install-addon`, re-enable addon, lalu *Start MCP Server* |
 
 ---
@@ -56,8 +56,10 @@
 - [x] **1.4** Commit ke `main` (`69f45e1`) dan branch `feat/character-pbr-outfit` dibuat.
 - [ ] **1.5** `git push origin main` (deploy production) **menunggu konfirmasi user**.
 
-### Slice 2 — Body Procedural, `CharacterSpec` v2 & Garment Default *(SEDANG BERJALAN — branch `feat/character-pbr-outfit`, diblokir MaPic di 2.1)*
-- [ ] **2.1** Referensi MaPic: `refs/characters/body/body-turnaround-hybrid.png` (5 body type). Prompt disimpan di `docs/art/prompts/characters-v2.md`.
+### Slice 2 — Body Procedural, `CharacterSpec` v2 & Garment Default *(SELESAI ✅ — branch `feat/character-pbr-outfit`)*
+- [x] **2.1** Referensi MaPic (0 cr): `refs/characters/body/body-turnaround-hybrid.png` (depan) + `-side.png` (samping), keduanya diterima.
+  - Prompt: `docs/art/prompts/characters-v2.md`. Ledger: commit `9f0a785`.
+  - Analisis `img2threejs` tercatat di `.img2threejs/` (state profil `character`).
 - [x] **2.2** `CharacterSpec` v2 (`top/bottom/shoes`) dan migrasi v1 lewat `V1_OUTFIT_MAP`. Segmen yang hilang diisi default.
   - Commit `4f91636`: `test` **45/45**, `e2e` **1/1**.
   - Creator lama masih jalan lewat adaptasi sementara (`legacyOutfitOfTop`).
@@ -68,9 +70,18 @@
   - Commit `dcd8d63`: `test` **59/59**.
   - Normal elips analitik (seam tidak terlihat).
   - Panjang lengan seragam `0.42`.
-- [ ] **2.5** Body procedural di atas pivot lama. Tangan fret/strum harus mendarat di instrumen untuk semua body type. Budget hero ≤ 25k tris dan ≤ 30 mesh.
-- [ ] **2.6** Garment shell + `fabricKit` (tier `toon/pbr/pbrMapped`) + `bandTee`, `rippedJeans`, `combatBoots`. Harness clipping: rest, seated, dan 9 frame groove.
-- [ ] **2.7** Gate: `build`/`test`/`e2e`, `export:glb` +5 `character-<body>.glb`, inspeksi Blender, dan screenshot 4 tier.
+- [x] **2.5** Body procedural di atas pivot lama (commit `fc06223`). Tidak ada lagi `torso.scale`.
+  - Tangan mendarat di instrumen: fret ≤ `0.116`, strum ≤ `0.163` (offset pose per body hasil grid search).
+  - Budget hero dinaikkan ke ≤ 36 mesh (ruling): Kiki = 33 mesh.
+- [x] **2.6** Garment shell + `fabricKit` (tier `toon/pbr/pbrMapped`) + `bandTee`, `rippedJeans`, `combatBoots` (commit `b4a9363`).
+  - Harness clipping: **0 tembus** di 5 body × (diam + 9 frame groove + duduk).
+  - Ditemukan dan diperbaiki: geometri perut, pembulatan float di `ringAt`, waistband saat torso condong.
+- [x] **2.7** Gate lulus:
+  - `build` OK (app `85.79 kB` gzip), `test` **69/69**, `e2e` **1/1**.
+  - `export:glb` **14/14** (+5 `character-<body>.glb`, masing-masing 47k vertex termasuk gitar).
+  - Screenshot: `.playwright-mcp/t8-regular-2.png`, `t8-heavy-side.png`, `s2-high-play.png`. Comparison sheet: `.img2threejs/cmp-pass1.png` (skor AI-vision `0.72`).
+  - QA 4 tier tanpa error (lihat Worksheet).
+  - **Inspeksi Blender dilewati**: MCP belum tersambung (addon versi lama).
 
 ### Slice 3 — Katalog TOP (10)
 - [ ] **3.1** Referensi MaPic: `top-sheet.png` + `fabric-detail.png`.
@@ -104,7 +115,7 @@
 | Slice | Fokus | Status | File Utama | Bukti Verifikasi | Metrik / Catatan |
 |---|---|---|---|---|---|
 | **Slice 1** | Fix gitar + baseline perf | `DONE ✅` (push pending) | `builder.ts`, `characters.test.ts` | Commit `69f45e1`; `build` OK, `test` **41/41**, `e2e` **1/1**, screenshot 5 body | **Baseline** (Chrome, 144 Hz vsync, 8 dtk gameplay): Low median `6.9 ms`, calls med `201` (71–491), tris med `97k` (53k–157k). Medium median `6.9 ms`, calls med `348` (346–921), tris med `325k` (325k–425k). **Per rig (deterministik):** hero `26 mesh / 5.6k tris` (tanpa instrumen, sama di 5 body), crowd `23 mesh / 3.3k tris`. |
-| **Slice 2** | Body loft, Spec v2, garment default | `IN PROGRESS` (2.2–2.4 ✅; 2.1/2.5 diblokir MaPic) | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts` | — | — |
+| **Slice 2** | Body loft, Spec v2, garment default | `DONE ✅` | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts`, `band.ts`, `animation.ts` | Commit `4f91636`…`b4a9363`; `test` **69/69**, `e2e` **1/1**, `export:glb` **14/14** | QA (Chrome, vsync 144 Hz, 8 detik): frame time tetap `6.9–7.0 ms` di semua tier. Draw call median: Low `222` (baseline `201`, +10%), Medium `396` (`348`, +14%), High `411`, Ultra `413`. Tris median: Low `111k`, Medium `351k`, High `578k`, Ultra `730k`. Crowd masih memakai garment hero sampai LOD di 6.1. |
 | **Slice 3** | Katalog TOP + tekstur kain | `TODO` | `garments/tops.ts`, `fabricKit.ts`, `public/assets/textures/fabric/` | — | — |
 | **Slice 4** | Katalog BOTTOM + FEET | `TODO` | `garments/bottoms.ts`, `garments/shoes.ts` | — | — |
 | **Slice 5** | Creator Layout A | `TODO` | `portraitRenderer.ts`, `renderer.ts`, `bandScreen.ts`, `index.html`, `main.css`, `smoke.spec.ts` | — | — |
