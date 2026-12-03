@@ -130,8 +130,8 @@ const CARGO_PANTS = def('cargoPants', (ctx) => {
 const TRACK_PANTS = def('trackPants', (ctx) => {
   const p = pants(ctx, { fabric: 'nylon', paint: 'color', thighFit: 0.13, shinFit: 0.13 });
   for (const [side, sx] of SIDES) {
-    // double side stripes, track-suit style
-    for (const dz of [-0.022, 0.022]) {
+    // double side stripes, track-suit style (hero detail)
+    for (const dz of hero(ctx) ? [-0.022, 0.022] : []) {
       const t = sideStrip(p.thighs[side], sx, -0.02, -ctx.frame.thighLen - 0.02, 0.016);
       t.translate(0, 0, dz);
       const sh = sideStrip(p.shins[side], sx, 0.01, -ctx.frame.shinLen * 0.5, 0.016);
@@ -139,7 +139,7 @@ const TRACK_PANTS = def('trackPants', (ctx) => {
       p.pieces.push({ pivot: `hip${side}`, geo: t, fabric: 'nylon', paint: 'accent', outline: false });
       p.pieces.push({ pivot: `knee${side}`, geo: sh, fabric: 'nylon', paint: 'accent', outline: false });
     }
-    p.pieces.push({ pivot: `knee${side}`, geo: bandRing(p.shins[side][p.shins[side].length - 1], 0.05, 0.004, radialOf(ctx)), fabric: 'knit', paint: 'color', outline: false });
+    p.pieces.push({ pivot: `knee${side}`, geo: bandRing(p.shins[side][p.shins[side].length - 1], 0.05, 0.004, radialOf(ctx)), fabric: 'nylon', paint: 'color', outline: false });
   }
   // elastic knit waistband + drawstring cords
   const r = bodyRings(ctx.frame, ctx.hipY).pelvis;
@@ -149,7 +149,11 @@ const TRACK_PANTS = def('trackPants', (ctx) => {
     c.translate(sx * 0.035, top.y - 0.08, (top.cz ?? 0) + top.rz + 0.012);
     return c;
   });
-  p.pieces.push({ pivot: 'pelvis', geo: mergeAll([bandRing({ ...top, y: top.y - 0.02 }, 0.07, 0.008, radialOf(ctx)), ...cords]), fabric: 'knit', paint: 'accent', outline: false });
+  p.pieces.push(
+    hero(ctx)
+      ? { pivot: 'pelvis', geo: mergeAll([bandRing({ ...top, y: top.y - 0.02 }, 0.07, 0.008, radialOf(ctx)), ...cords]), fabric: 'nylon', paint: 'accent', outline: false }
+      : { pivot: 'pelvis', geo: bandRing({ ...top, y: top.y - 0.02 }, 0.07, 0.008, radialOf(ctx)), fabric: 'nylon', paint: 'color', outline: false },
+  );
   return p.pieces;
 });
 
@@ -207,7 +211,10 @@ const PLAID_SKIRT = def('plaidSkirt', (ctx) => {
   const stripeB = ringAt(rings, rings[2].y + 0.04)!;
   return [
     { pivot: 'pelvis', geo: skirt, fabric: 'cotton', paint: 'color', outline: true, rings, drape: ctx.seated, enclosesThighs: true },
-    { pivot: 'pelvis', geo: mergeAll([bandRing(stripeA, 0.025, 0.004, radial * 2), bandRing(stripeB, 0.02, 0.004, radial * 2), bandRing(rings[0], 0.045, 0.006, radial)]), fabric: 'cotton', paint: 'accent', outline: false, drape: ctx.seated },
+    // tartan stripes are hero detail; the waistband alone stays on low LOD, in the skirt color
+    hero(ctx)
+      ? { pivot: 'pelvis', geo: mergeAll([bandRing(stripeA, 0.025, 0.004, radial * 2), bandRing(stripeB, 0.02, 0.004, radial * 2), bandRing(rings[0], 0.045, 0.006, radial)]), fabric: 'cotton', paint: 'accent', outline: false, drape: ctx.seated }
+      : { pivot: 'pelvis', geo: bandRing(rings[0], 0.045, 0.006, radial), fabric: 'cotton', paint: 'color', outline: false, drape: ctx.seated },
     ...tights(ctx, 'knit', 0x0e0a14),
   ];
 });

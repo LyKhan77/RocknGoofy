@@ -323,3 +323,55 @@ describe('Clipping across every role idle loop (final review #2)', () => {
     }
   }, 120000);
 });
+
+describe('Mesh budget across the catalog (final review #3)', () => {
+  const meshCount = (root: THREE.Object3D, skip: THREE.Object3D | null): number => {
+    let n = 0;
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === skip) return;
+      n++;
+    });
+    return n;
+  };
+
+  it('every TOP × BOTTOM × FEET combination stays within the hero budget (<= 36 meshes, instrument excluded)', () => {
+    let worst = 0;
+    for (const top of TOP_IDS) for (const bottom of BOTTOM_IDS) for (const shoes of SHOE_IDS) {
+      const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'heavy' as const, top: { id: top, color: 2, accent: 3 }, bottom: { id: bottom, color: 1, accent: 5 }, shoes: { id: shoes, color: 0, accent: 2 } };
+      const rig = buildCharacterRig(spec, { attachInstrument: true });
+      const n = meshCount(rig.root, rig.instrument);
+      worst = Math.max(worst, n);
+      expect(n, `${top}/${bottom}/${shoes}`).toBeLessThanOrEqual(36);
+    }
+    expect(worst).toBeGreaterThan(0);
+  }, 120000);
+
+  // pre-Fase-2 hero = 26 meshes; Low tier may add at most 2 (4 members → ≤ +8 draw calls, ~4% of Low's ~200)
+  it('Low-tier band members (lod low) stay within 2 meshes of the pre-Fase-2 baseline (26) for every combination', () => {
+    for (const top of TOP_IDS) for (const bottom of BOTTOM_IDS) for (const shoes of SHOE_IDS) {
+      const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), top: { id: top, color: 2, accent: 3 }, bottom: { id: bottom, color: 1, accent: 5 }, shoes: { id: shoes, color: 0, accent: 2 } };
+      const rig = buildCharacterRig(spec, { attachInstrument: true, lod: 'low', garmentTier: 'toon' });
+      expect(meshCount(rig.root, rig.instrument), `${top}/${bottom}/${shoes}`).toBeLessThanOrEqual(28);
+    }
+  }, 120000);
+
+  it('BandRig builds members with lod low on the toon (Low) tier but keeps hero hair and ink outlines', () => {
+    const scene = new THREE.Scene();
+    const band = new BandRig(scene, generateBandLineup(DEFAULT_KIKI_SPEC, { vocalist: 1, bassist: 2, drummer: 3 }), DEFAULT_GUITAR_SPEC, new EventBus());
+    band.setGarmentTier('toon');
+    let gtr: THREE.Object3D | null = null;
+    scene.traverse((o) => { if (o.name.startsWith('char_guitarist_')) gtr = o; });
+    let outlines = 0;
+    let hairLocks = 0;
+    gtr!.traverse((o) => {
+      if (o.name === 'AnimeInkOutline') outlines++;
+      if (o instanceof THREE.Mesh && o.name === 'HairMain') hairLocks += o.geometry.attributes.position.count;
+    });
+    expect(outlines).toBeGreaterThan(0);
+    expect(hairLocks).toBeGreaterThan(1000); // full locks, not the crowd cap
+    let laces = 0;
+    gtr!.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.layer === 3) laces++; });
+    expect(laces).toBeLessThanOrEqual(4); // shoes: leather + rubber per foot, no laces/eyelets
+  });
+});

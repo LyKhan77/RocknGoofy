@@ -144,8 +144,8 @@ describe('Procedural body rig (Task 7)', () => {
 
   function handCenter(el: THREE.Object3D): THREE.Vector3 {
     const hand = el.getObjectByName('Hand');
-    if (!hand) throw new Error('no Hand mesh under elbow');
-    return new THREE.Box3().setFromObject(hand).getCenter(new THREE.Vector3());
+    if (!hand) throw new Error('no Hand marker under elbow');
+    return hand instanceof THREE.Mesh ? new THREE.Box3().setFromObject(hand).getCenter(new THREE.Vector3()) : hand.getWorldPosition(new THREE.Vector3());
   }
 
   it('builds every body type with identity torso scale', () => {

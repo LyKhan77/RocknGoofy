@@ -130,19 +130,19 @@ export class BandRig {
       this.membersGroup.remove(old);
     }
 
-    this.singer = buildCharacterRig(lineup.vocalist, { garmentTier });
+    this.singer = buildCharacterRig(lineup.vocalist, { garmentTier, lod: this.lod() });
     this.singer.root.position.set(0.3, DECK_Y, -21.5);
     this.singer.root.rotation.y = 0.04;
     this.singer.baseY = DECK_Y;
 
     this.buildGuitarist(lineup.guitarist);
 
-    this.bassist = buildCharacterRig(lineup.bassist, { attachInstrument: true, garmentTier });
+    this.bassist = buildCharacterRig(lineup.bassist, { attachInstrument: true, garmentTier, lod: this.lod() });
     this.bassist.root.position.set(9, DECK_Y, -25);
     this.bassist.root.rotation.y = -0.32;
     this.bassist.baseY = DECK_Y;
 
-    this.drummer = buildCharacterRig(lineup.drummer, { seated: true, garmentTier });
+    this.drummer = buildCharacterRig(lineup.drummer, { seated: true, garmentTier, lod: this.lod() });
     this.drummer.root.position.set(0, RISER_Y, -38.4);
     this.drummer.baseY = RISER_Y;
 
@@ -152,8 +152,13 @@ export class BandRig {
 
   private instrumentVisible = true;
 
+  /** Low tier (toon garments) also drops garment detail pieces so band draw calls stay at the pre-Fase-2 level. */
+  private lod(): 'hero' | 'low' {
+    return this.garmentTier === 'toon' ? 'low' : 'hero';
+  }
+
   private buildGuitarist(spec: CharacterSpec): void {
-    this.gtr = buildCharacterRig(spec, { attachInstrument: true, guitar: this.guitar, garmentTier: this.garmentTier });
+    this.gtr = buildCharacterRig(spec, { attachInstrument: true, guitar: this.guitar, garmentTier: this.garmentTier, lod: this.lod() });
     this.gtr.root.position.set(-9, DECK_Y, -25);
     this.gtr.root.rotation.y = this.previewYaw;
     this.gtr.baseY = DECK_Y;

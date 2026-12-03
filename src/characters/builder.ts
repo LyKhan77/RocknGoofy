@@ -22,7 +22,7 @@ import { FABRIC_PRESETS } from './garments/fabricKit';
 import type { LoftRing } from './body/loft';
 import type { RigPivot } from './garments/types';
 import { BODY_FRAMES, type BodyFrame } from './body/bodyFrame';
-import { buildBodyGeometries, HEAD_Y_FRAC, mirrorX, SHOULDER_Y_FRAC } from './body/bodyMesh';
+import { buildBodyGeometries, HAND_CENTER, HEAD_Y_FRAC, mirrorX, SHOULDER_Y_FRAC } from './body/bodyMesh';
 import type { CharacterLod, GarmentMaterialTier } from './garments/types';
 
 export interface ArmJoint {
@@ -144,7 +144,7 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
       if (p.rings) b.shells.push(p.rings);
       if (p.drape) b.drape = true;
       if (p.enclosesThighs) b.enclosesThighs = true;
-      if (p.outline && isHero && lod === 'hero') b.outline.push(p.geo);
+      if (p.outline && isHero) b.outline.push(p.geo); // band members keep ink outlines on every tier
     }
     const ident = new THREE.Matrix4();
     for (const [pivot, m] of buckets) {
@@ -243,7 +243,8 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
   for (const sx of [-1, 1]) part(ears, new THREE.SphereGeometry(0.062, 7, 6), sx * 0.25, 0.21, -0.01);
   head.add(new THREE.Mesh(mergeParts(ears), skinMat));
 
-  head.add(lod === 'low' ? buildHairLowLod(spec.hair.style, spec.hair.color) : buildHairMesh(spec.hair.style, spec.hair.color, isHero));
+  // crowd low LOD gets the hair cap; band members always keep their full hairstyle
+  head.add(lod === 'low' && !isHero ? buildHairLowLod(spec.hair.style, spec.hair.color) : buildHairMesh(spec.hair.style, spec.hair.color, isHero));
   const acc = buildAccessoryMesh(spec.accessory, spec.top.accent);
   if (acc) head.add(acc);
 
@@ -262,9 +263,10 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
     pivots[`el${side}`] = el;
     addSkin(sh, flip(skin.upperArm));
     addSkin(el, flip(skin.foreArm));
-    const hand = new THREE.Mesh(flip(skin.hand), skinMat);
+    addSkin(el, flip(skin.hand)); // merged with the forearm skin: one draw call per arm
+    const hand = new THREE.Object3D(); // palm-centre marker for instrument grip checks
     hand.name = 'Hand';
-    hand.userData.layer = 0;
+    hand.position.set(0, -HAND_CENTER, 0);
     el.add(hand);
     arms.push({ sh, el });
   }

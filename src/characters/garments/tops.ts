@@ -90,7 +90,7 @@ function sleeves(ctx: GarmentContext, o: SleeveOpts): GarmentPiece[] {
     if (o.foreV) {
       const fore = shellFromFrame(r.foreArm, [vAtY(r.foreArm, 0.03), o.foreV], o.offset, o.fit, radial);
       out.push({ pivot: `el${side}`, geo: fore.geo, fabric: o.fabric, paint: o.paint, outline: false, rings: fore.rings });
-      const c = o.cuff ?? { fabric: o.fabric, paint: o.paint };
+      const c = hero(ctx) ? (o.cuff ?? { fabric: o.fabric, paint: o.paint }) : { fabric: o.fabric, paint: o.paint }; // low LOD: cuff merges into the sleeve
       out.push({ pivot: `el${side}`, geo: bandRing(fore.rings[fore.rings.length - 1], 0.04, 0.008, radial), fabric: c.fabric, paint: c.paint, outline: false });
     } else {
       const c = o.cuff ?? { fabric: o.fabric, paint: o.paint };
@@ -305,7 +305,7 @@ const VARSITY = def(
     if (hero(ctx)) {
       const snaps = [0.12, 0.3, 0.48, 0.66].map((y) => front(j.rings, y * L, 0, 0.006));
       pieces.push({ pivot: 'torso', geo: mergeAll(dots(snaps, () => new THREE.CylinderGeometry(0.014, 0.014, 0.008, 10))), fabric: 'metal', paint: 'fixed', fixedHex: CHROME, outline: false });
-      pieces.push({ pivot: 'torso', geo: wrapShape(BURST, j.rings, -0.14, 0.62 * L, 0.6, 0.006), fabric: 'canvas', paint: 'accent', outline: false });
+      pieces.push({ pivot: 'torso', geo: wrapShape(BURST, j.rings, -0.14, 0.62 * L, 0.6, 0.006), fabric: 'knit', paint: 'accent', outline: false }); // chenille patch shares the rib-band material
     }
     return pieces;
   },

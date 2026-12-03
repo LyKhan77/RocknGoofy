@@ -97,7 +97,9 @@ function shoe(ctx: GarmentContext, o: ShoeOpts): GarmentPiece[] {
           eyelets.push(e);
         }
       }
-      out.push({ pivot, geo: mergeAll(laces), fabric: 'cotton', paint: o.laces.paint, fixedHex: o.laces.fixedHex, outline: false });
+      // white laces share the sole material, same-color laces share the upper: fewer draw calls
+      const laceFabric: FabricKind = o.laces.paint === 'fixed' ? 'rubber' : o.laces.paint === o.upper.paint ? o.upper.fabric : 'cotton';
+      out.push({ pivot, geo: mergeAll(laces), fabric: laceFabric, paint: o.laces.paint, fixedHex: o.laces.fixedHex, outline: false });
       if (o.laces.eyelets) out.push({ pivot, geo: mergeAll(eyelets), fabric: 'metal', paint: 'fixed', fixedHex: CHROME, outline: false });
     }
     if (o.extras) out.push(...o.extras(ctx, shaftRings, side));
@@ -137,11 +139,12 @@ const SKATE_SHOES = def('skateShoes', undefined, (ctx) =>
     toeCap: 0.03,
     laces: { paint: 'accent' },
     extras: (c, _s, side) => {
-      // padded tongue
+      if (c.lod !== 'hero') return [];
+      // padded tongue (shares the accent lace material)
       const t = new THREE.BoxGeometry(0.07, 0.09, 0.03);
       t.rotateX(-0.4);
       t.translate(0, c.kneeDeckY + 0.055 + 0.15, 0.06);
-      return [{ pivot: `knee${side}`, geo: t, fabric: 'canvas', paint: 'accent', outline: false }];
+      return [{ pivot: `knee${side}`, geo: t, fabric: 'cotton', paint: 'accent', outline: false }];
     },
   }),
 );
