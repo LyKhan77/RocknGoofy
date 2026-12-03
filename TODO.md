@@ -108,8 +108,8 @@
   - 0 placeholder.
 
 ### Slice 5 — Character Creator Layout A
-- [ ] **5.1** Thumbnail 3D per segmen (`PortraitRenderer.renderSegmentThumb` + `pump()`, 128², di-cache).
-- [ ] **5.2** Kamera per segmen (`setCreatorFocus(tab)`, lerp 0.35 detik, snap bila `reduceShake`).
+- [x] **5.1** Thumbnail 3D per segmen (`PortraitRenderer.renderSegmentThumb` + `pump()`, 128², di-cache). Commit `742eb4b`, `test` **79/79**.
+- [x] **5.2** Kamera per segmen (`setCreatorFocus(tab)`, lerp 0.35 detik, snap bila `reduceShake`). Commit `44a06bf`. Verifikasi visual menunggu UI di 5.3.
 - [ ] **5.3** UI tab, grid kartu, warna utama/aksen, hover try-on, `Q/E` + LB/RB. E2E: hover tidak ikut tersimpan.
 - [ ] **5.4** Gate: screenshot tiap tab (High/Low) + navigasi keyboard penuh.
 
@@ -130,7 +130,7 @@
 | **Slice 2** | Body loft, Spec v2, garment default | `DONE ✅` | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts`, `band.ts`, `animation.ts` | Commit `4f91636`…`b4a9363`; `test` **69/69**, `e2e` **1/1**, `export:glb` **14/14** | QA (Chrome, vsync 144 Hz, 8 detik): frame time tetap `6.9–7.0 ms` di semua tier. Draw call median: Low `222` (baseline `201`, +10%), Medium `396` (`348`, +14%), High `411`, Ultra `413`. Tris median: Low `111k`, Medium `351k`, High `578k`, Ultra `730k`. Crowd masih memakai garment hero sampai LOD di 6.1. |
 | **Slice 3** | Katalog TOP + tekstur kain | `DONE ✅` (3.2 ditunda) | `garments/tops.ts`, `fabricKit.ts`, `loft.ts`, `bodyMesh.ts` | Commit `8d349e3`, `ce1ab93`; `test` **75/75**, `e2e` **1/1**, GLB **17/17** | Skor AI-vision per item `0.65–0.8`. Risiko terbuka: belum ada tekstur kain (Blender). |
 | **Slice 4** | Katalog BOTTOM + FEET | `DONE ✅` (4.1 tertunda) | `garments/bottoms.ts`, `garments/shoes.ts`, `tests/unit/helpers/clearance.ts` | Commit `be53b3e`, `5d30ffe`; `test` **79/79**, `e2e` **1/1**, GLB **17/17** | 25/25 item punya builder khusus. Risiko: BOTTOM/FEET belum dibandingkan dengan gambar referensi (MaPic gagal). |
-| **Slice 5** | Creator Layout A | `TODO` | `portraitRenderer.ts`, `renderer.ts`, `bandScreen.ts`, `index.html`, `main.css`, `smoke.spec.ts` | — | — |
+| **Slice 5** | Creator Layout A | `IN PROGRESS` (5.1–5.2 ✅; lanjut 5.3 UI) | `portraitRenderer.ts`, `renderer.ts`, `bandScreen.ts`, `index.html`, `main.css`, `smoke.spec.ts` | — | — |
 | **Slice 6** | LOD crowd, QA, ekspor, docs, merge | `TODO` | `crowd.ts`, `DESIGN.md`, `art-bible.md`, `roadmap.md` | — | — |
 
 ### Keputusan Desain (dari sesi brainstorming 2026-12-03)
