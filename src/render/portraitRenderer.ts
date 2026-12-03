@@ -1,8 +1,16 @@
 import * as THREE from 'three';
 import { buildCharacterRig } from '../characters/builder';
-import { ART_PALETTE_TINTS, type CharacterSpec } from '../characters/characterSpec';
+import {
+  ART_PALETTE_TINTS,
+  cloneCharacterSpec,
+  type CharacterSpec,
+  type GarmentId,
+  type GarmentSegment,
+} from '../characters/characterSpec';
+import { SEGMENT_LAYER } from '../characters/garments/build';
 
 const PORTRAIT_SIZE = 256;
+const THUMB_SIZE = 128;
 
 const ROLE_BG: Record<CharacterSpec['role'], [string, string, string]> = {
   guitarist: ['#2b0a28', '#ff2e93', '#ffe600'],
@@ -69,6 +77,62 @@ export class PortraitRenderer {
     } catch {
       return null;
     }
+  }
+
+  private readonly thumbs = new Map<string, string>();
+  private readonly queue: { key: string; spec: CharacterSpec; segment: GarmentSegment }[] = [];
+
+  /**
+   * Cached 3D thumbnail of one garment worn on the creator's current body (spec §5.5).
+   * Returns '' while the render is queued or when no WebGL context exists; call pump() each frame.
+   */
+  renderSegmentThumb(base: CharacterSpec, segment: GarmentSegment, id: GarmentId): string {
+    const pick = base[segment];
+    const key = [segment, id, pick.color, pick.accent, base.body, base.skinTone].join(':');
+    const hit = this.thumbs.get(key);
+    if (hit) return hit;
+    if (typeof document === 'undefined') return '';
+    if (!this.queue.some((q) => q.key === key)) {
+      const spec = { ...cloneCharacterSpec(base), role: 'vocalist', [segment]: { ...pick, id } } as CharacterSpec;
+      this.queue.push({ key, segment, spec });
+    }
+    return '';
+  }
+
+  /** Render at most one queued thumbnail (keeps the creator hitch-free); true when one was produced. */
+  pump(): boolean {
+    const job = this.queue.shift();
+    if (!job) return false;
+    const renderer = this.ensureRenderer();
+    if (!renderer) {
+      this.queue.splice(0);
+      return false;
+    }
+    const rig = buildCharacterRig(job.spec);
+    rig.root.rotation.y = 0.35;
+    this.scene.add(rig.root);
+    rig.root.updateMatrixWorld(true);
+    const layer = SEGMENT_LAYER[job.segment];
+    const box = new THREE.Box3();
+    rig.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && typeof o.userData.layer === 'number' && Math.ceil(o.userData.layer) === layer) box.expandByObject(o);
+    });
+    const c = box.getCenter(new THREE.Vector3());
+    const span = Math.max(...box.getSize(new THREE.Vector3()).toArray(), 0.4) * 1.25;
+    this.cam.position.set(c.x, c.y + span * 0.08, c.z + span * 1.9);
+    this.cam.lookAt(c);
+    renderer.setClearColor(0x1a1326, 1);
+    renderer.render(this.scene, this.cam);
+    const out = document.createElement('canvas');
+    out.width = THUMB_SIZE;
+    out.height = THUMB_SIZE;
+    out.getContext('2d')?.drawImage(renderer.domElement, 0, 0, THUMB_SIZE, THUMB_SIZE);
+    this.thumbs.set(job.key, out.toDataURL('image/png'));
+    this.scene.remove(rig.root);
+    rig.root.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+    return true;
   }
 
   renderPortrait(spec: CharacterSpec): string {
