@@ -1,6 +1,20 @@
 import * as THREE from 'three';
 import type { GameState } from '../core/store';
 import type { CharacterRig } from './builder';
+import type { BodyType } from './characterSpec';
+
+/**
+ * Per-body [shoulder.x, elbow.x] offsets for the base fret/strum pose so hands land on the
+ * constant-size instrument (spec §5.4). Solved by grid search against the neck centre line
+ * and guitar/bass body centre (tests/unit/body.test.ts); choreography actions are unchanged.
+ */
+const ARM_POSE_OFFSET: Record<BodyType, { fret: [number, number]; strum: [number, number] }> = {
+  skinny: { fret: [0.5, -0.6], strum: [0.55, -0.3] },
+  regular: { fret: [-0.3, -0.6], strum: [0.35, -0.05] },
+  heavy: { fret: [-0.8, -0.05], strum: [-0.25, 0.9] },
+  tall: { fret: [0.4, -0.6], strum: [0.35, 0.2] },
+  short: { fret: [-0.45, -0.6], strum: [0.4, -0.35] },
+};
 
 export type GuitaristAction = 'strum' | 'windmill' | 'kneelSolo' | 'flinch' | 'overdrive';
 export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick';
@@ -140,11 +154,12 @@ export function updateGuitaristOrBassist(
 
   // Fret-hand IK (left arm) + strum arm (right arm)
   const fretWalk = Math.sin(t * 2.8 + ph) * 0.16;
-  rig.arms[0].sh.rotation.set(-0.84, 0, 0.24 + fretWalk * 0.45);
-  rig.arms[0].el.rotation.set(-0.88, 0, 0.48 + fretWalk);
+  const po = ARM_POSE_OFFSET[rig.spec.body];
+  rig.arms[0].sh.rotation.set(-0.84 + po.fret[0], 0, 0.24 + fretWalk * 0.45);
+  rig.arms[0].el.rotation.set(-0.88 + po.fret[1], 0, 0.48 + fretWalk);
 
-  rig.arms[1].sh.rotation.set(-0.58 + Math.sin(t * sp * 4.4 + ph) * (0.18 + mid * 0.28), 0, -0.26);
-  rig.arms[1].el.rotation.set(-0.92, 0, -0.58);
+  rig.arms[1].sh.rotation.set(-0.58 + po.strum[0] + Math.sin(t * sp * 4.4 + ph) * (0.18 + mid * 0.28), 0, -0.26);
+  rig.arms[1].el.rotation.set(-0.92 + po.strum[1], 0, -0.58);
 
   // ---- KIKI (GUITARIST) EXPLOSIVE ACTION SCENES ----
   if (action === 'windmill') {

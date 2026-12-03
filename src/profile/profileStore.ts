@@ -1,10 +1,20 @@
 import {
   cloneCharacterSpec,
   DEFAULT_KIKI_SPEC,
+  LEGACY_OUTFIT_IDS,
+  legacyOutfitOfTop,
   validateCharacterSpec,
   type CharacterSpec,
+  type LegacyOutfitId,
 } from '../characters/characterSpec';
-import { loadBandProfile, type BandLocks, type BandSeeds } from '../characters/lineup';
+import {
+  generateLegacyLineupV1,
+  loadBandProfile,
+  type BandLocks,
+  type BandPins,
+  type BandSeeds,
+  type NpcRole,
+} from '../characters/lineup';
 import type { KeyScheme, QualityMode } from '../core/config';
 import type { Locale } from '../core/i18n';
 import { randomUint32 } from '../core/rng';
@@ -21,7 +31,7 @@ import {
 import { isQualityMode, readSavedQualityMode } from '../quality/qualityProfile';
 import { findGearItem, STARTER_UNLOCKS } from './catalog';
 
-export const PROFILE_SCHEMA_VERSION = 2;
+export const PROFILE_SCHEMA_VERSION = 3;
 const STORAGE_KEY = 'rockgoofy.profile.v2';
 
 export interface ProfileSettings {
@@ -45,12 +55,14 @@ export interface ProfileBest {
 }
 
 export interface Profile {
-  schemaVersion: 2;
+  schemaVersion: 3;
   photosensitivityAck: boolean;
   firstRunDone: boolean;
   guitarist: CharacterSpec;
   band: BandSeeds;
   locks: BandLocks;
+  /** Frozen NPC looks; v3 migration pins slots that were locked before garments v2 (spec §5.6). */
+  pinned: BandPins;
   guitar: GuitarSpec;
   neckSkin: NeckSkin;
   picks: number;
@@ -84,6 +96,7 @@ export function createDefaultProfile(): Profile {
       drummer: randomUint32(),
     },
     locks: { vocalist: false, bassist: false, drummer: false },
+    pinned: {},
     guitar: cloneGuitarSpec(DEFAULT_GUITAR_SPEC),
     neckSkin: cloneNeckSkin(DEFAULT_NECK_SKIN),
     picks: 50, // starter pocket picks so players can test the Gear shop early
@@ -109,6 +122,41 @@ export function createDefaultProfile(): Profile {
 export type MigrationResult =
   | { ok: true; profile: Profile; migratedFrom?: number }
   | { ok: false; error: string };
+
+const NPC_ROLES: readonly NpcRole[] = ['vocalist', 'bassist', 'drummer'];
+
+/** v<=2 saves: reproduce the pre-v2 look of every locked NPC so the update does not restyle it. */
+function pinLockedLegacyLooks(
+  rawGuitarist: unknown,
+  guitarist: CharacterSpec,
+  rawBand: Record<string, unknown>,
+  locks: BandLocks,
+): BandPins {
+  if (!NPC_ROLES.some((r) => locks[r])) return {};
+  const rawOutfit = (rawGuitarist as { outfit?: { id?: unknown } } | null)?.outfit?.id;
+  const outfitId = LEGACY_OUTFIT_IDS.includes(rawOutfit as LegacyOutfitId)
+    ? (rawOutfit as LegacyOutfitId)
+    : legacyOutfitOfTop(guitarist.top.id);
+  const seeds = {
+    vocalist: (rawBand.vocalist as number) >>> 0,
+    bassist: (rawBand.bassist as number) >>> 0,
+    drummer: (rawBand.drummer as number) >>> 0,
+  };
+  const legacy = generateLegacyLineupV1({ body: guitarist.body, outfitId, hairStyle: guitarist.hair.style }, seeds);
+  const pins: BandPins = {};
+  for (const r of NPC_ROLES) if (locks[r]) pins[r] = legacy[r];
+  return pins;
+}
+
+function readPins(raw: unknown): BandPins {
+  const pins: BandPins = {};
+  if (!raw || typeof raw !== 'object') return pins;
+  for (const r of NPC_ROLES) {
+    const spec = validateCharacterSpec((raw as Record<string, unknown>)[r]);
+    if (spec) pins[r] = { ...spec, role: r };
+  }
+  return pins;
+}
 
 /**
  * Migrate and validate any profile payload (v1 -> v2 or v2 -> v2) at trust boundaries.
@@ -151,6 +199,8 @@ export function migrateProfile(raw: unknown): MigrationResult {
     bassist: Boolean(rawLocks.bassist),
     drummer: Boolean(rawLocks.drummer),
   };
+
+  const pinned = ver <= 2 ? pinLockedLegacyLooks(o.guitarist, guitarist, rawBand, locks) : readPins(o.pinned);
 
   let guitar = cloneGuitarSpec(DEFAULT_GUITAR_SPEC);
   if (o.guitar !== undefined) {
@@ -221,6 +271,7 @@ export function migrateProfile(raw: unknown): MigrationResult {
       drummer: rawBand.drummer >>> 0,
     },
     locks,
+    pinned,
     guitar,
     neckSkin,
     picks,

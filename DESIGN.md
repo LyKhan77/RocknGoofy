@@ -12,8 +12,8 @@ Untuk mencegah konflik gaya antara dunia 3D dan UI, setiap objek diklasifikasika
 
 | Domain Visual | Objek Cakupan | Shader / Material | Karakteristik Utama |
 |---|---|---|---|
-| **1. Anime Cel Domain** | 4 personel band, 12 gaya rambut, wajah, outfit, crowd Tier A | `MeshToonMaterial` + 4-band `DataTexture` ramp + `BackSide` normal-extruded ink outline (`#0B0712`) | Bayangan bertingkat tegas, mata anime ber-iris gradasi + twin catchlights, siluet tinta hitam tajam, kontras tinggi di bawah rim light panggung |
-| **2. Stylized PBR Domain** | 4 gitar lead, bass 4-senar, drum kit 5-piece, mic & stand, 3D Amp HUD, 4 prop hero Genex (`.glb`), truss & lantai panggung | `MeshPhysicalMaterial` (`clearcoat`, `metalness`, `roughness`) + procedural `PMREMGenerator` stage IBL + `PCFShadowMap` | Kilap cat lacquer/sunburst, pantulan panggung magenta/cyan pada chrome & simbal hammered brass, relief fisik nyata tanpa terlihat datar |
+| **1. Anime Cel Domain** | Kulit, wajah & 12 gaya rambut 4 personel band, crowd Tier A (termasuk pakaian di LOD `low`) | `MeshToonMaterial` + 4-band `DataTexture` ramp + `BackSide` normal-extruded ink outline (`#0B0712`) | Bayangan bertingkat tegas, mata anime ber-iris gradasi + twin catchlights, siluet tinta hitam tajam, kontras tinggi di bawah rim light panggung |
+| **2. Stylized PBR Domain** | **Pakaian & sepatu karakter (Hybrid, Fase 2, 25 item lewat `fabricKit`)**, 4 gitar lead, bass 4-senar, drum kit 5-piece, mic & stand, 3D Amp HUD, 4 prop hero Genex (`.glb`), truss & lantai panggung | `MeshPhysicalMaterial` (`clearcoat`, `metalness`, `roughness`) + procedural `PMREMGenerator` stage IBL + `PCFShadowMap` | Kilap cat lacquer/sunburst, pantulan panggung magenta/cyan pada chrome & simbal hammered brass, relief fisik nyata tanpa terlihat datar |
 | **3. Thrash Neobrutalism UI Domain** | Poster Band Lineup, Menu, HUD, Gear Shop, Pause, Calibration, Credits | DOM/CSS overlay dengan token `--ink`/`--volt`/`--magenta`/`--cyan`, border tinta `3px #000`, hard offset shadow, font OFL `Anton` & `Barlow` | Tegas, keterbacaan instan di kecepatan rhythm game, sudut miring `skewX(-6deg/-7deg)`, 100% terpisah dari `three` (`src/ui/*` hanya impor `../core/*`) |
 
 ---
@@ -189,11 +189,11 @@ flowchart TD
     Pelvis --> Hips["Hips Mesh"]
     Pelvis --> LegL["legs[0].hip -> legs[0].knee<br/>Thigh, Shin, Cuff, Sneaker"]
     Pelvis --> LegR["legs[1].hip -> legs[1].knee<br/>Thigh, Shin, Cuff, Sneaker"]
-    Pelvis --> Torso["torso (scaled by BODY_PROPORTIONS)<br/>Spine Lean & Twist"]
+    Pelvis --> Torso["torso (identity scale; dims from BodyFrame)<br/>Spine Lean & Twist"]
     Torso --> Outfit["OutfitBase (+ AnimeInkOutline) & OutfitAccent"]
     Torso --> ArmL["arms[0].sh -> arms[0].el<br/>Sleeve, Forearm, Cuff, Hand (Fret IK / Crowd Point)"]
     Torso --> ArmR["arms[1].sh -> arms[1].el<br/>Sleeve, Forearm, Cuff, Hand (Strum / Windmill / Mic)"]
-    Torso --> Inst["instrument (Guitar / Bass ~1.3x torso height)"]
+    Torso --> Inst["strap anchor → instrument (constant size on every body type)"]
     Torso --> Head["head (inverse-compensated caricature scale ~1/3.5 height)"]
     Head --> Skull["HeadSphere (+ AnimeInkOutline) & Ears"]
     Head --> Face["FaceDecal (Curved Sphere Patch — Expressive Anime Eyes)"]
@@ -271,3 +271,12 @@ MaPic MCP (auto LAN -> VPN 10.8.0.194, 0 cr)
                     └── exports/glb/  (gitignored — 9 file .glb valid siap inspeksi di Blender / 3D Viewer)
 ```
 Seluruh 31 aset runtime statis (`public/assets/`) dicatat dengan provenance & lisensi lengkap di [public/assets/manifest.json](public/assets/manifest.json) dan divalidasi otomatis oleh `npm run validate:manifest` di setiap build.
+
+## 11. Fase 2 — Body Procedural, Garment Shell & Character Creator Layout A
+
+- **Body (`src/characters/body/`):** `BodyFrame` per `BodyType` menggantikan `torso.scale`. Kepala kini di-scale seragam, dan kompensasi skala terbalik dihapus. Tiap bagian tubuh adalah loft ring elips (`loftGeometry`, normal analitik) yang ditempel ke pivot rig yang sama, sehingga `animation.ts` tetap. Perut `heavy` hanya menonjol ke depan, punggung tetap. Panjang lengan seragam `0.42`. Offset pose tangan per body memastikan tangan mendarat di instrumen.
+- **Garment shell (`src/characters/garments/`):** shell adalah ring body dengan `offset + fit`, ditambah part detail (kerah, saku, stud, sobekan lutut, tali, sol). Layer: kulit 0 < legging 0.5 < BOTTOM 1 < TOP 2 < FEET 3. `BodyCoverage` per bagian berupa daftar rentang (`Range[]`), dan kulit di bawah pakaian tidak dibangun. Mesh di-merge per (pivot, layer, material).
+- **Tier material (`QualityProfile.garmentMaterial`):** Low `toon`, Medium `pbr`, High/Ultra `pbrMapped`. `pbrMapped` sementara sama dengan `pbr` sampai tekstur kain Blender tersedia.
+- **Clipping harness (`tests/unit/helpers/clearance.ts`):** 0 tembus untuk 25 item × 5 body × (diam, frame groove, duduk). Cek silang: pelvis di bawah torso (kecuali rok yang menjuntai), dan paha di bawah rok.
+- **Creator Layout A:** tab `BUILD / HEAD / TOP / BOTTOM / FEET`, grid thumbnail 3D 128² (`PortraitRenderer.renderSegmentThumb` + `pump()`), kamera per segmen (`setCreatorFocus(tab)`, smoothstep 0.35 detik). Hover/focus memicu preview yang tidak pernah disimpan. Tombol Q/E dan LB/RB berpindah tab.
+- **Anggaran:** hero 35 mesh / 9.8k tris tanpa instrumen (budget ≤ 36 / ≤ 25k). Crowd LOD 23 mesh / 2.5k tris. 17 `.glb` di `exports/glb/`.

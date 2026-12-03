@@ -4,7 +4,6 @@ import {
   type AccessoryId,
   type FaceId,
   type HairStyle,
-  type OutfitId,
 } from './characterSpec';
 import { mergeParts, type MergePart } from '../render/utils';
 
@@ -515,6 +514,17 @@ function pushScalpLock(
 /**
  * Build one of 12 Anime/Rock HairStyles anchored to scalp (u, v) coordinates with strict 0% face overlap.
  */
+/** Crowd low-LOD hair: one scalp cap in the hair color (bald styles stay bald). ~10× fewer triangles than the full locks. */
+export function buildHairLowLod(style: HairStyle, colorIndex: number): THREE.Group {
+  const grp = new THREE.Group();
+  grp.name = `Hair_${style}`;
+  if (style === 'baldBeard') return grp;
+  const mesh = new THREE.Mesh(createScalpCapGeometry(), makeToonMaterial(ART_PALETTE_TINTS[colorIndex % ART_PALETTE_TINTS.length]));
+  mesh.name = 'HairMain';
+  grp.add(mesh);
+  return grp;
+}
+
 export function buildHairMesh(style: HairStyle, colorIndex: number, includeOutline = false): THREE.Group {
   const grp = new THREE.Group();
   grp.name = `Hair_${style}`;
@@ -880,70 +890,4 @@ export function buildAccessoryMesh(accessory: AccessoryId | null, accentIndex: n
     grp.add(new THREE.Mesh(mergeParts(parts), accentMat));
   }
   return grp;
-}
-
-/** Build stylized torso outfit geometry (base + accent parts) per OutfitId. */
-export function buildOutfitMeshes(
-  outfitId: OutfitId,
-  tintIndex: number,
-): { baseMesh: THREE.Mesh; accentMesh: THREE.Mesh | null } {
-  const accentHex = ART_PALETTE_TINTS[tintIndex % ART_PALETTE_TINTS.length];
-  const baseParts: MergePart[] = [];
-  const accentParts: MergePart[] = [];
-
-  // Core stylized anime torso
-  part(baseParts, new THREE.BoxGeometry(0.74, 0.74, 0.42), 0, 0.37, 0);
-  part(baseParts, new THREE.BoxGeometry(0.88, 0.22, 0.44), 0, 0.68, 0);
-
-  let baseColor = 0x141020;
-  let accentEmissive = 0;
-
-  if (outfitId === 'metalhead') {
-    part(accentParts, new THREE.BoxGeometry(0.14, 0.26, 0.04), -0.03, 0.46, 0.22, 0, 0, -0.35);
-    part(accentParts, new THREE.BoxGeometry(0.14, 0.26, 0.04), 0.05, 0.30, 0.22, 0, 0, -0.35);
-    accentEmissive = 0.35;
-  } else if (outfitId === 'punk') {
-    baseColor = 0x0e0a14;
-    part(accentParts, new THREE.BoxGeometry(0.24, 0.68, 0.46), -0.24, 0.36, 0);
-    part(accentParts, new THREE.BoxGeometry(0.24, 0.68, 0.46), 0.24, 0.36, 0);
-    const spike = new THREE.ConeGeometry(0.055, 0.16, 4);
-    for (const sx of [-1, 1]) {
-      part(accentParts, spike, sx * 0.42, 0.84, 0, 0, 0, -sx * 0.35);
-      part(accentParts, spike, sx * 0.32, 0.86, 0, 0, 0, -sx * 0.15);
-    }
-  } else if (outfitId === 'raver') {
-    baseColor = 0x1a1326;
-    part(accentParts, new THREE.BoxGeometry(0.68, 0.08, 0.46), 0, 0.56, 0);
-    part(accentParts, new THREE.BoxGeometry(0.68, 0.08, 0.46), 0, 0.32, 0);
-    part(accentParts, new THREE.BoxGeometry(0.10, 0.68, 0.46), 0, 0.38, 0);
-    accentEmissive = 0.75;
-  } else if (outfitId === 'hawaiian') {
-    baseColor = accentHex;
-    part(accentParts, new THREE.BoxGeometry(0.22, 0.72, 0.44), 0, 0.36, 0.01);
-    part(accentParts, new THREE.BoxGeometry(0.46, 0.10, 0.46), 0, 0.75, 0.02);
-  } else if (outfitId === 'hoodie') {
-    baseColor = accentHex;
-    part(baseParts, new THREE.BoxGeometry(0.84, 0.78, 0.48), 0, 0.37, 0);
-    part(accentParts, new THREE.TorusGeometry(0.22, 0.08, 6, 10), 0, 0.78, -0.08, Math.PI / 2.4, 0, 0);
-    part(accentParts, new THREE.BoxGeometry(0.44, 0.22, 0.08), 0, 0.18, 0.24);
-  } else {
-    baseColor = accentHex;
-    const fin = new THREE.ConeGeometry(0.09, 0.22, 4);
-    for (let k = 0; k < 4; k++) {
-      part(accentParts, fin, 0, 0.16 + k * 0.18, -0.26, -Math.PI / 2, 0, 0);
-    }
-    part(baseParts, new THREE.ConeGeometry(0.16, 0.54, 6), 0, 0.08, -0.44, -Math.PI / 1.7, 0, 0);
-  }
-
-  const baseMat = makeToonMaterial(baseColor);
-  const accentMat =
-    outfitId === 'hawaiian'
-      ? makeToonMaterial(0xf4efe6)
-      : makeToonMaterial(accentHex, accentEmissive > 0 ? accentHex : 0x000000, accentEmissive);
-
-  const baseMesh = new THREE.Mesh(mergeParts(baseParts), baseMat);
-  baseMesh.name = 'OutfitBase';
-  const accentMesh = accentParts.length ? new THREE.Mesh(mergeParts(accentParts), accentMat) : null;
-  if (accentMesh) accentMesh.name = 'OutfitAccent';
-  return { baseMesh, accentMesh };
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { C_BONE, C_HORIZON, C_NAVY, type QualityProfile } from '../core/config';
-import type { EventBus } from '../core/eventBus';
+import type { CreatorTab, EventBus } from '../core/eventBus';
 import type { PerfHooks } from '../core/loop';
 import type { GameState } from '../core/store';
 import { BandRig } from '../characters/band';
@@ -37,6 +37,27 @@ export class SceneHost {
   private desiredBloomStrength = 0.52;
   private currentRenderScale: number;
   private creatorFocus = false;
+  private creatorShot: CreatorTab | 'full' = 'full';
+  private creatorWasActive = false;
+  private camBlend = 1;
+  private readonly camLook = new THREE.Vector3(-7.5, -0.65, -25.0);
+  private readonly camFrom = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40 };
+
+  /** 'full' keeps the original gear framing; segment shots scale distance and the lateral offset together. */
+  private creatorShotTarget(shot: CreatorTab | 'full'): { pos: THREE.Vector3; look: THREE.Vector3; fov: number } {
+    if (shot === 'full' || shot === 'build') {
+      return { pos: new THREE.Vector3(-7.6, -0.45, -19.2), look: new THREE.Vector3(-7.5, -0.65, -25.0), fov: 40 };
+    }
+    const part = shot === 'head' ? 'head' : shot === 'top' ? 'torso' : shot === 'bottom' ? 'hips' : 'feet';
+    const dist = shot === 'head' ? 2.4 : shot === 'feet' ? 2.6 : 3.6;
+    const f = this.band.getGuitaristFocus(part);
+    const side = 1.5 * (dist / 5.8); // same screen-left placement as the full shot
+    return {
+      pos: new THREE.Vector3(f.x + side * 0.93, f.y + 0.12, f.z + dist),
+      look: new THREE.Vector3(f.x + side, f.y, f.z),
+      fov: 34,
+    };
+  }
   private readonly creatorFocusTarget = new THREE.Vector3(-9, -0.6, -25);
 
   constructor(
@@ -122,6 +143,7 @@ export class SceneHost {
     this.stage.applyQuality(profile);
     this.sky.applyQuality(profile);
     this.crowd.applyQuality(profile);
+    this.band.setGarmentTier(profile.garmentMaterial);
   }
 
   applyRenderScale(renderScale: number): void {
@@ -152,13 +174,24 @@ export class SceneHost {
     };
   }
 
-  setCreatorFocus(active: boolean): void {
+  /**
+   * Creator / Gear camera. 'full' = whole guitarist (gear screen); a tab frames that segment (spec §5.5).
+   * Moves are smoothstep-eased over 0.35 s; reduceShake snaps instead.
+   */
+  setCreatorFocus(focus: CreatorTab | 'full' | false): void {
+    const active = focus !== false;
     this.creatorFocus = active;
+    this.band.setGuitaristInstrumentVisible(focus === false || focus === 'full' || focus === 'build');
     this.playScene.visible = !active;
     if (active) {
-      this.cineCam.fov = 40;
-      this.cineCam.updateProjectionMatrix();
+      this.creatorShot = focus;
+      this.camFrom.pos.copy(this.cineCam.position);
+      this.camFrom.look.copy(this.camLook);
+      this.camFrom.fov = this.cineCam.fov;
+      this.camBlend = this.creatorWasActive ? 0 : 1;
+      this.creatorWasActive = true;
     } else {
+      this.creatorWasActive = false;
       this.band.resetGuitaristYaw();
       this.director.next(this.cineCam);
     }
@@ -172,9 +205,18 @@ export class SceneHost {
     this.fx.update(dt, store);
 
     if (this.creatorFocus) {
-      // Frame Kiki on the left half of viewport so the right-hand Character Creator panel stays clear
-      this.cineCam.position.set(-7.6, -0.45, -19.2);
-      this.cineCam.lookAt(-7.5, -0.65, -25.0);
+      // Frame Kiki on the left half of the viewport so the right-hand Character Creator panel stays clear
+      const shot = this.creatorShotTarget(this.creatorShot);
+      this.camBlend = store.reduceShake ? 1 : Math.min(1, this.camBlend + dt / 0.35);
+      const s = this.camBlend * this.camBlend * (3 - 2 * this.camBlend);
+      this.cineCam.position.lerpVectors(this.camFrom.pos, shot.pos, s);
+      this.camLook.lerpVectors(this.camFrom.look, shot.look, s);
+      this.cineCam.lookAt(this.camLook);
+      const fov = this.camFrom.fov + (shot.fov - this.camFrom.fov) * s;
+      if (Math.abs(this.cineCam.fov - fov) > 1e-3) {
+        this.cineCam.fov = fov;
+        this.cineCam.updateProjectionMatrix();
+      }
       this.band.update(t, dt, this.creatorFocusTarget, store);
     } else {
       this.band.update(t, dt, this.director.focus, store);

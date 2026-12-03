@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_KIKI_SPEC } from '../../src/characters/characterSpec';
+import { generateLegacyLineupV1 } from '../../src/characters/lineup';
 import {
   DEFAULT_GUITAR_SPEC,
   DEFAULT_NECK_SKIN,
@@ -47,6 +48,31 @@ describe('Profile migrations, Picks, and Export/Import', () => {
     expect(res.profile.guitar.body).toBe('double-cut');
     expect(res.profile.neckSkin.surface).toBe('rosewood');
     expect(res.profile.picks).toBeGreaterThanOrEqual(0);
+  });
+
+  it('migrates a v2 profile and pins only locked NPC slots to their legacy v1 look', () => {
+    const v2ProfileFixture = {
+      schemaVersion: 2,
+      firstRunDone: true,
+      guitarist: {
+        schemaVersion: 1, seed: 1, role: 'guitarist', body: 'short', skinTone: 0,
+        hair: { style: 'spiky', color: 0 }, face: 'fierce', outfit: { id: 'metalhead', tint: 2 }, accessory: null,
+      },
+      band: { vocalist: 11, bassist: 22, drummer: 33 },
+    };
+    const raw = { ...v2ProfileFixture, locks: { vocalist: true, bassist: false, drummer: false } };
+    const res = migrateProfile(raw);
+    expect(res.ok && res.profile.schemaVersion).toBe(3);
+    const legacy = generateLegacyLineupV1({ body: 'short', outfitId: 'metalhead', hairStyle: 'spiky' }, raw.band);
+    expect(res.ok && res.profile.pinned.vocalist).toEqual(legacy.vocalist);
+    expect(res.ok && res.profile.pinned.bassist).toBeUndefined();
+  });
+
+  it('round-trips valid pins in a v3 profile and drops invalid ones', () => {
+    const pin = generateLegacyLineupV1({ body: 'short', outfitId: 'metalhead', hairStyle: 'spiky' }, { vocalist: 1, bassist: 2, drummer: 3 }).drummer;
+    const res = migrateProfile({ ...createDefaultProfile(), pinned: { drummer: pin, bassist: { junk: true } } });
+    expect(res.ok && res.profile.pinned.drummer).toEqual(pin);
+    expect(res.ok && res.profile.pinned.bassist).toBeUndefined();
   });
 
   it('rejects malformed JSON, future schema versions, and invalid fields on import', () => {

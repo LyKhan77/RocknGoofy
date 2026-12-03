@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { buildCharacterRig } from '../src/characters/builder';
-import { DEFAULT_KIKI_SPEC } from '../src/characters/characterSpec';
+import { BODY_TYPES, BOTTOM_IDS, cloneCharacterSpec, DEFAULT_KIKI_SPEC, SHOE_IDS, TOP_IDS, type CharacterSpec } from '../src/characters/characterSpec';
 import { buildStandaloneBassMesh } from '../src/instruments/bassBuilder';
 import { buildStandaloneDrumKitMesh } from '../src/instruments/drumKitBuilder';
 import { buildStandaloneGuitarMesh } from '../src/instruments/guitarBuilder';
@@ -92,6 +92,24 @@ export async function runGlbExport(renderSheet: boolean): Promise<{
       name: 'character-kiki',
       build: () => buildCharacterRig(DEFAULT_KIKI_SPEC, { attachInstrument: true, guitar: DEFAULT_GUITAR_SPEC }).root,
     },
+    ...BODY_TYPES.map((body) => ({
+      name: `character-${body}`,
+      build: () => buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body }, { attachInstrument: true, guitar: DEFAULT_GUITAR_SPEC }).root,
+    })),
+    ...(['top', 'bottom', 'shoes'] as const).map((segment) => ({
+      name: `outfit-sheet-${segment === 'shoes' ? 'feet' : segment}`,
+      build: () => {
+        const ids = segment === 'top' ? TOP_IDS : segment === 'bottom' ? BOTTOM_IDS : SHOE_IDS;
+        const sheet = new THREE.Group();
+        ids.forEach((id, i) => {
+          const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'regular', [segment]: { id, color: 0, accent: 2 } } as CharacterSpec;
+          const rig = buildCharacterRig(spec).root;
+          rig.position.set((i % 5) * 1.5, -Math.floor(i / 5) * 3, 0);
+          sheet.add(rig);
+        });
+        return sheet;
+      },
+    })),
     {
       name: 'amp-dial-3d',
       build: () => buildAmpHudModel().root,

@@ -1,6 +1,9 @@
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 import type { Locale } from './i18n';
 
+/** Character Creator tabs (Layout A, spec §5.5); also the creator camera framing keys. */
+export type CreatorTab = 'build' | 'head' | 'top' | 'bottom' | 'feet';
+
 export type ScreenId =
   | 'photo'
   | 'menu'
@@ -52,6 +55,15 @@ export interface AppEvents {
   'action:openCreator': void;
   'action:closeCreator': void;
   'action:updateGuitarist': { field: string; value: string | number | null };
+  /** Layout A segment tab; also drives the creator camera framing. */
+  'action:setCreatorTab': { tab: CreatorTab };
+  /** Hover/focus try-on of one field; null drops the preview and restores the saved look. */
+  'action:previewGuitarist': { field: string; value: string | number | null } | null;
+  /** Gamepad LB (-1) / RB (+1) pressed outside gameplay. */
+  'input:padShoulder': { dir: -1 | 1 };
+  /** Gamepad D-pad step (dx, dy) and A/confirm, emitted outside gameplay for menu grids. */
+  'input:padNav': { dx: number; dy: number };
+  'input:padConfirm': void;
   'action:resetGuitarist': void;
   'action:rotatePreview': { delta: number };
   'band:updated': void;

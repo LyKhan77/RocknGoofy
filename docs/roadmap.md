@@ -104,6 +104,17 @@ Setelah uji coba lokal Phase 8, seluruh 8 poin umpan balik pemilik proyek disele
 - **Slice 4 (`38adc81`):** Referensi MaPic (`refs/amp/`) + **3D Explosive AMP-TO-11 Widget** (`ampHud3d.ts` — knob 0→11 fisik, dual bass-pumping speakers, 2 glowing vacuum tubes, Overdrive 3D lightning arcs + shockwave ring, Amp Blown physical head-pop + 3D smoke/sparks) + 3-branch stage lightning & rising embers (`fx.ts`) + ekspor `amp-dial-3d.glb`.
 - **Slice 5 (Final QA & Production Deploy):** QA visual & telemetri lintas seluruh 4 tier (`Low / Medium / High / Ultra`, sRGB luma `0.1916–0.2099`, 0 errors/warnings/failed requests), **9/9 `.glb`** up-to-date di `exports/glb/`, `npm run package:itch` **`17.10 MB` zipped / `18.37 MB` unzipped** (`≤ 25 MB`), **40/40 unit tests Vitest**, dan **Playwright e2e passed**. Di-push ke `https://github.com/LyKhan77/RocknGoofy` (`main`) dan **LIVE di Production Vercel**: `https://rock-n-goofy.vercel.app`.
 
+## Fase 2: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual (branch `feat/character-pbr-outfit`)
+
+Spec: `docs/superpowers/specs/2026-12-03-character-pbr-outfit-design.md`. Plan: `docs/superpowers/plans/2026-12-03-character-pbr-outfit.md`. Progres lengkap ada di `TODO.md`.
+
+- **Slice 1 (`69f45e1`, `main`):** gitar & bass berukuran tetap di semua body type.
+- **Slice 2:** body loft procedural, `CharacterSpec` v2 + migrasi, profil v3 (NPC yang di-lock dipin), garment shell + `fabricKit`, harness clipping.
+- **Slice 3–4:** 25 item (10 TOP, 8 BOTTOM, 7 FEET), 0 tembus di 5 body × (diam, groove, duduk). Referensi MaPic: body depan/samping, sheet TOP, detail kain.
+- **Slice 5:** Character Creator Layout A (tab, thumbnail 3D, kamera per segmen, hover try-on, Q/E + LB/RB).
+- **Slice 6:** crowd LOD, QA 4 tier (frame time tidak berubah), `package:itch` `18.41 MB` unzipped, 17 `.glb`.
+- **Tertunda:** tekstur kain dari Blender (MCP offline), sheet referensi BOTTOM/FEET (MaPic gagal).
+
 ## Risiko
 
 | Risiko | Mitigasi |

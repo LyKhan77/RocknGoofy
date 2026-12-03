@@ -15,13 +15,19 @@ import {
   FACE_IDS,
   HAIR_STYLE_LABELS,
   HAIR_STYLES,
-  OUTFIT_IDS,
+  BOTTOM_IDS,
+  GARMENT_LABELS,
+  SHOE_IDS,
+  TOP_IDS,
   SKIN_PALETTE,
   type AccessoryId,
   type BodyType,
   type FaceId,
   type HairStyle,
-  type OutfitId,
+  type BottomId,
+  type CharacterSpec,
+  type ShoeId,
+  type TopId,
 } from './characters/characterSpec';
 import {
   generateBandLineup,
@@ -29,7 +35,7 @@ import {
   rerollSingleSeed,
 } from './characters/lineup';
 import type { QualityMode, QualityTier } from './core/config';
-import { EventBus, type GearTabId } from './core/eventBus';
+import { EventBus, type CreatorTab, type GearTabId } from './core/eventBus';
 import { setLocale } from './core/i18n';
 import { startMainLoop } from './core/loop';
 import { createStore } from './core/store';
@@ -98,7 +104,7 @@ function boot(): void {
 
   const bus = new EventBus();
   const audio = new AudioEngine();
-  let lineup = generateBandLineup(profile.guitarist, profile.band);
+  let lineup = generateBandLineup(profile.guitarist, profile.band, profile.pinned);
   let activeGearTab: GearTabId = 'guitar';
 
   const sceneHost = new SceneHost(canvas, store, bus, lineup, profile.guitar);
@@ -144,9 +150,42 @@ function boot(): void {
   const session = new GameSession(store, bus, audio);
   const portraits = new PortraitRenderer();
 
-  const rebuildBand = (): void => {
-    lineup = generateBandLineup(profile.guitarist, profile.band);
-    saveProfile(profile);
+  /** Layout A state: active tab, open flag, and the hover/focus try-on (never saved). */
+  let creatorTab: CreatorTab = 'build';
+  let creatorOpen = false;
+  let preview: { field: string; value: string | number | null } | null = null;
+  let thumbsEmittedAt = 0;
+  let thumbsDirty = false;
+  let previewDirty = false;
+
+  /** Apply one creator field to a spec; unknown fields and out-of-catalog ids are ignored (trust boundary: DOM data-*). */
+  const applyGuitaristField = (g: CharacterSpec, field: string, value: string | number | null): void => {
+    const seg = /^(top|bottom|shoes)(Id|Color|Accent)$/.exec(field);
+    if (seg) {
+      const part = seg[1] as 'top' | 'bottom' | 'shoes';
+      const ids: readonly string[] = part === 'top' ? TOP_IDS : part === 'bottom' ? BOTTOM_IDS : SHOE_IDS;
+      if (seg[2] === 'Id' && typeof value === 'string' && ids.includes(value)) {
+        g[part].id = value as TopId & BottomId & ShoeId;
+      } else if (seg[2] !== 'Id' && typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < ART_PALETTE_TINTS.length) {
+        g[part][seg[2] === 'Color' ? 'color' : 'accent'] = value;
+      }
+      return;
+    }
+    if (field === 'name' && typeof value === 'string') g.name = value.slice(0, 28);
+    else if (field === 'body' && typeof value === 'string') g.body = value as BodyType;
+    else if (field === 'skinTone' && typeof value === 'number') g.skinTone = value;
+    else if (field === 'hairStyle' && typeof value === 'string') g.hair.style = value as HairStyle;
+    else if (field === 'hairColor' && typeof value === 'number') g.hair.color = value;
+    else if (field === 'face' && typeof value === 'string') g.face = value as FaceId;
+    else if (field === 'accessory') g.accessory = value as AccessoryId | null;
+  };
+
+  /** persist=false for hover previews: the band shows the try-on, the profile keeps the saved spec. */
+  const rebuildBand = (persist = true): void => {
+    const shown = preview ? cloneCharacterSpec(profile.guitarist) : profile.guitarist;
+    if (preview) applyGuitaristField(shown, preview.field, preview.value);
+    lineup = generateBandLineup(shown, profile.band, profile.pinned);
+    if (persist) saveProfile(profile);
     sceneHost.band.setLineup(lineup, profile.guitar);
     bus.emit('band:updated');
   };
@@ -158,6 +197,7 @@ function boot(): void {
 
   const buildBandUiSnapshot = (): BandUiSnapshot => {
     const g = lineup.guitarist;
+    const saved = profile.guitarist;
     const v = lineup.vocalist;
     const b = lineup.bassist;
     const d = lineup.drummer;
@@ -173,7 +213,7 @@ function boot(): void {
           hairStyle: g.hair.style,
           hairLabel: HAIR_STYLE_LABELS[g.hair.style],
           face: g.face,
-          outfit: g.outfit.id,
+          outfit: g.top.id,
           accessory: g.accessory || 'None',
           seedHex: hex(g.seed),
           locked: false,
@@ -188,7 +228,7 @@ function boot(): void {
           hairStyle: v.hair.style,
           hairLabel: HAIR_STYLE_LABELS[v.hair.style],
           face: v.face,
-          outfit: v.outfit.id,
+          outfit: v.top.id,
           accessory: v.accessory || 'None',
           seedHex: hex(v.seed),
           locked: profile.locks.vocalist,
@@ -203,7 +243,7 @@ function boot(): void {
           hairStyle: b.hair.style,
           hairLabel: HAIR_STYLE_LABELS[b.hair.style],
           face: b.face,
-          outfit: b.outfit.id,
+          outfit: b.top.id,
           accessory: b.accessory || 'None',
           seedHex: hex(b.seed),
           locked: profile.locks.bassist,
@@ -218,7 +258,7 @@ function boot(): void {
           hairStyle: d.hair.style,
           hairLabel: HAIR_STYLE_LABELS[d.hair.style],
           face: d.face,
-          outfit: d.outfit.id,
+          outfit: d.top.id,
           accessory: d.accessory || 'None',
           seedHex: hex(d.seed),
           locked: profile.locks.drummer,
@@ -232,16 +272,18 @@ function boot(): void {
         hairStyle: g.hair.style,
         hairColor: g.hair.color,
         face: g.face,
-        outfit: g.outfit.id,
-        outfitTint: g.outfit.tint,
         accessory: g.accessory,
+        tab: creatorTab,
+        garments: { top: { ...saved.top }, bottom: { ...saved.bottom }, shoes: { ...saved.shoes } },
         options: {
           bodies: BODY_TYPES,
           skins: SKIN_PALETTE,
           hairStyles: HAIR_STYLES.map((id) => ({ id, label: HAIR_STYLE_LABELS[id] })),
           tints: ART_PALETTE_TINTS,
           faces: FACE_IDS,
-          outfits: OUTFIT_IDS,
+          tops: TOP_IDS.map((id) => ({ id, label: GARMENT_LABELS[id], thumb: creatorOpen ? portraits.renderSegmentThumb(saved, 'top', id) : '' })),
+          bottoms: BOTTOM_IDS.map((id) => ({ id, label: GARMENT_LABELS[id], thumb: creatorOpen ? portraits.renderSegmentThumb(saved, 'bottom', id) : '' })),
+          shoes: SHOE_IDS.map((id) => ({ id, label: GARMENT_LABELS[id], thumb: creatorOpen ? portraits.renderSegmentThumb(saved, 'shoes', id) : '' })),
           accessories: ACCESSORY_IDS,
         },
       },
@@ -333,51 +375,73 @@ function boot(): void {
   });
   bus.on('action:rerollNpc', ({ role }) => {
     if (profile.locks[role]) return;
+    delete profile.pinned[role];
     profile.band = rerollSingleSeed(profile.band, role);
     rebuildBand();
   });
   bus.on('action:toggleLockNpc', ({ role }) => {
     profile.locks[role] = !profile.locks[role];
+    if (!profile.locks[role]) delete profile.pinned[role];
     saveProfile(profile);
     bus.emit('band:updated');
   });
   bus.on('action:rerollAllNpcs', () => {
     profile.band = rerollBandSeeds(profile.band, profile.locks);
+    for (const r of ['vocalist', 'bassist', 'drummer'] as const) if (!profile.locks[r]) delete profile.pinned[r];
     rebuildBand();
   });
   bus.on('action:openCreator', () => {
-    sceneHost.setCreatorFocus(true);
+    creatorOpen = true;
+    creatorTab = 'build';
+    sceneHost.setCreatorFocus(creatorTab);
     bus.emit('screen:show', { screen: 'creator' });
+    bus.emit('band:updated');
+  });
+  bus.on('action:setCreatorTab', ({ tab }) => {
+    creatorTab = tab;
+    sceneHost.setCreatorFocus(tab);
+    bus.emit('band:updated');
+  });
+  /** Swap only the guitarist rig to show (or drop) the try-on; NPCs and the saved profile stay untouched. */
+  const flushPreview = (): void => {
+    previewDirty = false;
+    const shown = cloneCharacterSpec(profile.guitarist);
+    if (preview) applyGuitaristField(shown, preview.field, preview.value);
+    sceneHost.band.previewGuitarist(shown);
+  };
+  bus.on('action:previewGuitarist', (next) => {
+    const same = next === null ? preview === null : preview !== null && preview.field === next.field && preview.value === next.value;
+    if (same) return;
+    preview = next;
+    previewDirty = true; // coalesced: card-to-card leave+enter rebuilds once, on the next frame
   });
   bus.on('action:closeCreator', () => {
+    creatorOpen = false;
+    if (preview || previewDirty) {
+      preview = null;
+      flushPreview();
+    }
     sceneHost.setCreatorFocus(false);
     bus.emit('screen:show', { screen: 'band' });
   });
   bus.on('action:resetGuitarist', () => {
     profile.guitarist = cloneCharacterSpec(DEFAULT_KIKI_SPEC);
+    preview = null;
     rebuildBand();
   });
   bus.on('action:rotatePreview', ({ delta }) => {
     sceneHost.band.rotateGuitaristPreview(delta);
   });
   bus.on('action:updateGuitarist', ({ field, value }) => {
-    const g = profile.guitarist;
-    if (field === 'name' && typeof value === 'string') g.name = value.slice(0, 28);
-    else if (field === 'body' && typeof value === 'string') g.body = value as BodyType;
-    else if (field === 'skinTone' && typeof value === 'number') g.skinTone = value;
-    else if (field === 'hairStyle' && typeof value === 'string') g.hair.style = value as HairStyle;
-    else if (field === 'hairColor' && typeof value === 'number') g.hair.color = value;
-    else if (field === 'face' && typeof value === 'string') g.face = value as FaceId;
-    else if (field === 'outfit' && typeof value === 'string') g.outfit.id = value as OutfitId;
-    else if (field === 'outfitTint' && typeof value === 'number') g.outfit.tint = value;
-    else if (field === 'accessory') g.accessory = value as AccessoryId | null;
+    applyGuitaristField(profile.guitarist, field, value);
+    preview = null;
     rebuildBand();
   });
 
   // Gear Shop, GuitarSpec, NeckSkin, and Profile Export/Import
   bus.on('action:openGear', () => {
     activeGearTab = 'guitar';
-    sceneHost.setCreatorFocus(true);
+    sceneHost.setCreatorFocus('full');
     bus.emit('screen:show', { screen: 'gear' });
     bus.emit('gear:updated', { statusMessage: '' });
   });
@@ -387,7 +451,7 @@ function boot(): void {
   });
   bus.on('action:setGearTab', ({ tab }) => {
     activeGearTab = tab;
-    sceneHost.setCreatorFocus(tab === 'guitar');
+    sceneHost.setCreatorFocus(tab === 'guitar' ? 'full' : false);
     bus.emit('gear:updated', { statusMessage: '' });
   });
   bus.on('action:unlockGear', ({ itemId }) => {
@@ -590,6 +654,14 @@ function boot(): void {
       hud.flush();
       ampHud3d.update(clock, dt, store);
       sceneHost.update(clock, dt, store);
+      // one queued garment thumbnail per frame while the creator is open; UI refresh throttled to 10 Hz
+      if (previewDirty) flushPreview();
+      if (creatorOpen && portraits.pump()) thumbsDirty = true;
+      if (thumbsDirty && clock - thumbsEmittedAt > 0.1) {
+        thumbsDirty = false;
+        thumbsEmittedAt = clock;
+        bus.emit('band:updated');
+      }
       const highwayTime = store.phase === 'play' || store.phase === 'paused' ? store.songTime : -999;
       highway.draw(highwayTime, clock, dt, store);
     },

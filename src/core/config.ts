@@ -19,6 +19,9 @@ export type QualityTier = 'low' | 'medium' | 'high' | 'ultra';
 export type QualityMode = 'auto' | QualityTier;
 export type BloomMode = 'off' | 'half' | 'full';
 
+/** Garment material path per tier (spec §5.7): toon on Low, PBR on Medium, PBR + fabric maps on High/Ultra. */
+export type GarmentMaterialTier = 'toon' | 'pbr' | 'pbrMapped';
+
 export interface QualityProfile {
   readonly tier: QualityTier;
   readonly targetFps: 30 | 60;
@@ -40,6 +43,7 @@ export interface QualityProfile {
   readonly glows: boolean;
   readonly ledHz: number;
   readonly dynamicLights: number;
+  readonly garmentMaterial: GarmentMaterialTier;
   readonly blinders: boolean;
 }
 

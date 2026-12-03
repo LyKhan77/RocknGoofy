@@ -5,6 +5,7 @@ export const TIER_ORDER: readonly QualityTier[] = ['low', 'medium', 'high', 'ult
 export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   low: {
     tier: 'low',
+    garmentMaterial: 'toon',
     targetFps: 30,
     renderScale: { min: 0.60, max: 0.67 },
     maxDpr: 1.0,
@@ -23,6 +24,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   },
   medium: {
     tier: 'medium',
+    garmentMaterial: 'pbr',
     targetFps: 60,
     renderScale: { min: 0.65, max: 0.85 },
     maxDpr: 1.25,
@@ -41,6 +43,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   },
   high: {
     tier: 'high',
+    garmentMaterial: 'pbrMapped',
     targetFps: 60,
     renderScale: { min: 0.70, max: 1.0 },
     maxDpr: 1.5,
@@ -59,6 +62,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   },
   ultra: {
     tier: 'ultra',
+    garmentMaterial: 'pbrMapped',
     targetFps: 60,
     renderScale: { min: 0.80, max: 1.0 },
     maxDpr: 2.0,
