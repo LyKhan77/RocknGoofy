@@ -4,6 +4,7 @@ import type { EventBus } from '../core/eventBus';
 import type { GameState } from '../core/store';
 import { buildDrumKitMesh } from '../instruments/drumKitBuilder';
 import type { GuitarSpec } from '../instruments/guitarSpec';
+import type { GarmentMaterialTier } from '../core/config';
 import { buildMicStandMesh } from '../instruments/micBuilder';
 import {
   createGuitaristAnimState,
@@ -47,6 +48,9 @@ export class BandRig {
   private readonly spot: THREE.SpotLight;
   private readonly wash: THREE.SpotLight;
   private previewYaw = 0.32;
+  private garmentTier: GarmentMaterialTier = 'pbr';
+  private lineup!: BandLineup;
+  private guitar!: GuitarSpec;
   private lastComboMilestone = 0;
   private choreoTimer = 5.5;
   private choreoIndex = 0;
@@ -101,28 +105,38 @@ export class BandRig {
     this.onSpotlight = fn;
   }
 
+  /** Rebuild every member with the garment material path of the new quality tier; preview yaw is kept. */
+  setGarmentTier(tier: GarmentMaterialTier): void {
+    if (tier === this.garmentTier) return;
+    this.garmentTier = tier;
+    this.setLineup(this.lineup, this.guitar);
+  }
+
   setLineup(lineup: BandLineup, guitar: GuitarSpec): void {
+    this.lineup = lineup;
+    this.guitar = guitar;
+    const garmentTier = this.garmentTier;
     while (this.membersGroup.children.length > 0) {
       this.membersGroup.remove(this.membersGroup.children[0]);
     }
 
-    this.singer = buildCharacterRig(lineup.vocalist);
+    this.singer = buildCharacterRig(lineup.vocalist, { garmentTier });
     this.singer.root.position.set(0.3, DECK_Y, -21.5);
     this.singer.root.rotation.y = 0.04;
     this.singer.baseY = DECK_Y;
 
-    this.gtr = buildCharacterRig(lineup.guitarist, { attachInstrument: true, guitar });
+    this.gtr = buildCharacterRig(lineup.guitarist, { attachInstrument: true, guitar, garmentTier });
     this.gtr.root.position.set(-9, DECK_Y, -25);
     this.gtr.root.rotation.y = this.previewYaw;
     this.gtr.baseY = DECK_Y;
     this.gtrAnim = createGuitaristAnimState(this.gtr);
 
-    this.bassist = buildCharacterRig(lineup.bassist, { attachInstrument: true });
+    this.bassist = buildCharacterRig(lineup.bassist, { attachInstrument: true, garmentTier });
     this.bassist.root.position.set(9, DECK_Y, -25);
     this.bassist.root.rotation.y = -0.32;
     this.bassist.baseY = DECK_Y;
 
-    this.drummer = buildCharacterRig(lineup.drummer, { seated: true });
+    this.drummer = buildCharacterRig(lineup.drummer, { seated: true, garmentTier });
     this.drummer.root.position.set(0, RISER_Y, -38.4);
     this.drummer.baseY = RISER_Y;
 

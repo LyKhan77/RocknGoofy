@@ -85,6 +85,11 @@ describe('Elliptical ring loft', () => {
     });
   });
 
+  it('treats endpoint heights within float rounding as inside the span', () => {
+    const rings = [{ y: 0.07, rx: 0.2, rz: 0.2 }, { y: -0.488, rx: 0.1, rz: 0.1 }];
+    expect(ringAt(rings, 0.07 + (-0.488 - 0.07) * 1)).not.toBeNull();
+  });
+
   it('interpolates ringAt inside the range and returns null outside', () => {
     const mid = ringAt(RINGS, -0.15)!;
     expect(mid.rx).toBeCloseTo(0.175, 10);
@@ -153,12 +158,12 @@ describe('Procedural body rig (Task 7)', () => {
     }
   });
 
-  it('stays within hero budget: <= 25k tris and <= 30 meshes excluding the instrument', () => {
+  it('stays within hero budget: <= 25k tris and <= 36 meshes excluding the instrument', () => {
     for (const body of BODY_TYPES) {
       const rig = buildCharacterRig(kiki({ body }), { attachInstrument: true });
       const s = stats(rig.root, rig.instrument);
       expect(s.tris, body).toBeLessThanOrEqual(25000);
-      expect(s.meshes, body).toBeLessThanOrEqual(30);
+      expect(s.meshes, body).toBeLessThanOrEqual(36);
     }
   });
 

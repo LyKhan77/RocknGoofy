@@ -122,6 +122,7 @@ export class SceneHost {
     this.stage.applyQuality(profile);
     this.sky.applyQuality(profile);
     this.crowd.applyQuality(profile);
+    this.band.setGarmentTier(profile.garmentMaterial);
   }
 
   applyRenderScale(renderScale: number): void {

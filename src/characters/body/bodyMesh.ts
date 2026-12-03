@@ -51,9 +51,10 @@ export function bodyRings(f: BodyFrame, hipY: number): Record<Exclude<BodyPart, 
     ],
     torso: [
       ring(-0.06, hx * 0.98, hz * 0.98),
-      ring(0.1, (hx + wx) / 2, (hz + wz) / 2, 0, f.belly * 0.5),
-      ring(0.28 * L, wx, wz + f.belly * 0.6, 0, f.belly),
-      ring(0.46 * L, (wx + cx) / 2, (wz + cz) / 2 + f.belly * 0.4, 0, f.belly * 0.6),
+      // belly bulges the front only: cz shift + equal rz growth keeps the back plane fixed
+      ring(0.1, (hx + wx) / 2, (hz + wz) / 2 + f.belly * 0.5, 0, f.belly * 0.5),
+      ring(0.28 * L, wx, wz + f.belly, 0, f.belly),
+      ring(0.46 * L, (wx + cx) / 2, (wz + cz) / 2 + f.belly * 0.6, 0, f.belly * 0.6),
       ring(0.64 * L, cx, cz),
       ring(0.8 * L, f.shoulderHalfW * 0.94, cz * 0.86),
       ring(0.9 * L, f.shoulderHalfW * 0.56, cz * 0.72),

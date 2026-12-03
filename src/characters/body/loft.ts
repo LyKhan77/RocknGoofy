@@ -112,7 +112,7 @@ export function ringAt(rings: readonly LoftRing[], y: number): LoftRing | null {
     const b = rings[i + 1];
     const lo = Math.min(a.y, b.y);
     const hi = Math.max(a.y, b.y);
-    if (y < lo || y > hi) continue;
+    if (y < lo - 1e-9 || y > hi + 1e-9) continue; // tolerate float rounding at the span ends
     const t = hi === lo ? 0 : (y - a.y) / (b.y - a.y);
     const lerp = (p: number, q: number): number => p + (q - p) * t;
     return {
