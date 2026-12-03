@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1–5 SELESAI ✅, AKTIF: Slice 6)*
+# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1–6 SELESAI ✅ — menunggu review akhir & keputusan merge/push user)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -92,10 +92,10 @@
   - Ekstensi teknis: loft busur terbuka (jaket), warna `fixed` eksak (kancing emas), coverage multi-rentang (perut terbuka pada crop top).
 - [x] **3.4** Gate lulus: `build` OK, `test` **75/75**, `e2e` **1/1**, `export:glb` **17/17** (`outfit-sheet-top.glb`, 333 mesh / 273k vertex).
 
-### Slice 4 — Katalog BOTTOM (8) & FEET (7) *(SELESAI ✅ — sheet referensi tertunda)*
-- [ ] **4.1** Referensi MaPic `bottom-sheet.png` + `feet-sheet.png` — **TERTUNDA**.
-  - Dua percobaan gagal (`ECONNRESET`, lalu timeout), padahal `get_model_status` = `ready`.
-  - Prompt sudah ada di `docs/art/prompts/characters-v2.md`. Coba ulang lalu bandingkan visual.
+### Slice 4 — Katalog BOTTOM (8) & FEET (7) *(SELESAI ✅)*
+- [x] **4.1** Referensi MaPic (0 cr) `bottom-sheet.png` + `feet-sheet.png` berhasil di percobaan ke-3. Dua percobaan pertama gagal koneksi.
+  - Comparison sheet: `.img2threejs/cmp-bottoms.png`, `cmp-feet.png`. Semua item cocok.
+  - Selisih minor: rok belum bermotif tartan penuh, garis track pants berhenti di tengah betis.
 - [x] **4.2** 7 BOTTOM sisanya (commit `be53b3e`).
   - Legging di layer 0.5. Rok saat duduk menjuntai di pangkuan (lolos test tanpa tembus paha).
   - Pinggang celana dibatasi fit 0.05.
@@ -119,12 +119,19 @@
   - Screenshot `.playwright-mcp/t20-tab-top.png`, `t20-tab-feet.png`. Thumbnail 10/10 TOP dan 7/7 FEET termuat.
   - Q/E berpindah tab dengan wrap-around, kartu bisa difokus keyboard.
 
-### Slice 6 — NPC/Crowd LOD, QA 4 Tier, Ekspor Final, Docs & Merge
-- [ ] **6.1** Crowd Tier A memakai LOD `low` (≤ 3k tris, toon) + garment v2.
-- [ ] **6.2** `export:glb` 17 file + inspeksi Blender (turnaround, overlap BVH = 0, non-manifold).
-- [ ] **6.3** QA 4 tier: regresi median frame time Low/Medium ≤ 5% dari baseline 1.3. `package:itch` ≤ 25 MB.
-- [ ] **6.4** Sinkronisasi `DESIGN.md` §1/§7/§10, `art-bible.md`, `roadmap.md`, dan overwrite `TODO.md` final.
-- [ ] **6.5** Merge `feat/character-pbr-outfit` ke `main` + push setelah konfirmasi user.
+### Slice 6 — NPC/Crowd LOD, QA 4 Tier, Ekspor Final, Docs & Merge *(SELESAI ✅ kecuali merge)*
+- [x] **6.1** Crowd Tier A memakai LOD `low` + garment v2 (commit `52ee612`).
+  - Per rig: 23 mesh / 2.5k tris (baseline 23 / 3.3k). Material toon, tanpa outline.
+  - Rambut berupa cap pada LOD `low`.
+- [x] **6.2** `export:glb` **17/17** (`character-<body>` ×5, `outfit-sheet-top/bottom/feet`).
+  - Inspeksi Blender **dilewati**: MCP masih offline. Harness clipping + screenshot Three.js menggantikannya.
+- [x] **6.3** QA 4 tier (Chrome, vsync 144 Hz, 8 detik gameplay), 0 error:
+  - **Median frame time:** Low `6.9 ms`, Medium `6.9 ms`, High `6.9 ms`, Ultra `7.0 ms`. Sama dengan baseline, regresi 0%.
+  - **Draw call median** (bergantung sudut kamera Director): Low `399` (222–543), Medium `393`, High `410`, Ultra `410`.
+  - **Per rig:** hero 35 mesh / 9.8k tris (budget ≤ 36 / ≤ 25k).
+  - `package:itch` OK: **`17.11 MB` zipped / `18.41 MB` unzipped** (≤ 25 MB).
+- [x] **6.4** `DESIGN.md` (§1, §7, §11 baru), `art-bible.md`, `roadmap.md` disinkronkan (commit `55ce895`). `TODO.md` final ditulis.
+- [ ] **6.5** Merge `feat/character-pbr-outfit` ke `main` + push. **Menunggu konfirmasi user** (push = deploy production Vercel).
 
 ---
 
@@ -135,9 +142,9 @@
 | **Slice 1** | Fix gitar + baseline perf | `DONE ✅` (push pending) | `builder.ts`, `characters.test.ts` | Commit `69f45e1`; `build` OK, `test` **41/41**, `e2e` **1/1**, screenshot 5 body | **Baseline** (Chrome, 144 Hz vsync, 8 dtk gameplay): Low median `6.9 ms`, calls med `201` (71–491), tris med `97k` (53k–157k). Medium median `6.9 ms`, calls med `348` (346–921), tris med `325k` (325k–425k). **Per rig (deterministik):** hero `26 mesh / 5.6k tris` (tanpa instrumen, sama di 5 body), crowd `23 mesh / 3.3k tris`. |
 | **Slice 2** | Body loft, Spec v2, garment default | `DONE ✅` | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts`, `band.ts`, `animation.ts` | Commit `4f91636`…`b4a9363`; `test` **69/69**, `e2e` **1/1**, `export:glb` **14/14** | QA (Chrome, vsync 144 Hz, 8 detik): frame time tetap `6.9–7.0 ms` di semua tier. Draw call median: Low `222` (baseline `201`, +10%), Medium `396` (`348`, +14%), High `411`, Ultra `413`. Tris median: Low `111k`, Medium `351k`, High `578k`, Ultra `730k`. Crowd masih memakai garment hero sampai LOD di 6.1. |
 | **Slice 3** | Katalog TOP + tekstur kain | `DONE ✅` (3.2 ditunda) | `garments/tops.ts`, `fabricKit.ts`, `loft.ts`, `bodyMesh.ts` | Commit `8d349e3`, `ce1ab93`; `test` **75/75**, `e2e` **1/1**, GLB **17/17** | Skor AI-vision per item `0.65–0.8`. Risiko terbuka: belum ada tekstur kain (Blender). |
-| **Slice 4** | Katalog BOTTOM + FEET | `DONE ✅` (4.1 tertunda) | `garments/bottoms.ts`, `garments/shoes.ts`, `tests/unit/helpers/clearance.ts` | Commit `be53b3e`, `5d30ffe`; `test` **79/79**, `e2e` **1/1**, GLB **17/17** | 25/25 item punya builder khusus. Risiko: BOTTOM/FEET belum dibandingkan dengan gambar referensi (MaPic gagal). |
+| **Slice 4** | Katalog BOTTOM + FEET | `DONE ✅` | `garments/bottoms.ts`, `garments/shoes.ts`, `tests/unit/helpers/clearance.ts` | Commit `be53b3e`, `5d30ffe`; `test` **79/79**, `e2e` **1/1**, GLB **17/17** | 25/25 item punya builder khusus. Risiko: BOTTOM/FEET belum dibandingkan dengan gambar referensi (MaPic gagal). |
 | **Slice 5** | Creator Layout A | `DONE ✅` | `portraitRenderer.ts`, `renderer.ts`, `band.ts`, `bandScreen.ts`, `index.html`, `main.css`, `main.ts`, `gamepad.ts`, `smoke.spec.ts` | Commit `742eb4b`, `44a06bf`, `81f27e2`; `test` **79/79**, `e2e` **1/1** | Thumbnail dirender 1 per frame lalu di-cache; refresh UI dibatasi 10 Hz. Preview hover tidak pernah disimpan (`rebuildBand(false)`). |
-| **Slice 6** | LOD crowd, QA, ekspor, docs, merge | `TODO` | `crowd.ts`, `DESIGN.md`, `art-bible.md`, `roadmap.md` | — | — |
+| **Slice 6** | LOD crowd, QA, ekspor, docs, merge | `DONE ✅` (merge menunggu user) | `crowd.ts`, `wardrobe.ts`, `builder.ts`, `DESIGN.md`, `art-bible.md`, `roadmap.md` | Commit `52ee612`, `55ce895`; `test` **80/80**, `e2e` **1/1**, GLB **17/17**, itch `18.41 MB` | Frame time 0% regresi. Risiko terbuka: tekstur kain (Blender), inspeksi Blender. |
 
 ### Keputusan Desain (dari sesi brainstorming 2026-12-03)
 - **Spike shading:** `.superpowers/spike/shading.ts`. Full PBR membuat rambut hitam jadi metalik dan wajah decal terlihat menempel, jadi **Hybrid** yang dipilih.
