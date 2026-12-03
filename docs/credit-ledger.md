@@ -70,3 +70,7 @@ Yang belum diketahui: panjang maksimum dan stem pada `music`, serta apakah biaya
 | 2026-12-02 | MaPic (VPN, try 2 bersih) + Genex `model` (`cmx6421cx02ra3aml2bjzidz9`) | `prop.road-case` (model try 1) | `docs/art/prompts/props.md` | 35 | Diterima (QC Blender 3.748 tri, Draco) | `public/assets/models/road-case.glb` |
 | 2026-12-03 | MaPic (LAN, Qwen-Image, I2I ref `anime-guitarist-kiki.png`) | `body-turnaround-hybrid` depan, 5 body type (try 1) | `docs/art/prompts/characters-v2.md` | 0 | Diterima | `refs/characters/body/body-turnaround-hybrid.png` |
 | 2026-12-03 | MaPic (LAN, Qwen-Image, I2I ref `anime-guitarist-kiki.png`) | `body-turnaround-hybrid` samping, 5 body type (try 1) | `docs/art/prompts/characters-v2.md` | 0 | Diterima | `refs/characters/body/body-turnaround-hybrid-side.png` |
+| 2026-12-03 | MaPic (LAN, Qwen-Image) | `top-sheet` 10 TOP (try 1, I2I body ref) | `docs/art/prompts/characters-v2.md` | 0 | Diterima | `refs/characters/outfits/top-sheet.png` |
+| 2026-12-03 | MaPic (LAN, Qwen-Image) | `fabric-detail` 6 swatch (try 1) | `docs/art/prompts/characters-v2.md` | 0 | Diterima | `refs/characters/materials/fabric-detail.png` |
+| 2026-12-03 | MaPic (LAN, Qwen-Image) | `bottom-sheet` 8 BOTTOM (try 3; try 1–2 gagal koneksi) | `docs/art/prompts/characters-v2.md` | 0 | Diterima | `refs/characters/outfits/bottom-sheet.png` |
+| 2026-12-03 | MaPic (LAN, Qwen-Image) | `feet-sheet` 7 FEET (try 3; try 1–2 gagal koneksi) | `docs/art/prompts/characters-v2.md` | 0 | Diterima | `refs/characters/outfits/feet-sheet.png` |
