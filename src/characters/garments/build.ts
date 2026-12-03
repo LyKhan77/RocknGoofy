@@ -25,7 +25,7 @@ export function buildGarments(spec: CharacterSpec, ctx: GarmentContext): { piece
       if (r) coverage[part].push(r);
     }
     coverage.foot = coverage.foot || Boolean(cov.foot);
-    for (const p of def.build(ctx)) pieces.push({ ...p, layer: SEGMENT_LAYER[segment], pick });
+    for (const p of def.build(ctx)) pieces.push({ ...p, layer: SEGMENT_LAYER[segment] + (p.layerOffset ?? 0), pick });
   }
   return { pieces, coverage };
 }

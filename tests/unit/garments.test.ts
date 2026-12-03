@@ -125,3 +125,55 @@ describe('Coverage with disjoint ranges', () => {
     expect(bb.max.y).toBeGreaterThan(0.4 * L);
   });
 });
+
+describe('BOTTOM catalog (Task 15)', () => {
+  it('each BOTTOM has a dedicated builder, zero poke-through on 5 bodies (rest, seated, groove), and a silhouette distinct from rippedJeans', () => {
+    const store = createStore('high', QUALITY_PROFILES.high);
+    // plan: distinct when position.count OR bbox volume differs by more than 5%
+    const sig = (id: (typeof BOTTOM_IDS)[number]): [number, number] => {
+      const rig = buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'regular', bottom: { id, color: 0, accent: 2 } });
+      rig.root.updateMatrixWorld(true);
+      let v = 0;
+      const box = new THREE.Box3();
+      rig.root.traverse((o) => {
+        if (o instanceof THREE.Mesh && (o.userData.layer ?? 0) > 0 && o.userData.layer < 2) {
+          v += o.geometry.attributes.position.count;
+          box.expandByObject(o);
+        }
+      });
+      const s = box.getSize(new THREE.Vector3());
+      return [v, s.x * s.y * s.z];
+    };
+    const [baseV, baseVol] = sig('rippedJeans');
+    for (const id of BOTTOM_IDS) {
+      expect(GARMENT_DEFS[id].placeholder, id).toBeFalsy();
+      if (id !== 'rippedJeans') {
+        const [v, vol] = sig(id);
+        expect(Math.max(Math.abs(v - baseV) / baseV, Math.abs(vol - baseVol) / baseVol), `${id} distinct`).toBeGreaterThan(0.05);
+      }
+      for (const body of BODY_TYPES) {
+        const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, bottom: { id, color: 1, accent: 3 } };
+        const rig = buildCharacterRig(spec, { attachInstrument: true });
+        expect(countPokeThrough(rig.root).pokes, `${id}/${body} rest`).toBe(0);
+        const anim = createGuitaristAnimState(rig);
+        for (const t of [0, 0.75, 1.5]) {
+          updateGuitaristOrBassist(rig, t, 1 / 60, store, anim);
+          expect(countPokeThrough(rig.root).pokes, `${id}/${body} t=${t}`).toBe(0);
+        }
+        const seated = buildCharacterRig({ ...spec, role: 'drummer' });
+        updateDrummer(seated, 0, store, 1 / 60, createMemberActionState<DrummerAction>('beat'));
+        expect(countPokeThrough(seated.root).pokes, `${id}/${body} seated`).toBe(0);
+      }
+    }
+  }, 60000);
+
+  it('plaidSkirt has zero thigh poke-through when seated', () => {
+    const store = createStore('high', QUALITY_PROFILES.high);
+    for (const body of BODY_TYPES) {
+      const rig = buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, role: 'drummer', bottom: { id: 'plaidSkirt', color: 6, accent: 0 } });
+      updateDrummer(rig, 0, store, 1 / 60, createMemberActionState<DrummerAction>('beat'));
+      const r = countPokeThrough(rig.root);
+      expect(r.pokes, body).toBe(0);
+    }
+  });
+});

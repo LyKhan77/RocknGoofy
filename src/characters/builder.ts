@@ -115,14 +115,14 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
 
   // (pivot, layer, material) buckets → one merged mesh each, tagged for the clipping harness
   const pivots: Partial<Record<RigPivot, THREE.Object3D>> = {};
-  interface Bucket { mat: THREE.Material; layer: number; geos: THREE.BufferGeometry[]; outline: THREE.BufferGeometry[]; shells: LoftRing[][] }
+  interface Bucket { mat: THREE.Material; layer: number; geos: THREE.BufferGeometry[]; outline: THREE.BufferGeometry[]; shells: LoftRing[][]; drape: boolean; enclosesThighs: boolean }
   const buckets = new Map<THREE.Object3D, Map<string, Bucket>>();
   const bucket = (pivot: THREE.Object3D, layer: number, mat: THREE.Material): Bucket => {
     let m = buckets.get(pivot);
     if (!m) buckets.set(pivot, (m = new Map()));
     const key = `${layer}|${mat.uuid}`;
     let b = m.get(key);
-    if (!b) m.set(key, (b = { mat, layer, geos: [], outline: [], shells: [] }));
+    if (!b) m.set(key, (b = { mat, layer, geos: [], outline: [], shells: [], drape: false, enclosesThighs: false }));
     return b;
   };
   const addSkin = (pivot: THREE.Object3D, geo: THREE.BufferGeometry | undefined): void => {
@@ -141,6 +141,8 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
       const b = bucket(pivot, p.layer, mat);
       b.geos.push(p.geo);
       if (p.rings) b.shells.push(p.rings);
+      if (p.drape) b.drape = true;
+      if (p.enclosesThighs) b.enclosesThighs = true;
       if (p.outline && isHero && lod === 'hero') b.outline.push(p.geo);
     }
     const ident = new THREE.Matrix4();
@@ -151,6 +153,8 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
         meshObj.name = b.layer === 0 ? 'Skin' : `Garment_L${b.layer}`;
         meshObj.userData.layer = b.layer;
         if (b.shells.length) meshObj.userData.shells = b.shells;
+        if (b.drape) meshObj.userData.drape = true;
+        if (b.enclosesThighs) meshObj.userData.enclosesThighs = true;
         pivot.add(meshObj);
         if (b.outline.length) pivot.add(createAnimeOutlineMesh(mergeParts(b.outline.map((geo) => ({ geo, matrix: ident }))), 0.014));
       }

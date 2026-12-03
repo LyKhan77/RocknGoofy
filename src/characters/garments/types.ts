@@ -23,6 +23,12 @@ export interface GarmentPiece {
   paint: 'color' | 'accent' | 'skin' | 'fixed';
   fixedHex?: number;
   outline: boolean;
+  /** Lap drape of a seated skirt: rests on the thighs and meets the tee hem cloth-on-cloth (harness skips torso-hem contact). */
+  drape?: boolean;
+  /** Shell that wraps both thighs (skirt): the harness also checks thigh meshes against it. */
+  enclosesThighs?: boolean;
+  /** Added to the segment layer: tights under a skirt/shorts use -0.5. */
+  layerOffset?: number;
   /** Loft rings of a shell piece, in pivot space — used by the clipping harness. */
   rings?: LoftRing[];
 }
