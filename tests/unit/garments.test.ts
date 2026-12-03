@@ -187,3 +187,55 @@ describe('BOTTOM catalog (Task 15)', () => {
     }
   });
 });
+
+describe('FEET catalog (Task 16)', () => {
+  it('each FEET item has a dedicated builder, zero poke-through on 5 bodies (rest, seated, groove), and a silhouette distinct from combatBoots', () => {
+    const store = createStore('high', QUALITY_PROFILES.high);
+    const sig = (id: (typeof SHOE_IDS)[number]): [number, number] => {
+      const rig = buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'regular', shoes: { id, color: 0, accent: 2 } });
+      rig.root.updateMatrixWorld(true);
+      let v = 0;
+      const box = new THREE.Box3();
+      rig.root.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.layer === 3) { v += o.geometry.attributes.position.count; box.expandByObject(o); } });
+      const s = box.getSize(new THREE.Vector3());
+      return [v, s.x * s.y * s.z];
+    };
+    const [bv, bvol] = sig('combatBoots');
+    for (const id of SHOE_IDS) {
+      expect(GARMENT_DEFS[id].placeholder, id).toBeFalsy();
+      if (id !== 'combatBoots') {
+        const [v, vol] = sig(id);
+        expect(Math.max(Math.abs(v - bv) / bv, Math.abs(vol - bvol) / bvol), `${id} distinct`).toBeGreaterThan(0.05);
+      }
+      for (const body of BODY_TYPES) {
+        const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, shoes: { id, color: 1, accent: 3 } };
+        const rig = buildCharacterRig(spec, { attachInstrument: true });
+        expect(countPokeThrough(rig.root).pokes, `${id}/${body} rest`).toBe(0);
+        const anim = createGuitaristAnimState(rig);
+        for (const t of [0, 0.75, 1.5]) {
+          updateGuitaristOrBassist(rig, t, 1 / 60, store, anim);
+          expect(countPokeThrough(rig.root).pokes, `${id}/${body} t=${t}`).toBe(0);
+        }
+        const seated = buildCharacterRig({ ...spec, role: 'drummer' });
+        updateDrummer(seated, 0, store, 1 / 60, createMemberActionState<DrummerAction>('beat'));
+        expect(countPokeThrough(seated.root).pokes, `${id}/${body} seated`).toBe(0);
+      }
+    }
+  }, 60000);
+
+  it('lowest shoe vertex sits at deck level (|minY| <= 0.01) for every shoe and body', () => {
+    for (const id of SHOE_IDS) {
+      for (const body of BODY_TYPES) {
+        const rig = buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, shoes: { id, color: 0, accent: 2 } });
+        rig.root.updateMatrixWorld(true);
+        const box = new THREE.Box3();
+        rig.root.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.layer === 3) box.expandByObject(o); });
+        expect(Math.abs(box.min.y), `${id}/${body}`).toBeLessThanOrEqual(0.01);
+      }
+    }
+  });
+
+  it('has no GarmentDef still marked placeholder', () => {
+    for (const id of [...TOP_IDS, ...BOTTOM_IDS, ...SHOE_IDS]) expect(GARMENT_DEFS[id].placeholder, id).toBeFalsy();
+  });
+});
