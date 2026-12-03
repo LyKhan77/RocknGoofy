@@ -33,11 +33,12 @@ export function fabricColor(kind: FabricKind, paletteHex: number): THREE.Color {
 const cache = new Map<string, THREE.Material>();
 
 /** Shared garment material per (fabric, color, tier): toon on Low, MeshPhysicalMaterial otherwise. */
-export function createFabricMaterial(kind: FabricKind, paletteHex: number, tier: GarmentMaterialTier): THREE.Material {
-  const key = `${kind}:${paletteHex}:${tier}`;
+export function createFabricMaterial(kind: FabricKind, paletteHex: number, tier: GarmentMaterialTier, exact = false): THREE.Material {
+  const key = `${kind}:${paletteHex}:${tier}:${exact}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const color = fabricColor(kind, paletteHex);
+  // exact: fixed-color details (gold buttons, white fray) keep their hex instead of the fabric tint rule
+  const color = exact ? new THREE.Color(paletteHex) : fabricColor(kind, paletteHex);
   const p = FABRIC_PRESETS[kind];
   const mat =
     tier === 'toon'

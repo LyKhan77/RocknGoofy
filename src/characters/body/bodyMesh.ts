@@ -4,21 +4,24 @@ import type { CharacterLod } from '../garments/types';
 import type { BodyFrame } from './bodyFrame';
 import { loftGeometry, type LoftRing } from './loft';
 
-/** v ranges (0 = part start, 1 = part end, by ring height) hidden under garments; their skin is not built. */
+export type Range = [number, number];
+
+/**
+ * v ranges (0 = part start, 1 = part end, by ring height) hidden under garments; their skin is not built.
+ * A part can hold several disjoint ranges (jeans waistband + cropped top leave belly skin between them).
+ */
 export interface BodyCoverage {
-  pelvis: [number, number];
-  torso: [number, number];
-  upperArm: [number, number];
-  foreArm: [number, number];
-  thigh: [number, number];
-  shin: [number, number];
+  pelvis: Range[];
+  torso: Range[];
+  upperArm: Range[];
+  foreArm: Range[];
+  thigh: Range[];
+  shin: Range[];
   foot: boolean;
 }
 
-/** Sentinel empty range: covers nothing. */
-const OPEN: [number, number] = [2, 2];
 export const NO_COVERAGE: BodyCoverage = {
-  pelvis: OPEN, torso: OPEN, upperArm: OPEN, foreArm: OPEN, thigh: OPEN, shin: OPEN, foot: false,
+  pelvis: [], torso: [], upperArm: [], foreArm: [], thigh: [], shin: [], foot: false,
 };
 
 export type BodyPart = 'pelvis' | 'torso' | 'upperArm' | 'foreArm' | 'hand' | 'thigh' | 'shin' | 'foot';
@@ -101,12 +104,11 @@ function ringV(rings: readonly LoftRing[]): number[] {
  * Loft only the uncovered stretches of a part. Each kept stretch reaches one ring into the
  * covered range so skin always tucks under the garment edge (no gap at the hem).
  */
-function loftUncovered(rings: readonly LoftRing[], cover: [number, number], radial: number): THREE.BufferGeometry | undefined {
+function loftUncovered(rings: readonly LoftRing[], cover: readonly Range[], radial: number): THREE.BufferGeometry | undefined {
   const v = ringV(rings);
-  const [a, b] = cover;
-  const inside = v.map((x) => x > a + 1e-6 && x < b - 1e-6);
+  const inside = v.map((x) => cover.some(([a, b]) => x > a + 1e-6 && x < b - 1e-6));
   const keep = inside.map((ins, i) => !ins || (i > 0 && !inside[i - 1]) || (i < inside.length - 1 && !inside[i + 1]));
-  const covered = v.map((x) => x >= a - 1e-6 && x <= b + 1e-6);
+  const covered = v.map((x) => cover.some(([a, b]) => x >= a - 1e-6 && x <= b + 1e-6));
   const runs: LoftRing[][] = [];
   let run: LoftRing[] = [];
   keep.forEach((k, i) => {

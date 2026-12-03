@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { LoftRing } from '../body/loft';
-import type { BodyCoverage } from '../body/bodyMesh';
+import type { Range } from '../body/bodyMesh';
 import type { BodyFrame } from '../body/bodyFrame';
 import type { GarmentId, GarmentSegment } from '../characterSpec';
 import type { GarmentMaterialTier } from '../../core/config';
@@ -38,12 +38,15 @@ export interface GarmentContext {
   kneeDeckY: number;
 }
 
+/** One covered v range per body part (plus whether the feet are hidden). */
+export type GarmentCoverage = Partial<Record<'pelvis' | 'torso' | 'upperArm' | 'foreArm' | 'thigh' | 'shin', Range>> & { foot?: boolean };
+
 export interface GarmentDef {
   id: GarmentId;
   segment: GarmentSegment;
   /** True while the item still reuses its segment default's geometry (filled in Slices 3–4). */
   placeholder?: boolean;
   /** Skin ranges hidden by this item; v units depend on the frame, so it is computed per wearer. */
-  coverage(ctx: GarmentContext): Partial<BodyCoverage>;
+  coverage(ctx: GarmentContext): GarmentCoverage;
   build(ctx: GarmentContext): GarmentPiece[];
 }

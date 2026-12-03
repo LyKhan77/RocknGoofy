@@ -26,6 +26,8 @@ export function loftGeometry(
   rings: readonly LoftRing[],
   radial: number,
   caps: { start?: boolean; end?: boolean } = {},
+  /** Optional partial ring [from, to] as fractions of a full turn (open jackets); caps need a full ring. */
+  arc: [number, number] = [0, 1],
 ): THREE.BufferGeometry {
   const cols = radial + 1;
   const pos: number[] = [];
@@ -42,7 +44,7 @@ export function loftGeometry(
     const dcx = slope(rings, i, (q) => q.cx ?? 0);
     const dcz = slope(rings, i, (q) => q.cz ?? 0);
     for (let j = 0; j < cols; j++) {
-      const th = (j / radial) * Math.PI * 2;
+      const th = (arc[0] + ((arc[1] - arc[0]) * j) / radial) * Math.PI * 2;
       const c = Math.cos(th);
       const s = Math.sin(th);
       pos.push(cx + r.rx * c, r.y, cz + r.rz * s);
@@ -70,7 +72,7 @@ export function loftGeometry(
     for (let j = 0; j < radial; j++) {
       const a = i * cols + j;
       const b = (i + 1) * cols + j;
-      const th = ((j + 0.5) / radial) * Math.PI * 2;
+      const th = (arc[0] + ((arc[1] - arc[0]) * (j + 0.5)) / radial) * Math.PI * 2;
       dir.set(Math.cos(th) * (r0.rz + r1.rz), 0, Math.sin(th) * (r0.rx + r1.rx));
       tri(a, b, a + 1, dir);
       tri(a + 1, b, b + 1, dir);

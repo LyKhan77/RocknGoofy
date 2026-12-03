@@ -49,6 +49,11 @@ describe('Garment shells (Task 8)', () => {
     expect(createFabricMaterial('leather', 0x0e0a14, 'pbrMapped')).toBeInstanceOf(THREE.MeshPhysicalMaterial);
   });
 
+  it('uses the exact hex for fixed-color pieces (gold buttons on metal)', () => {
+    const m = createFabricMaterial('metal', 0xd4a640, 'pbr', true) as THREE.MeshPhysicalMaterial;
+    expect(m.color.getHex()).toBe(new THREE.Color(0xd4a640).getHex());
+  });
+
   it('keeps denim blue-dominant even with a magenta palette tint', () => {
     const m = createFabricMaterial('denim', 0xff2e93, 'pbr') as THREE.MeshPhysicalMaterial;
     expect(m.color.b).toBeGreaterThan(m.color.g);
@@ -70,5 +75,53 @@ describe('Garment shells (Task 8)', () => {
     let toon = 0;
     scene.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.layer === 2 && o.material instanceof THREE.MeshToonMaterial) toon++; });
     expect(toon).toBeGreaterThan(0);
+  });
+});
+
+describe('TOP catalog (Task 12)', () => {
+  const topSignature = (id: (typeof TOP_IDS)[number]): number => {
+    const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'regular' as const, top: { id, color: 0, accent: 2 } };
+    const rig = buildCharacterRig(spec);
+    let verts = 0;
+    rig.root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.userData.layer === 2) verts += o.geometry.attributes.position.count;
+    });
+    return verts;
+  };
+
+  it('each TOP has a dedicated builder, zero poke-through on 5 bodies (rest, seated, groove), and a silhouette distinct from bandTee', () => {
+    const store = createStore('high', QUALITY_PROFILES.high);
+    const teeSig = topSignature('bandTee');
+    for (const id of TOP_IDS) {
+      expect(GARMENT_DEFS[id].placeholder, id).toBeFalsy();
+      if (id !== 'bandTee') expect(Math.abs(topSignature(id) - teeSig) / teeSig, `${id} distinct`).toBeGreaterThan(0.05);
+      for (const body of BODY_TYPES) {
+        const spec = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, top: { id, color: 3, accent: 4 } };
+        const rig = buildCharacterRig(spec, { attachInstrument: true });
+        expect(countPokeThrough(rig.root).pokes, `${id}/${body} rest`).toBe(0);
+        const anim = createGuitaristAnimState(rig);
+        for (const t of [0, 0.75, 1.5]) {
+          updateGuitaristOrBassist(rig, t, 1 / 60, store, anim);
+          expect(countPokeThrough(rig.root).pokes, `${id}/${body} t=${t}`).toBe(0);
+        }
+        const seated = buildCharacterRig({ ...spec, role: 'drummer' });
+        updateDrummer(seated, 0, store, 1 / 60, createMemberActionState<DrummerAction>('beat'));
+        expect(countPokeThrough(seated.root).pokes, `${id}/${body} seated`).toBe(0);
+      }
+    }
+  }, 60000);
+});
+
+describe('Coverage with disjoint ranges', () => {
+  it('keeps belly skin between the jeans waistband and a cropped TOP', () => {
+    const rig = buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: 'regular', top: { id: 'raverMesh', color: 0, accent: 3 } });
+    rig.root.updateMatrixWorld(true);
+    const skin = rig.torso.children.find((c) => c instanceof THREE.Mesh && c.userData.layer === 0) as THREE.Mesh | undefined;
+    expect(skin).toBeDefined();
+    skin!.geometry.computeBoundingBox();
+    const bb = skin!.geometry.boundingBox!;
+    const L = 0.84;
+    expect(bb.min.y).toBeLessThan(0.15);
+    expect(bb.max.y).toBeGreaterThan(0.4 * L);
   });
 });

@@ -137,7 +137,7 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
         p.paint === 'color' ? ART_PALETTE_TINTS[pick.color % ART_PALETTE_TINTS.length]
         : p.paint === 'accent' ? ART_PALETTE_TINTS[pick.accent % ART_PALETTE_TINTS.length]
         : (p.fixedHex ?? FABRIC_PRESETS[p.fabric].baseHex);
-      const mat = p.paint === 'skin' ? skinMat : createFabricMaterial(p.fabric, hex, tier);
+      const mat = p.paint === 'skin' ? skinMat : createFabricMaterial(p.fabric, hex, tier, p.paint === 'fixed' && p.fixedHex !== undefined);
       const b = bucket(pivot, p.layer, mat);
       b.geos.push(p.geo);
       if (p.rings) b.shells.push(p.rings);

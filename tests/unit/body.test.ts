@@ -76,6 +76,18 @@ describe('Elliptical ring loft', () => {
     }
   });
 
+  it('builds a partial arc that stays inside the requested angle range', () => {
+    const g = loftGeometry(RINGS, 12, {}, [0.3, 0.7]);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    expect(pos.count).toBe(3 * 13);
+    for (let i = 0; i < pos.count; i++) {
+      const th = Math.atan2(pos.getZ(i), pos.getX(i) - (i >= 13 && i < 26 ? 0.01 : 0));
+      const f = (th < 0 ? th + Math.PI * 2 : th) / (Math.PI * 2);
+      expect(f).toBeGreaterThanOrEqual(0.3 - 1e-6);
+      expect(f).toBeLessThanOrEqual(0.7 + 1e-6);
+    }
+  });
+
   it('offsets every ring radius by exactly the offset', () => {
     const off = offsetRings(RINGS, 0.02);
     off.forEach((r, i) => {
@@ -168,7 +180,7 @@ describe('Procedural body rig (Task 7)', () => {
   });
 
   it('omits skin rings inside covered ranges', () => {
-    const full = buildBodyGeometries(BODY_FRAMES.regular, { ...NO_COVERAGE, torso: [0, 1] }, 'hero');
+    const full = buildBodyGeometries(BODY_FRAMES.regular, { ...NO_COVERAGE, torso: [[0, 1]] }, 'hero');
     expect(full.torso).toBeUndefined();
     const open = buildBodyGeometries(BODY_FRAMES.regular, NO_COVERAGE, 'hero');
     expect(open.torso).toBeDefined();
