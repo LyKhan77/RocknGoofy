@@ -146,6 +146,29 @@
 | **Slice 5** | Creator Layout A | `DONE ✅` | `portraitRenderer.ts`, `renderer.ts`, `band.ts`, `bandScreen.ts`, `index.html`, `main.css`, `main.ts`, `gamepad.ts`, `smoke.spec.ts` | Commit `742eb4b`, `44a06bf`, `81f27e2`; `test` **79/79**, `e2e` **1/1** | Thumbnail dirender 1 per frame lalu di-cache; refresh UI dibatasi 10 Hz. Preview hover tidak pernah disimpan (`rebuildBand(false)`). |
 | **Slice 6** | LOD crowd, QA, ekspor, docs, merge | `DONE ✅` (merge menunggu user) | `crowd.ts`, `wardrobe.ts`, `builder.ts`, `DESIGN.md`, `art-bible.md`, `roadmap.md` | Commit `52ee612`, `55ce895`; `test` **80/80**, `e2e` **1/1**, GLB **17/17**, itch `18.41 MB` | Frame time 0% regresi. Risiko terbuka: tekstur kain (Blender), inspeksi Blender. |
 
+### Review Akhir Seluruh Branch (reviewer Opus, 2026-12-03)
+
+**Critical: 0. Important: 4, semua diperbaiki dengan test RED→GREEN.**
+- **#1 Hover membocorkan memori GPU.** Rig lama kini di-dispose, dan preview hanya mengganti gitaris sekali per frame.
+- **#2 Clipping waistband saat vokalis/drummer idle.** Pinggang diturunkan dan hem TOP diberi flare. Test baru mencakup semua TOP × 5 body × frame vokalis & drummer.
+- **#3 Budget mesh dan gate perf.**
+  - Ke-560 kombinasi katalog ≤ 36 mesh per hero.
+  - Tier Low memakai LOD `low` untuk band, ≤ 28 mesh per anggota (baseline 26).
+- **#10 Navigasi grid.** Panah dan D-pad/A gamepad kini menavigasi grid.
+
+**Minor, ditunda:**
+- #4 preview bertahan saat pindah tab
+- #5 validasi field non-garment
+- #6 CSS placeholder kartu tidak valid
+- #7 e2e hover selalu lolos
+- #8 `shoes: null`
+- #9 antrean thumbnail tidak dipangkas
+- #11 test katalog lama belum assert `checked > 0`
+
+**Status akhir:**
+- `test` **86/86**, `e2e` **1/1**, `export:glb` **17/17**.
+- Commit fix: `9634ea2`, `f1aaf9e`, `d852cc8`, `03e7188`.
+
 ### Keputusan Desain (dari sesi brainstorming 2026-12-03)
 - **Spike shading:** `.superpowers/spike/shading.ts`. Full PBR membuat rambut hitam jadi metalik dan wajah decal terlihat menempel, jadi **Hybrid** yang dipilih.
 - **Pendekatan:** body loft + garment shell dari ring body yang sama. Pakaian otomatis pas di semua body type, dan bug gitar hilang dari akarnya.
