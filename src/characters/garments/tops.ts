@@ -15,7 +15,15 @@ const CHROME = 0xcfd8e3;
 /** Torso shell from hemY to topY (torso space), optionally an open arc (jacket front). */
 function torsoShell(ctx: GarmentContext, hemY: number, topY: number, offset: number, fit: number, arc?: [number, number]): { geo: THREE.BufferGeometry; rings: LoftRing[] } {
   const r = bodyRings(ctx.frame, ctx.hipY).torso;
-  const rings = offsetRings(sliceRings(r, [vAtY(r, hemY), vAtY(r, topY)]), offset, fit);
+  // hem flare: cloth falls slightly wider over the waistband so a twisting torso never drags it through
+  const rings = offsetRings(sliceRings(r, [vAtY(r, hemY), vAtY(r, topY)]), offset, fit).map((ring) => {
+    // full flare up to hem + 0.05 (side-bend lifts one side of the waistband), tapering out by hem + 0.12
+    const w = Math.min(1, Math.max(0, 1 - (ring.y - hemY - 0.05) / 0.07));
+    if (w === 0) return ring;
+    // deep enough to contain the waist ellipse rotated by the idle twist (±0.32 rad): z-extent √((rx·sinθ)² + (rz·cosθ)²)
+    const twistDepth = Math.hypot(ring.rx * Math.sin(0.32), ring.rz * Math.cos(0.32));
+    return { ...ring, rx: ring.rx + (0.015 + 0.03 * ring.rx) * w, rz: Math.max(ring.rz + 0.015 * w, ring.rz + (twistDepth - ring.rz + 0.012) * w) };
+  });
   return { geo: loftGeometry(rings, radialOf(ctx), {}, arc), rings };
 }
 

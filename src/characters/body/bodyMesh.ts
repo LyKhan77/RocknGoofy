@@ -46,11 +46,13 @@ export function bodyRings(f: BodyFrame, hipY: number): Record<Exclude<BodyPart, 
   const [wx, wz] = f.waist;
   const [cx, cz] = f.chest;
   return {
+    // waist (top ring) sits just under the torso pivot so a twisting torso never drags the waistband
+    // through a top's hem (final review #2)
     pelvis: [
       ring(hipY - 0.16, hx * 0.62, hz * 0.8),
-      ring(hipY - 0.06, hx * 0.95, hz * 0.98),
-      ring(hipY + 0.04, hx, hz),
-      ring(hipY + 0.12, hx * 0.97, hz * 0.97),
+      ring(hipY - 0.07, hx * 0.95, hz * 0.98),
+      ring(hipY, hx, hz),
+      ring(hipY + 0.03, hx * 0.98, hz * 0.98),
     ],
     torso: [
       ring(-0.06, hx * 0.98, hz * 0.98),

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createGuitaristAnimState, updateDrummer, updateGuitaristOrBassist, createMemberActionState, type DrummerAction } from '../../src/characters/animation';
+import { createGuitaristAnimState, updateDrummer, updateGuitaristOrBassist, updateVocalist, createMemberActionState, type DrummerAction, type VocalistAction } from '../../src/characters/animation';
 import { BandRig } from '../../src/characters/band';
 import { buildCharacterRig } from '../../src/characters/builder';
 import {
@@ -299,4 +299,27 @@ describe('Band rebuild memory (final review #1)', () => {
     expect(after.find((r) => r.name.startsWith('char_guitarist_'))).not.toBe(oldGtr);
     expect(disposed.size).toBe(new Set(oldGeos).size);
   });
+});
+
+describe('Clipping across every role idle loop (final review #2)', () => {
+  it('has zero poke-through for every TOP on vocalist sing and drummer beat frames (t = 0..2 step 0.125)', () => {
+    const store = createStore('high', QUALITY_PROFILES.high);
+    for (const body of BODY_TYPES) {
+      for (const id of TOP_IDS) {
+        const base = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body, top: { id, color: 0, accent: 2 } };
+        const singer = buildCharacterRig({ ...base, role: 'vocalist' });
+        const drummer = buildCharacterRig({ ...base, role: 'drummer' });
+        const voc = createMemberActionState<VocalistAction>('sing');
+        const drum = createMemberActionState<DrummerAction>('beat');
+        for (let t = 0; t <= 2.0001; t += 0.125) {
+          updateVocalist(singer, t, store, 1 / 60, voc);
+          const v = countPokeThrough(singer.root);
+          expect(v.checked, `${id}/${body} vocalist checked`).toBeGreaterThan(0);
+          expect(v.pokes, `${id}/${body} vocalist t=${t}`).toBe(0);
+          updateDrummer(drummer, t, store, 1 / 60, drum);
+          expect(countPokeThrough(drummer.root).pokes, `${id}/${body} drummer t=${t}`).toBe(0);
+        }
+      }
+    }
+  }, 120000);
 });

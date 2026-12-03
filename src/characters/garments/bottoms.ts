@@ -92,7 +92,7 @@ function tights(ctx: GarmentContext, fabric: FabricKind, hex: number): GarmentPi
 
 const fullLegs: GarmentDef['coverage'] = (ctx) => {
   const r = bodyRings(ctx.frame, ctx.hipY);
-  return { pelvis: [0, 1], torso: [0, vAtY(r.torso, 0.06)], thigh: [0, 1], shin: [0, 1] };
+  return { pelvis: [0, 1], torso: [0, vAtY(r.torso, -0.05)], thigh: [0, 1], shin: [0, 1] };
 };
 
 function def(id: BottomId, build: (ctx: GarmentContext) => GarmentPiece[], coverage = fullLegs): GarmentDef {
