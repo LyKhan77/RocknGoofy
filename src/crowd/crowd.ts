@@ -6,7 +6,8 @@ import {
   BODY_TYPES,
   FACE_IDS,
   HAIR_STYLES,
-  OUTFIT_IDS,
+  LEGACY_OUTFIT_IDS,
+  garmentsFromLegacy,
   SKIN_PALETTE,
   type CharacterSpec,
 } from '../characters/characterSpec';
@@ -241,9 +242,9 @@ export class CrowdSystem {
     const rng = createRng(0x524f434b);
     for (let i = 0; i < MAX_TIER_A; i++) {
       const body = BODY_TYPES[i % BODY_TYPES.length];
-      const outfitId = OUTFIT_IDS[i % OUTFIT_IDS.length];
+      const outfitId = LEGACY_OUTFIT_IDS[i % LEGACY_OUTFIT_IDS.length];
       const spec: CharacterSpec = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         seed: (i + 1) * 7919,
         role: 'crowd',
         body,
@@ -253,10 +254,7 @@ export class CrowdSystem {
           color: Math.floor(rng() * ART_PALETTE_TINTS.length),
         },
         face: pick(rng, FACE_IDS),
-        outfit: {
-          id: outfitId,
-          tint: Math.floor(rng() * ART_PALETTE_TINTS.length),
-        },
+        ...garmentsFromLegacy(outfitId, Math.floor(rng() * ART_PALETTE_TINTS.length)),
         accessory: rng() < 0.35 ? pick(rng, ACCESSORY_IDS.slice(1)) : null,
       };
       const rig = buildCharacterRig(spec);

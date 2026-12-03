@@ -6,6 +6,7 @@ import {
   cloneCharacterSpec,
   DEFAULT_KIKI_SPEC,
   HAIR_STYLES,
+  V1_OUTFIT_MAP,
   validateCharacterSpec,
 } from '../../src/characters/characterSpec';
 import { generateBandLineup, rerollBandSeeds } from '../../src/characters/lineup';
@@ -53,9 +54,44 @@ describe('CharacterSpec and Band Lineup determinism', () => {
 
   it('validates schemaVersion and rejects out-of-range CharacterSpec payloads', () => {
     expect(validateCharacterSpec(DEFAULT_KIKI_SPEC)).not.toBeNull();
-    expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, schemaVersion: 2 })).toBeNull();
     expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, body: 'giant' })).toBeNull();
     expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, skinTone: 99 })).toBeNull();
+  });
+
+  it('migrates every v1 outfit through V1_OUTFIT_MAP', () => {
+    for (const [old, m] of Object.entries(V1_OUTFIT_MAP)) {
+      const v1 = {
+        schemaVersion: 1, seed: 1, role: 'guitarist', body: 'short', skinTone: 0,
+        hair: { style: 'spiky', color: 0 }, face: 'fierce', outfit: { id: old, tint: 6 }, accessory: null,
+      };
+      const s = validateCharacterSpec(v1)!;
+      expect(s.schemaVersion).toBe(2);
+      expect([s.top.id, s.bottom.id, s.shoes.id]).toEqual([m.top, m.bottom, m.shoes]);
+      expect(s.top.color).toBe(6);
+    }
+  });
+
+  it('fills a missing v2 segment with the item default instead of rejecting the spec', () => {
+    const partial: Record<string, unknown> = { ...DEFAULT_KIKI_SPEC };
+    delete partial.shoes;
+    const s = validateCharacterSpec(partial)!;
+    expect(s.shoes.id).toBe('combatBoots');
+    expect(s.top).toEqual(DEFAULT_KIKI_SPEC.top);
+  });
+
+  it('rejects unknown garment ids and out-of-range garment colors', () => {
+    expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, top: { id: 'cape', color: 0, accent: 0 } })).toBeNull();
+    expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, bottom: { id: 'shorts', color: 8, accent: 0 } })).toBeNull();
+    expect(validateCharacterSpec({ ...DEFAULT_KIKI_SPEC, schemaVersion: 3 })).toBeNull();
+  });
+
+  it('cloneCharacterSpec deep-copies all three garment picks', () => {
+    const c = cloneCharacterSpec(DEFAULT_KIKI_SPEC);
+    c.top.color = 7;
+    c.bottom.color = 7;
+    c.shoes.color = 7;
+    expect(DEFAULT_KIKI_SPEC.top.color).not.toBe(7);
+    expect(DEFAULT_KIKI_SPEC.bottom.color).not.toBe(7);
   });
 
   it('builds all 12 anime hairstyles with 0% frontal eye-box overlap and articulated leg joints', () => {

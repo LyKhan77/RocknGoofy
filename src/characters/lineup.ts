@@ -7,13 +7,15 @@ import {
   DEFAULT_KIKI_SPEC,
   FACE_IDS,
   HAIR_STYLES,
-  OUTFIT_IDS,
+  LEGACY_OUTFIT_IDS,
+  garmentsFromLegacy,
+  legacyOutfitOfTop,
   SKIN_PALETTE,
   validateCharacterSpec,
   type BodyType,
   type CharacterSpec,
   type HairStyle,
-  type OutfitId,
+  type LegacyOutfitId,
 } from './characterSpec';
 
 export type NpcRole = 'vocalist' | 'bassist' | 'drummer';
@@ -55,7 +57,7 @@ function generateNpcSpec(
   role: NpcRole,
   seed: number,
   usedBodies: Set<BodyType>,
-  usedOutfits: Set<OutfitId>,
+  usedOutfits: Set<LegacyOutfitId>,
   usedHairs: Set<HairStyle>,
 ): CharacterSpec {
   const rng = createRng(seed >>> 0);
@@ -75,8 +77,8 @@ function generateNpcSpec(
   usedHairs.add(hairStyle);
   const hairColor = Math.floor(rng() * ART_PALETTE_TINTS.length);
 
-  const availOutfit = OUTFIT_IDS.filter((o) => !usedOutfits.has(o));
-  const outfitId = pick(rng, availOutfit.length ? availOutfit : OUTFIT_IDS);
+  const availOutfit = LEGACY_OUTFIT_IDS.filter((o) => !usedOutfits.has(o));
+  const outfitId = pick(rng, availOutfit.length ? availOutfit : LEGACY_OUTFIT_IDS);
   usedOutfits.add(outfitId);
   // Avoid dark-on-dark invisibility on stage: bias outfit accent tint toward vibrant Art Bible tokens
   const outfitTint = Math.floor(rng() * ART_PALETTE_TINTS.length);
@@ -85,14 +87,14 @@ function generateNpcSpec(
   const accessory = rng() < 0.45 ? pick(rng, ACCESSORY_IDS.slice(1)) : null;
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     seed: seed >>> 0,
     role,
     body,
     skinTone,
     hair: { style: hairStyle, color: hairColor },
     face,
-    outfit: { id: outfitId, tint: outfitTint },
+    ...garmentsFromLegacy(outfitId, outfitTint),
     accessory,
   };
 }
@@ -103,7 +105,7 @@ function generateNpcSpec(
  */
 export function generateBandLineup(guitarist: CharacterSpec, seeds: BandSeeds): BandLineup {
   const usedBodies = new Set<BodyType>([guitarist.body]);
-  const usedOutfits = new Set<OutfitId>([guitarist.outfit.id]);
+  const usedOutfits = new Set<LegacyOutfitId>([legacyOutfitOfTop(guitarist.top.id)]);
   const usedHairs = new Set<HairStyle>([guitarist.hair.style]);
 
   const vocalist = generateNpcSpec('vocalist', seeds.vocalist, usedBodies, usedOutfits, usedHairs);

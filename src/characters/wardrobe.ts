@@ -4,7 +4,7 @@ import {
   type AccessoryId,
   type FaceId,
   type HairStyle,
-  type OutfitId,
+  type LegacyOutfitId,
 } from './characterSpec';
 import { mergeParts, type MergePart } from '../render/utils';
 
@@ -882,9 +882,9 @@ export function buildAccessoryMesh(accessory: AccessoryId | null, accentIndex: n
   return grp;
 }
 
-/** Build stylized torso outfit geometry (base + accent parts) per OutfitId. */
+/** Build stylized torso outfit geometry (base + accent parts) per LegacyOutfitId (replaced by garment shells in Task 8). */
 export function buildOutfitMeshes(
-  outfitId: OutfitId,
+  outfitId: LegacyOutfitId,
   tintIndex: number,
 ): { baseMesh: THREE.Mesh; accentMesh: THREE.Mesh | null } {
   const accentHex = ART_PALETTE_TINTS[tintIndex % ART_PALETTE_TINTS.length];

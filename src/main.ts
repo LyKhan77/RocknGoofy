@@ -15,13 +15,15 @@ import {
   FACE_IDS,
   HAIR_STYLE_LABELS,
   HAIR_STYLES,
-  OUTFIT_IDS,
+  LEGACY_OUTFIT_IDS,
+  garmentsFromLegacy,
+  legacyOutfitOfTop,
   SKIN_PALETTE,
   type AccessoryId,
   type BodyType,
   type FaceId,
   type HairStyle,
-  type OutfitId,
+  type LegacyOutfitId,
 } from './characters/characterSpec';
 import {
   generateBandLineup,
@@ -173,7 +175,7 @@ function boot(): void {
           hairStyle: g.hair.style,
           hairLabel: HAIR_STYLE_LABELS[g.hair.style],
           face: g.face,
-          outfit: g.outfit.id,
+          outfit: g.top.id,
           accessory: g.accessory || 'None',
           seedHex: hex(g.seed),
           locked: false,
@@ -188,7 +190,7 @@ function boot(): void {
           hairStyle: v.hair.style,
           hairLabel: HAIR_STYLE_LABELS[v.hair.style],
           face: v.face,
-          outfit: v.outfit.id,
+          outfit: v.top.id,
           accessory: v.accessory || 'None',
           seedHex: hex(v.seed),
           locked: profile.locks.vocalist,
@@ -203,7 +205,7 @@ function boot(): void {
           hairStyle: b.hair.style,
           hairLabel: HAIR_STYLE_LABELS[b.hair.style],
           face: b.face,
-          outfit: b.outfit.id,
+          outfit: b.top.id,
           accessory: b.accessory || 'None',
           seedHex: hex(b.seed),
           locked: profile.locks.bassist,
@@ -218,7 +220,7 @@ function boot(): void {
           hairStyle: d.hair.style,
           hairLabel: HAIR_STYLE_LABELS[d.hair.style],
           face: d.face,
-          outfit: d.outfit.id,
+          outfit: d.top.id,
           accessory: d.accessory || 'None',
           seedHex: hex(d.seed),
           locked: profile.locks.drummer,
@@ -232,8 +234,8 @@ function boot(): void {
         hairStyle: g.hair.style,
         hairColor: g.hair.color,
         face: g.face,
-        outfit: g.outfit.id,
-        outfitTint: g.outfit.tint,
+        outfit: legacyOutfitOfTop(g.top.id), // shortcut: old creator row until Layout A (Task 20)
+        outfitTint: g.top.color,
         accessory: g.accessory,
         options: {
           bodies: BODY_TYPES,
@@ -241,7 +243,7 @@ function boot(): void {
           hairStyles: HAIR_STYLES.map((id) => ({ id, label: HAIR_STYLE_LABELS[id] })),
           tints: ART_PALETTE_TINTS,
           faces: FACE_IDS,
-          outfits: OUTFIT_IDS,
+          outfits: LEGACY_OUTFIT_IDS,
           accessories: ACCESSORY_IDS,
         },
       },
@@ -368,8 +370,8 @@ function boot(): void {
     else if (field === 'hairStyle' && typeof value === 'string') g.hair.style = value as HairStyle;
     else if (field === 'hairColor' && typeof value === 'number') g.hair.color = value;
     else if (field === 'face' && typeof value === 'string') g.face = value as FaceId;
-    else if (field === 'outfit' && typeof value === 'string') g.outfit.id = value as OutfitId;
-    else if (field === 'outfitTint' && typeof value === 'number') g.outfit.tint = value;
+    else if (field === 'outfit' && typeof value === 'string') Object.assign(g, garmentsFromLegacy(value as LegacyOutfitId, g.top.color));
+    else if (field === 'outfitTint' && typeof value === 'number') g.top.color = value;
     else if (field === 'accessory') g.accessory = value as AccessoryId | null;
     rebuildBand();
   });

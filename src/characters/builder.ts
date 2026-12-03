@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   ART_PALETTE_TINTS,
   BODY_PROPORTIONS,
+  legacyOutfitOfTop,
   SKIN_PALETTE,
   type CharacterSpec,
 } from './characterSpec';
@@ -74,13 +75,14 @@ export function buildCharacterRig(
   options: { seated?: boolean; attachInstrument?: boolean; guitar?: GuitarSpec } = {},
 ): CharacterRig {
   const prop = BODY_PROPORTIONS[spec.body];
+  const legacyOutfit = legacyOutfitOfTop(spec.top.id); // shortcut: old torso outfit until garment shells land (Task 8)
   const seated = Boolean(options.seated || spec.role === 'drummer');
   const isHero = spec.role !== 'crowd';
   const root = new THREE.Group();
   root.name = `char_${spec.role}_${spec.seed}`;
 
   const skinHex = SKIN_PALETTE[spec.skinTone % SKIN_PALETTE.length];
-  const accentHex = ART_PALETTE_TINTS[spec.outfit.tint % ART_PALETTE_TINTS.length];
+  const accentHex = ART_PALETTE_TINTS[spec.top.color % ART_PALETTE_TINTS.length];
   const skinMat = makeToonMaterial(skinHex, skinHex, 0.16);
   const pantsMat = makeToonMaterial(0x161124);
   const shoeMat = makeToonMaterial(0xf4efe6, 0xf4efe6, 0.10);
@@ -187,7 +189,7 @@ export function buildCharacterRig(
   torso.scale.set(prop.width, prop.height, Math.max(0.85, prop.width * 0.92));
   pelvis.add(torso);
 
-  const { baseMesh, accentMesh } = buildOutfitMeshes(spec.outfit.id, spec.outfit.tint);
+  const { baseMesh, accentMesh } = buildOutfitMeshes(legacyOutfit, spec.top.color);
   torso.add(baseMesh);
   if (isHero) torso.add(createAnimeOutlineMesh(baseMesh.geometry, 0.015));
   if (accentMesh) torso.add(accentMesh);
@@ -243,12 +245,12 @@ export function buildCharacterRig(
   }
 
   head.add(buildHairMesh(spec.hair.style, spec.hair.color, isHero));
-  const acc = buildAccessoryMesh(spec.accessory, spec.outfit.tint);
+  const acc = buildAccessoryMesh(spec.accessory, spec.top.color);
   if (acc) head.add(acc);
 
   // Arms with shoulder + elbow + oversized stylized hands
   const sleeveMat = makeToonMaterial(
-    spec.outfit.id === 'hawaiian' || spec.outfit.id === 'hoodie' || spec.outfit.id === 'dino'
+    legacyOutfit === 'hawaiian' || legacyOutfit === 'hoodie' || legacyOutfit === 'dino'
       ? accentHex
       : 0x141020,
   );
@@ -283,7 +285,7 @@ export function buildCharacterRig(
     const isBass = spec.role === 'bassist';
     const gSpec: GuitarSpec = options.guitar ?? {
       ...DEFAULT_GUITAR_SPEC,
-      finish: { kind: 'solid', primary: isBass ? 4 : spec.outfit.tint },
+      finish: { kind: 'solid', primary: isBass ? 4 : spec.top.color },
     };
     // Cancel the torso's non-uniform body scale so the instrument keeps one real-world size
     strap = new THREE.Group();

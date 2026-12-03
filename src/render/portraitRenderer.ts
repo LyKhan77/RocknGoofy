@@ -20,8 +20,9 @@ function specCacheKey(s: CharacterSpec): string {
     s.hair.style,
     s.hair.color,
     s.face,
-    s.outfit.id,
-    s.outfit.tint,
+    s.top.id, s.top.color, s.top.accent,
+    s.bottom.id, s.bottom.color, s.bottom.accent,
+    s.shoes.id, s.shoes.color, s.shoes.accent,
     s.accessory ?? 'none',
   ].join(':');
 }
@@ -107,7 +108,7 @@ export class PortraitRenderer {
     out.height = PORTRAIT_SIZE;
     const ctx = out.getContext('2d')!;
     const [bgDark, bgAccent, bgPop] = ROLE_BG[spec.role];
-    const tintHex = '#' + (ART_PALETTE_TINTS[spec.outfit.tint % ART_PALETTE_TINTS.length] & 0xffffff).toString(16).padStart(6, '0');
+    const tintHex = '#' + (ART_PALETTE_TINTS[spec.top.color % ART_PALETTE_TINTS.length] & 0xffffff).toString(16).padStart(6, '0');
 
     const grad = ctx.createRadialGradient(128, 122, 16, 128, 128, 168);
     grad.addColorStop(0, bgAccent);
