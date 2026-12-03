@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — AKTIF: Slice 1)*
+# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1 SELESAI ✅, AKTIF: Slice 2)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -43,11 +43,18 @@
 
 ## Task List (6 Vertical Slices)
 
-### Slice 1 — Fix Ukuran Gitar & Baseline Performa *(AKTIF — branch `main`)*
-- [ ] **1.1** Anchor `strap` tanpa skala untuk instrumen (`builder.ts`). Test: ukuran world gitar & bass sama di 5 body type (±1%).
-- [ ] **1.2** Gate: `build`, `test`, `e2e`, screenshot Creator 5 body type (`.playwright-mcp/s1-body-*.png`).
-- [ ] **1.3** Baseline performa Low/Medium via `?debug=perf`: median frame time, `calls`, `triangles`. Dicatat di Worksheet.
-- [ ] **1.4** Commit ke `main`, lalu push setelah konfirmasi user (deploy production). Lalu buat branch `feat/character-pbr-outfit`.
+### Slice 1 — Fix Ukuran Gitar & Baseline Performa *(SELESAI ✅ — commit `69f45e1` di `main`, push menunggu konfirmasi user)*
+- [x] **1.1** Anchor `strap` tanpa skala untuk instrumen (`builder.ts`). Test `keeps guitar and bass world size identical across all 5 body types`: RED dulu (beda `0.29`), lalu GREEN. Offset posisi pindah ke `strap`, jadi letak gitar tetap mengikuti proporsi body.
+- [x] **1.2** Gate lulus:
+  - `build` OK (`1.45s`, app `80.05 kB` gzip, three-vendor `161.90 kB` gzip)
+  - `test` **41/41**
+  - `e2e` **1/1** (`12.6s`)
+  - Screenshot `.playwright-mcp/s1-body-{skinny,regular,heavy,tall,short}.png`: gitar sama besar di semua body type.
+- [x] **1.3** Baseline performa dicatat (lihat Worksheet).
+  - Frame time terkunci vsync monitor 144 Hz (median `6.9 ms`), jadi `calls`/`tris` ikut dipakai sebagai proxy utama.
+  - Ditambah hitungan deterministik per rig.
+- [x] **1.4** Commit ke `main` (`69f45e1`) dan branch `feat/character-pbr-outfit` dibuat.
+- [ ] **1.5** `git push origin main` (deploy production) **menunggu konfirmasi user**.
 
 ### Slice 2 — Body Procedural, `CharacterSpec` v2 & Garment Default *(branch fitur)*
 - [ ] **2.1** Referensi MaPic: `refs/characters/body/body-turnaround-hybrid.png` (5 body type). Prompt disimpan di `docs/art/prompts/characters-v2.md`.
@@ -89,7 +96,7 @@
 
 | Slice | Fokus | Status | File Utama | Bukti Verifikasi | Metrik / Catatan |
 |---|---|---|---|---|---|
-| **Slice 1** | Fix gitar + baseline perf | `TODO` | `builder.ts`, `characters.test.ts` | — | Baseline Low/Medium: — |
+| **Slice 1** | Fix gitar + baseline perf | `DONE ✅` (push pending) | `builder.ts`, `characters.test.ts` | Commit `69f45e1`; `build` OK, `test` **41/41**, `e2e` **1/1**, screenshot 5 body | **Baseline** (Chrome, 144 Hz vsync, 8 dtk gameplay): Low median `6.9 ms`, calls med `201` (71–491), tris med `97k` (53k–157k). Medium median `6.9 ms`, calls med `348` (346–921), tris med `325k` (325k–425k). **Per rig (deterministik):** hero `26 mesh / 5.6k tris` (tanpa instrumen, sama di 5 body), crowd `23 mesh / 3.3k tris`. |
 | **Slice 2** | Body loft, Spec v2, garment default | `TODO` (diblokir MaPic) | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts` | — | — |
 | **Slice 3** | Katalog TOP + tekstur kain | `TODO` | `garments/tops.ts`, `fabricKit.ts`, `public/assets/textures/fabric/` | — | — |
 | **Slice 4** | Katalog BOTTOM + FEET | `TODO` | `garments/bottoms.ts`, `garments/shoes.ts` | — | — |
