@@ -83,9 +83,11 @@
 | **Slice 4** | 3D Explosive AMP-TO-11 Widget & Stage VFX Polish | `DONE ✅` | `ampHud3d.ts`, `fx.ts`, `index.html`, `hud.ts`, `main.css`, `main.ts`, `glbExportClient.ts`, `instruments.test.ts` | Commit `38adc81`; `build` `2.18s`, `export:glb` **9/9**, `test` **40/40**, `e2e` **1/1** | 1 ref MaPic (0 cr); knob 0→11 fisik, speaker bass-pump, tabung membara, Overdrive 3D arcs + Blown burst |
 | **Slice 5** | Cross-Tier QA (`Low–Ultra`), Final `.glb` Export & Release Sync | `DONE ✅` | `docs/roadmap.md`, `docs/design/art-bible.md`, `TODO.md`, `release/rock-n-goofy-itch.zip`, `exports/glb/*.glb` | `package:itch` OK (`17.10 MB`), `export:glb` **9/9**, 4-tier QA (`luma 0.1916–0.2099`, 0 err/warn), `test` **40/40**, `e2e` **1/1** | Seluruh 5 Slice selesai & siap review akhir user di `http://localhost:5173/` sebelum deploy |
 
-### Ringkasan Akhir Sumber Daya & Aset
+### Ringkasan Akhir Sumber Daya, Deploy & Aset
+- **Production Live (Vercel):** https://rock-n-goofy.vercel.app (project `rock-n-goofy`, tim `Lee's projects`, auto-deploy dari `main`)
+- **GitHub Remote:** https://github.com/LyKhan77/RocknGoofy (branch `main`)
 - **Kredit Genex:** **0 kredit tambahan** dipakai di seluruh Slice 1–5 (sisa saldo tetap **18 cr** utuh).
 - **Referensi MaPic (0 cr, di `.gitignore`):** **11 gambar** di `refs/` (`style/` 1, `instruments/` 7, `characters/` 2, `amp/` 1).
 - **Ekspor `.glb` Inspeksi (di `.gitignore`):** **9 file `.glb`** di `exports/glb/` — regenerasi kapan saja via `npm run export:glb`.
 - **Paket Rilis (di `.gitignore`):** `release/rock-n-goofy-itch.zip` (`17.10 MB` zipped / `18.37 MB` unzipped, batas ≤ 25 MB).
-- **Checkpoint Git:** Slice 1 (`4ff4e73`), Slice 2 (`c321777`), Slice 3 (`f47b30c`), Slice 4 (`38adc81`) sudah di-commit; update dokumentasi final Slice 5 (`TODO.md`, `docs/roadmap.md`, `docs/design/art-bible.md`) berada di working tree menunggu konfirmasi commit & review user.
+- **Status Git:** Slice 1 (`4ff4e73`), Slice 2 (`c321777`), Slice 3 (`f47b30c`), Slice 4 (`38adc81`), Slice 5 (`11b1168`) seluruhnya ter-commit, ter-push ke `origin/main`, dan live di Vercel. Siap lanjut fitur-fitur baru di sesi berikutnya!
