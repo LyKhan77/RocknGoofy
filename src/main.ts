@@ -156,6 +156,7 @@ function boot(): void {
   let preview: { field: string; value: string | number | null } | null = null;
   let thumbsEmittedAt = 0;
   let thumbsDirty = false;
+  let previewDirty = false;
 
   /** Apply one creator field to a spec; unknown fields and out-of-catalog ids are ignored (trust boundary: DOM data-*). */
   const applyGuitaristField = (g: CharacterSpec, field: string, value: string | number | null): void => {
@@ -401,17 +402,24 @@ function boot(): void {
     sceneHost.setCreatorFocus(tab);
     bus.emit('band:updated');
   });
+  /** Swap only the guitarist rig to show (or drop) the try-on; NPCs and the saved profile stay untouched. */
+  const flushPreview = (): void => {
+    previewDirty = false;
+    const shown = cloneCharacterSpec(profile.guitarist);
+    if (preview) applyGuitaristField(shown, preview.field, preview.value);
+    sceneHost.band.previewGuitarist(shown);
+  };
   bus.on('action:previewGuitarist', (next) => {
     const same = next === null ? preview === null : preview !== null && preview.field === next.field && preview.value === next.value;
     if (same) return;
     preview = next;
-    rebuildBand(false);
+    previewDirty = true; // coalesced: card-to-card leave+enter rebuilds once, on the next frame
   });
   bus.on('action:closeCreator', () => {
     creatorOpen = false;
-    if (preview) {
+    if (preview || previewDirty) {
       preview = null;
-      rebuildBand(false);
+      flushPreview();
     }
     sceneHost.setCreatorFocus(false);
     bus.emit('screen:show', { screen: 'band' });
@@ -647,6 +655,7 @@ function boot(): void {
       ampHud3d.update(clock, dt, store);
       sceneHost.update(clock, dt, store);
       // one queued garment thumbnail per frame while the creator is open; UI refresh throttled to 10 Hz
+      if (previewDirty) flushPreview();
       if (creatorOpen && portraits.pump()) thumbsDirty = true;
       if (thumbsDirty && clock - thumbsEmittedAt > 0.1) {
         thumbsDirty = false;

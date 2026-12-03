@@ -259,3 +259,44 @@ describe('Crowd low LOD (Task 22)', () => {
     }
   });
 });
+
+describe('Band rebuild memory (final review #1)', () => {
+  const makeBand = () => {
+    const scene = new THREE.Scene();
+    const lineup = generateBandLineup(DEFAULT_KIKI_SPEC, { vocalist: 1, bassist: 2, drummer: 3 });
+    return { scene, lineup, band: new BandRig(scene, lineup, DEFAULT_GUITAR_SPEC, new EventBus()) };
+  };
+  const memberRoots = (scene: THREE.Scene): THREE.Object3D[] => {
+    const out: THREE.Object3D[] = [];
+    scene.traverse((o) => { if (o.name.startsWith('char_')) out.push(o); });
+    return out;
+  };
+  const geometries = (roots: THREE.Object3D[]): THREE.BufferGeometry[] => {
+    const out: THREE.BufferGeometry[] = [];
+    for (const r of roots) r.traverse((o) => { if (o instanceof THREE.Mesh) out.push(o.geometry); });
+    return out;
+  };
+
+  it('setLineup disposes the geometry of the members it replaces', () => {
+    const { scene, lineup, band } = makeBand();
+    const old = geometries(memberRoots(scene));
+    const disposed = new Set<THREE.BufferGeometry>();
+    for (const g of old) g.addEventListener('dispose', () => disposed.add(g));
+    band.setLineup(lineup, DEFAULT_GUITAR_SPEC);
+    expect(disposed.size).toBe(new Set(old).size);
+  });
+
+  it('previewGuitarist swaps only the guitarist rig and disposes the replaced one', () => {
+    const { scene, band } = makeBand();
+    const before = memberRoots(scene);
+    const oldGtr = before.find((r) => r.name.startsWith('char_guitarist_'))!;
+    const disposed = new Set<THREE.BufferGeometry>();
+    const oldGeos = geometries([oldGtr]);
+    for (const g of oldGeos) g.addEventListener('dispose', () => disposed.add(g));
+    band.previewGuitarist({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), top: { id: 'hoodie', color: 7, accent: 5 } });
+    const after = memberRoots(scene);
+    expect(after.filter((r) => !r.name.startsWith('char_guitarist_'))).toEqual(before.filter((r) => !r.name.startsWith('char_guitarist_')));
+    expect(after.find((r) => r.name.startsWith('char_guitarist_'))).not.toBe(oldGtr);
+    expect(disposed.size).toBe(new Set(oldGeos).size);
+  });
+});

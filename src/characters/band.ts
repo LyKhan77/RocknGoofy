@@ -21,9 +21,17 @@ import {
   type VocalistAction,
 } from './animation';
 import { buildCharacterRig, type CharacterRig } from './builder';
+import type { CharacterSpec } from './characterSpec';
 import type { BandLineup } from './lineup';
 
 const DECK_Y = -2.2;
+
+/** Rebuilt rigs must release their GPU buffers; materials are shared caches and stay alive. */
+function disposeRigGeometry(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.geometry.dispose();
+  });
+}
 const RISER_Y = -0.4;
 
 export type BandSpotlightRole = 'gtr' | 'singer' | 'bass' | 'drums';
@@ -117,7 +125,9 @@ export class BandRig {
     this.guitar = guitar;
     const garmentTier = this.garmentTier;
     while (this.membersGroup.children.length > 0) {
-      this.membersGroup.remove(this.membersGroup.children[0]);
+      const old = this.membersGroup.children[0];
+      disposeRigGeometry(old);
+      this.membersGroup.remove(old);
     }
 
     this.singer = buildCharacterRig(lineup.vocalist, { garmentTier });
@@ -125,12 +135,7 @@ export class BandRig {
     this.singer.root.rotation.y = 0.04;
     this.singer.baseY = DECK_Y;
 
-    this.gtr = buildCharacterRig(lineup.guitarist, { attachInstrument: true, guitar, garmentTier });
-    this.gtr.root.position.set(-9, DECK_Y, -25);
-    this.gtr.root.rotation.y = this.previewYaw;
-    this.gtr.baseY = DECK_Y;
-    this.gtrAnim = createGuitaristAnimState(this.gtr);
-    if (this.gtr.strap) this.gtr.strap.visible = this.instrumentVisible;
+    this.buildGuitarist(lineup.guitarist);
 
     this.bassist = buildCharacterRig(lineup.bassist, { attachInstrument: true, garmentTier });
     this.bassist.root.position.set(9, DECK_Y, -25);
@@ -146,6 +151,24 @@ export class BandRig {
   }
 
   private instrumentVisible = true;
+
+  private buildGuitarist(spec: CharacterSpec): void {
+    this.gtr = buildCharacterRig(spec, { attachInstrument: true, guitar: this.guitar, garmentTier: this.garmentTier });
+    this.gtr.root.position.set(-9, DECK_Y, -25);
+    this.gtr.root.rotation.y = this.previewYaw;
+    this.gtr.baseY = DECK_Y;
+    this.gtrAnim = createGuitaristAnimState(this.gtr);
+    if (this.gtr.strap) this.gtr.strap.visible = this.instrumentVisible;
+  }
+
+  /** Creator hover try-on: rebuild only the guitarist (NPCs untouched) and free the replaced rig's GPU buffers. */
+  previewGuitarist(spec: CharacterSpec): void {
+    const old = this.gtr.root;
+    this.buildGuitarist(spec);
+    this.membersGroup.add(this.gtr.root);
+    disposeRigGeometry(old);
+    this.membersGroup.remove(old);
+  }
 
   /** Creator segment tabs hide the guitar so the outfit under it is readable; survives lineup rebuilds. */
   setGuitaristInstrumentVisible(visible: boolean): void {
