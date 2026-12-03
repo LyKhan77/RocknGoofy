@@ -9,7 +9,7 @@ import {
   V1_OUTFIT_MAP,
   validateCharacterSpec,
 } from '../../src/characters/characterSpec';
-import { generateBandLineup, rerollBandSeeds } from '../../src/characters/lineup';
+import { generateBandLineup, generateLegacyLineupV1, rerollBandSeeds } from '../../src/characters/lineup';
 import { buildHairMesh } from '../../src/characters/wardrobe';
 import { createRng } from '../../src/core/rng';
 
@@ -40,6 +40,36 @@ describe('CharacterSpec and Band Lineup determinism', () => {
         ]);
         expect(bodies.size).toBe(4);
       }
+    }
+  });
+
+  it('drops a pin whose body collides with the guitarist and keeps 4 distinct bodies', () => {
+    const seeds = { vocalist: 101, bassist: 202, drummer: 303 };
+    const key = { body: 'short' as const, outfitId: 'metalhead' as const, hairStyle: 'spiky' as const };
+    const pin = { ...generateLegacyLineupV1(key, seeds).vocalist };
+    const g = { ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), body: pin.body };
+    const l = generateBandLineup(g, seeds, { vocalist: pin });
+    expect(l.vocalist).not.toEqual(pin);
+    expect(new Set([l.guitarist.body, l.vocalist.body, l.bassist.body, l.drummer.body]).size).toBe(4);
+  });
+
+  it('uses a non-colliding pin verbatim for its slot', () => {
+    const seeds = { vocalist: 101, bassist: 202, drummer: 303 };
+    const pin = generateLegacyLineupV1({ body: 'short', outfitId: 'metalhead', hairStyle: 'spiky' }, seeds).bassist;
+    const l = generateBandLineup(DEFAULT_KIKI_SPEC, seeds, { bassist: pin });
+    expect(l.bassist).toEqual(pin);
+  });
+
+  it('gives all 4 members distinct TOP ids over 200 seeds', () => {
+    const rng = createRng(0xc0ffee);
+    for (let i = 0; i < 200; i++) {
+      const seeds = {
+        vocalist: (rng() * 0xffffffff) >>> 0,
+        bassist: (rng() * 0xffffffff) >>> 0,
+        drummer: (rng() * 0xffffffff) >>> 0,
+      };
+      const l = generateBandLineup(DEFAULT_KIKI_SPEC, seeds);
+      expect(new Set([l.guitarist.top.id, l.vocalist.top.id, l.bassist.top.id, l.drummer.top.id]).size).toBe(4);
     }
   });
 

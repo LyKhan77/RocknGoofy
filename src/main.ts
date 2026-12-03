@@ -100,7 +100,7 @@ function boot(): void {
 
   const bus = new EventBus();
   const audio = new AudioEngine();
-  let lineup = generateBandLineup(profile.guitarist, profile.band);
+  let lineup = generateBandLineup(profile.guitarist, profile.band, profile.pinned);
   let activeGearTab: GearTabId = 'guitar';
 
   const sceneHost = new SceneHost(canvas, store, bus, lineup, profile.guitar);
@@ -147,7 +147,7 @@ function boot(): void {
   const portraits = new PortraitRenderer();
 
   const rebuildBand = (): void => {
-    lineup = generateBandLineup(profile.guitarist, profile.band);
+    lineup = generateBandLineup(profile.guitarist, profile.band, profile.pinned);
     saveProfile(profile);
     sceneHost.band.setLineup(lineup, profile.guitar);
     bus.emit('band:updated');
@@ -335,16 +335,19 @@ function boot(): void {
   });
   bus.on('action:rerollNpc', ({ role }) => {
     if (profile.locks[role]) return;
+    delete profile.pinned[role];
     profile.band = rerollSingleSeed(profile.band, role);
     rebuildBand();
   });
   bus.on('action:toggleLockNpc', ({ role }) => {
     profile.locks[role] = !profile.locks[role];
+    if (!profile.locks[role]) delete profile.pinned[role];
     saveProfile(profile);
     bus.emit('band:updated');
   });
   bus.on('action:rerollAllNpcs', () => {
     profile.band = rerollBandSeeds(profile.band, profile.locks);
+    for (const r of ['vocalist', 'bassist', 'drummer'] as const) if (!profile.locks[r]) delete profile.pinned[r];
     rebuildBand();
   });
   bus.on('action:openCreator', () => {
