@@ -10,4 +10,4 @@ playwright-report/
 .playwright-mcp/
 release/
 refs/
-exports/
+exports/.superpowers/
