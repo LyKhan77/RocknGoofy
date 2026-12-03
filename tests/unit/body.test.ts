@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BODY_FRAMES } from '../../src/characters/body/bodyFrame';
 import { loftGeometry, offsetRings, ringAt, type LoftRing } from '../../src/characters/body/loft';
-import { BODY_TYPES } from '../../src/characters/characterSpec';
+import { createGuitaristAnimState, createMemberActionState, updateGuitaristOrBassist, type BassistAction } from '../../src/characters/animation';
+import { buildBodyGeometries, NO_COVERAGE } from '../../src/characters/body/bodyMesh';
+import { buildCharacterRig } from '../../src/characters/builder';
+import { BODY_TYPES, cloneCharacterSpec, DEFAULT_KIKI_SPEC, type CharacterSpec } from '../../src/characters/characterSpec';
+import { createStore } from '../../src/core/store';
+import { QUALITY_PROFILES } from '../../src/quality/qualityProfile';
 
 const RINGS: LoftRing[] = [
   { y: 0, rx: 0.2, rz: 0.1 },
@@ -85,5 +90,83 @@ describe('Elliptical ring loft', () => {
     expect(mid.rx).toBeCloseTo(0.175, 10);
     expect(ringAt(RINGS, 0.1)).toBeNull();
     expect(ringAt(RINGS, -0.7)).toBeNull();
+  });
+});
+
+describe('Procedural body rig (Task 7)', () => {
+  const kiki = (over: Partial<CharacterSpec> = {}): CharacterSpec => ({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), ...over });
+
+  function stats(root: THREE.Object3D, skip: THREE.Object3D | null): { meshes: number; tris: number } {
+    let meshes = 0;
+    let tris = 0;
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === skip) return;
+      meshes++;
+      const g = o.geometry;
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    });
+    return { meshes, tris };
+  }
+
+  /** Neck centre line in world space from the neck mesh's longest local bbox axis. */
+  function neckSegment(instrument: THREE.Object3D): [THREE.Vector3, THREE.Vector3] {
+    const neck = instrument.getObjectByName('GuitarNeck') ?? instrument.getObjectByName('BassNeck');
+    if (!(neck instanceof THREE.Mesh)) throw new Error('no neck mesh');
+    neck.geometry.computeBoundingBox();
+    const bb = neck.geometry.boundingBox!;
+    const size = bb.getSize(new THREE.Vector3());
+    const c = bb.getCenter(new THREE.Vector3());
+    const axis = size.x >= size.y && size.x >= size.z ? 'x' : size.y >= size.z ? 'y' : 'z';
+    const a = c.clone();
+    const b = c.clone();
+    a[axis] = bb.min[axis];
+    b[axis] = bb.max[axis];
+    return [neck.localToWorld(a), neck.localToWorld(b)];
+  }
+
+  function handCenter(el: THREE.Object3D): THREE.Vector3 {
+    const hand = el.getObjectByName('Hand');
+    if (!hand) throw new Error('no Hand mesh under elbow');
+    return new THREE.Box3().setFromObject(hand).getCenter(new THREE.Vector3());
+  }
+
+  it('builds every body type with identity torso scale', () => {
+    for (const body of BODY_TYPES) expect(buildCharacterRig(kiki({ body })).torso.scale.toArray()).toEqual([1, 1, 1]);
+  });
+
+  it('lands fret hand on the neck and strum hand near the body for guitarist and bassist on all body types', () => {
+    const store = createStore('high', QUALITY_PROFILES.high);
+    for (const role of ['guitarist', 'bassist'] as const) {
+      for (const body of BODY_TYPES) {
+        const rig = buildCharacterRig(kiki({ role, body }), { attachInstrument: true });
+        const anim = role === 'guitarist' ? createGuitaristAnimState(rig) : undefined;
+        updateGuitaristOrBassist(rig, 0, 1 / 60, store, anim, role === 'bassist' ? createMemberActionState<BassistAction>('groove') : undefined);
+        rig.root.updateMatrixWorld(true);
+        const [a, b] = neckSegment(rig.instrument!);
+        const fret = new THREE.Line3(a, b).closestPointToPoint(handCenter(rig.arms[0].el), true, new THREE.Vector3());
+        expect(fret.distanceTo(handCenter(rig.arms[0].el)), `${role}/${body} fret`).toBeLessThanOrEqual(0.15);
+        const bodyMesh = rig.instrument!.getObjectByName('GuitarBody') ?? rig.instrument!.getObjectByName('BassBody');
+        const strum = new THREE.Box3().setFromObject(bodyMesh!).getCenter(new THREE.Vector3());
+        expect(strum.distanceTo(handCenter(rig.arms[1].el)), `${role}/${body} strum`).toBeLessThanOrEqual(0.2);
+      }
+    }
+  });
+
+  it('stays within hero budget: <= 25k tris and <= 30 meshes excluding the instrument', () => {
+    for (const body of BODY_TYPES) {
+      const rig = buildCharacterRig(kiki({ body }), { attachInstrument: true });
+      const s = stats(rig.root, rig.instrument);
+      expect(s.tris, body).toBeLessThanOrEqual(25000);
+      expect(s.meshes, body).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it('omits skin rings inside covered ranges', () => {
+    const full = buildBodyGeometries(BODY_FRAMES.regular, { ...NO_COVERAGE, torso: [0, 1] }, 'hero');
+    expect(full.torso).toBeUndefined();
+    const open = buildBodyGeometries(BODY_FRAMES.regular, NO_COVERAGE, 'hero');
+    expect(open.torso).toBeDefined();
+    expect(open.hand).toBeDefined();
   });
 });

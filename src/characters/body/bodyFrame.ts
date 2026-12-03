@@ -26,8 +26,6 @@ export interface BodyFrame {
   armR: number;
   legR: number;
   headScale: number;
-  /** Instrument mount in torso space. */
-  strap: [number, number, number];
 }
 
 const ARM_SEGMENT = 0.42; // uniform on every body so fret/strum poses land on a constant-size instrument
@@ -51,7 +49,6 @@ function frameFrom(p: BodyProportion, belly: number): BodyFrame {
     armR: 0.1 * Math.sqrt(p.width),
     legR: 0.15 * p.width,
     headScale: 1.18 * p.head,
-    strap: [0.04 * p.width, 0.24 * p.height, 0.34 * depth],
   };
 }
 

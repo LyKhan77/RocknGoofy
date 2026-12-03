@@ -17,6 +17,9 @@ import {
   makeToonMaterial,
 } from './wardrobe';
 import { mergeParts, type MergePart } from '../render/utils';
+import { BODY_FRAMES, type BodyFrame } from './body/bodyFrame';
+import { buildBodyGeometries, HEAD_Y_FRAC, mirrorX, NO_COVERAGE, SHOULDER_Y_FRAC, type BodyCoverage } from './body/bodyMesh';
+import type { CharacterLod, GarmentMaterialTier } from './garments/types';
 
 export interface ArmJoint {
   sh: THREE.Group;
@@ -65,19 +68,39 @@ function part(
   list.push({ geo, matrix: m });
 }
 
+export interface CharacterRigOptions {
+  seated?: boolean;
+  attachInstrument?: boolean;
+  guitar?: GuitarSpec;
+  lod?: CharacterLod;
+  garmentTier?: GarmentMaterialTier;
+}
+
+/** Drum-throne pose keeps the old fixed seat geometry so the kit lines up for every body type. */
+const SEATED_HIP_Y = 0.86;
+const SEATED_THIGH = 0.56;
+const SEATED_SHIN = 0.66;
+/** Instrument sits a little proud of the torso so fret/strum hands meet it (grid-searched with ARM_POSE_OFFSET). */
+const STRAP_FORWARD = 0.1;
+
+/** Legacy torso outfit boxes were authored in torso-scaled space; until garment shells land they keep that scale. */
+// shortcut: interim coverage + materials for the v1 torso outfit; replaced by buildGarments in Task 8.
+const LEGACY_COVERAGE: BodyCoverage = { ...NO_COVERAGE, torso: [0, 0.86], upperArm: [0, 0.55] };
+
 /**
- * Unified CharacterSpec -> articulated Anime Cel Three.js pivot rig builder (ADR-0003 & Slice 3).
- * Standing band characters have articulated hip + knee joints for explosive power-slides,
- * wide stances, jump-splits, and jump-kicks, plus clean inverted-hull manga ink outlines.
+ * Unified CharacterSpec -> articulated Hybrid character rig (spec §5.2).
+ * Body = elliptical ring lofts from BodyFrame on the existing pivot hierarchy (no torso.scale),
+ * so animation.ts drives the same pelvis / torso / head / arms[].sh,el / legs[].hip,knee groups.
  */
-export function buildCharacterRig(
-  spec: CharacterSpec,
-  options: { seated?: boolean; attachInstrument?: boolean; guitar?: GuitarSpec } = {},
-): CharacterRig {
+export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOptions = {}): CharacterRig {
   const prop = BODY_PROPORTIONS[spec.body];
   const legacyOutfit = legacyOutfitOfTop(spec.top.id); // shortcut: old torso outfit until garment shells land (Task 8)
   const seated = Boolean(options.seated || spec.role === 'drummer');
   const isHero = spec.role !== 'crowd';
+  const lod: CharacterLod = options.lod ?? 'hero';
+  const base = BODY_FRAMES[spec.body];
+  const frame: BodyFrame = seated ? { ...base, thighLen: SEATED_THIGH, shinLen: SEATED_SHIN } : base;
+  const hipY = seated ? SEATED_HIP_Y + 0.14 : frame.hipY;
   const root = new THREE.Group();
   root.name = `char_${spec.role}_${spec.seed}`;
 
@@ -85,129 +108,85 @@ export function buildCharacterRig(
   const accentHex = ART_PALETTE_TINTS[spec.top.color % ART_PALETTE_TINTS.length];
   const skinMat = makeToonMaterial(skinHex, skinHex, 0.16);
   const pantsMat = makeToonMaterial(0x161124);
-  const shoeMat = makeToonMaterial(0xf4efe6, 0xf4efe6, 0.10);
-  const shoeTrimMat = makeToonMaterial(accentHex, accentHex, 0.22);
-  const cuffMat = makeToonMaterial(0x3a4152);
+  const shoeMat = makeToonMaterial(0xf4efe6, 0xf4efe6, 0.1);
   const darkMat = makeToonMaterial(0x0e0a14);
   const chromeMat = makeToonMaterial(0xcfd8e3);
+  const sleeveMat = makeToonMaterial(
+    legacyOutfit === 'hawaiian' || legacyOutfit === 'hoodie' || legacyOutfit === 'dino' ? accentHex : 0x141020,
+  );
+
+  const skin = buildBodyGeometries(frame, NO_COVERAGE, lod, hipY);
+  const covered = buildBodyGeometries(frame, LEGACY_COVERAGE, lod, hipY);
+  const sleeveGeo = buildBodyGeometries(frame, { ...NO_COVERAGE, upperArm: [0.55, 1] }, lod, hipY).upperArm?.scale(1.08, 1, 1.08);
+  const mesh = (geo: THREE.BufferGeometry | undefined, mat: THREE.Material, name: string): THREE.Mesh | null => {
+    if (!geo) return null;
+    const m = new THREE.Mesh(geo, mat);
+    m.name = name;
+    return m;
+  };
+  const addAll = (parent: THREE.Object3D, ...ms: (THREE.Mesh | null)[]): void => {
+    for (const m of ms) if (m) parent.add(m);
+  };
 
   const pelvis = new THREE.Group();
   pelvis.name = 'Pelvis';
   root.add(pelvis);
+  addAll(pelvis, mesh(skin.pelvis, pantsMat, 'Hips'));
 
-  const legH = 0.88 * prop.height;
-  const hipW = 0.20 * prop.width;
-  const hipY = seated ? 1.00 : 0.18 + legH;
-
-  // Pelvis hip block
-  const hipGeo = new THREE.BoxGeometry(0.62 * prop.width, 0.28, 0.38);
-  const hipMesh = new THREE.Mesh(hipGeo, pantsMat);
-  hipMesh.position.set(0, hipY, seated ? 0.04 : 0);
-  hipMesh.name = 'Hips';
-  pelvis.add(hipMesh);
-
+  // Legs: hip + knee pivots
+  const hipW = frame.hips[0] * 0.56;
   const legs: LegJoint[] = [];
+  for (const sx of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(sx * hipW, seated ? SEATED_HIP_Y : hipY - 0.04, seated ? 0.06 : 0);
+    pelvis.add(hip);
+    const knee = new THREE.Group();
+    hip.add(knee);
+    const thigh = skin.thigh?.clone();
+    if (thigh && seated) thigh.rotateX(-Math.PI / 2); // seated thigh runs forward along +Z
+    knee.position.set(0, seated ? -0.02 : -frame.thighLen, seated ? frame.thighLen : 0);
+    addAll(hip, mesh(thigh, pantsMat, 'Thigh'));
+    addAll(
+      knee,
+      mesh(skin.shin, pantsMat, 'Shin'),
+      mesh(skin.foot, shoeMat, 'Foot'),
+    );
+    legs.push({ hip, knee });
+  }
 
   if (seated) {
-    // Drum throne + articulated seated legs
     const stoolDark: MergePart[] = [];
     const stoolChrome: MergePart[] = [];
     part(stoolDark, new THREE.CylinderGeometry(0.36, 0.32, 0.14, 12), 0, 0.88, 0);
     part(stoolChrome, new THREE.CylinderGeometry(0.05, 0.05, 0.88, 8), 0, 0.44, 0);
     root.add(new THREE.Mesh(mergeParts(stoolDark), darkMat));
     root.add(new THREE.Mesh(mergeParts(stoolChrome), chromeMat));
-
-    for (const sx of [-1, 1]) {
-      const hip = new THREE.Group();
-      hip.position.set(sx * hipW, 0.86, 0.06);
-      pelvis.add(hip);
-
-      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24 * prop.width, 0.24, 0.62), pantsMat);
-      thigh.position.set(0, 0, 0.28);
-      hip.add(thigh);
-
-      const knee = new THREE.Group();
-      knee.position.set(0, -0.02, 0.56);
-      hip.add(knee);
-
-      const shinParts: MergePart[] = [];
-      const cuffParts: MergePart[] = [];
-      const shoeParts: MergePart[] = [];
-      const trimParts: MergePart[] = [];
-      part(shinParts, new THREE.CylinderGeometry(0.13, 0.11, 0.66, 8), 0, -0.34, 0);
-      part(cuffParts, new THREE.CylinderGeometry(0.145, 0.145, 0.10, 8), 0, -0.58, 0);
-      part(shoeParts, new THREE.BoxGeometry(0.32, 0.22, 0.56), 0, -0.73, 0.16);
-      part(trimParts, new THREE.BoxGeometry(0.34, 0.07, 0.58), 0, -0.80, 0.16);
-      knee.add(
-        new THREE.Mesh(mergeParts(shinParts), pantsMat),
-        new THREE.Mesh(mergeParts(cuffParts), cuffMat),
-        new THREE.Mesh(mergeParts(shoeParts), shoeMat),
-        new THREE.Mesh(mergeParts(trimParts), shoeTrimMat),
-      );
-      legs.push({ hip, knee });
-    }
-  } else {
-    // Articulated standing hip + knee joints for power-slides, wide stances, jump-splits & kicks
-    const thighLen = legH * 0.52;
-    const shinLen = legH * 0.48;
-    for (const sx of [-1, 1]) {
-      const hip = new THREE.Group();
-      hip.position.set(sx * hipW, hipY - 0.04, 0);
-      pelvis.add(hip);
-
-      const thighGeo = new THREE.CylinderGeometry(0.155 * prop.width, 0.14 * prop.width, thighLen + 0.04, 8);
-      const thigh = new THREE.Mesh(thighGeo, pantsMat);
-      thigh.position.set(0, -thighLen * 0.5, 0);
-      hip.add(thigh);
-
-      const knee = new THREE.Group();
-      knee.position.set(0, -thighLen, 0);
-      hip.add(knee);
-
-      const shinParts: MergePart[] = [];
-      const cuffParts: MergePart[] = [];
-      const shoeParts: MergePart[] = [];
-      const trimParts: MergePart[] = [];
-      part(shinParts, new THREE.CylinderGeometry(0.14 * prop.width, 0.125 * prop.width, shinLen + 0.04, 8), 0, -shinLen * 0.5, 0);
-      part(cuffParts, new THREE.CylinderGeometry(0.155 * prop.width, 0.155 * prop.width, 0.11, 8), 0, -shinLen + 0.09, 0);
-      part(shoeParts, new THREE.BoxGeometry(0.34, 0.22, 0.58), 0, -shinLen - 0.03, 0.10);
-      part(trimParts, new THREE.BoxGeometry(0.36, 0.08, 0.60), 0, -shinLen - 0.10, 0.10);
-      knee.add(
-        new THREE.Mesh(mergeParts(shinParts), pantsMat),
-        new THREE.Mesh(mergeParts(cuffParts), cuffMat),
-        new THREE.Mesh(mergeParts(shoeParts), shoeMat),
-        new THREE.Mesh(mergeParts(trimParts), shoeTrimMat),
-      );
-      legs.push({ hip, knee });
-    }
   }
 
-  // Torso pivot
+  // Torso pivot — identity scale; dimensions come from the frame
   const torso = new THREE.Group();
   torso.name = 'Torso';
   torso.position.set(0, hipY + 0.08, 0);
-  torso.scale.set(prop.width, prop.height, Math.max(0.85, prop.width * 0.92));
   pelvis.add(torso);
+  addAll(torso, mesh(covered.torso, skinMat, 'Neck'));
 
+  const outfit = new THREE.Group();
+  outfit.name = 'LegacyOutfit';
+  outfit.scale.set(prop.width, prop.height, Math.max(0.85, prop.width * 0.92));
+  torso.add(outfit);
   const { baseMesh, accentMesh } = buildOutfitMeshes(legacyOutfit, spec.top.color);
-  torso.add(baseMesh);
-  if (isHero) torso.add(createAnimeOutlineMesh(baseMesh.geometry, 0.015));
-  if (accentMesh) torso.add(accentMesh);
+  outfit.add(baseMesh);
+  if (isHero) outfit.add(createAnimeOutlineMesh(baseMesh.geometry, 0.015));
+  if (accentMesh) outfit.add(accentMesh);
 
-  // Neck
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 8), skinMat);
-  neck.position.set(0, 0.84, 0);
-  torso.add(neck);
-
-  // Oversized Anime Head (~1/3.5 total height) compensated for torso non-uniform scale
+  // Oversized anime head (~1/3.5 total height), uniform scale
   const head = new THREE.Group();
   head.name = 'Head';
-  head.position.set(0, 0.90, 0);
-  const headScale = 1.18 * prop.head;
-  head.scale.set(headScale / prop.width, headScale / prop.height, headScale / Math.max(0.85, prop.width * 0.92));
+  head.position.set(0, frame.neckY * HEAD_Y_FRAC, 0);
+  head.scale.setScalar(frame.headScale);
   torso.add(head);
 
-  const headGeo = new THREE.SphereGeometry(0.25, 16, 14);
+  const headGeo = new THREE.SphereGeometry(0.25, lod === 'hero' ? 16 : 10, lod === 'hero' ? 14 : 8);
   const headSphere = new THREE.Mesh(headGeo, skinMat);
   headSphere.scale.set(1.04, 1.06, 1.02);
   headSphere.position.set(0, 0.23, 0);
@@ -220,15 +199,10 @@ export function buildCharacterRig(
     head.add(headOutline);
   }
 
-  // Curved transparent Anime face decal hugging the front of the head sphere cleanly below the hairline
-  const faceTex = getFaceTexture(spec.face);
-  const faceMat = new THREE.MeshBasicMaterial({
-    map: faceTex,
-    transparent: true,
-    depthWrite: false,
-  });
+  // Curved transparent anime face decal hugging the front of the head sphere below the hairline
+  const faceMat = new THREE.MeshBasicMaterial({ map: getFaceTexture(spec.face), transparent: true, depthWrite: false });
   const facePatch = new THREE.Mesh(
-    new THREE.SphereGeometry(0.259, 14, 12, Math.PI * 0.25, Math.PI * 0.50, Math.PI * 0.26, Math.PI * 0.50),
+    new THREE.SphereGeometry(0.259, 14, 12, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.26, Math.PI * 0.5),
     faceMat,
   );
   facePatch.scale.set(1.04, 1.06, 1.02);
@@ -236,46 +210,26 @@ export function buildCharacterRig(
   facePatch.name = 'FaceDecal';
   head.add(facePatch);
 
-  // Ears
-  const earGeo = new THREE.SphereGeometry(0.062, 7, 6);
-  for (const sx of [-1, 1]) {
-    const ear = new THREE.Mesh(earGeo, skinMat);
-    ear.position.set(sx * 0.25, 0.21, -0.01);
-    head.add(ear);
-  }
+  const ears: MergePart[] = [];
+  for (const sx of [-1, 1]) part(ears, new THREE.SphereGeometry(0.062, 7, 6), sx * 0.25, 0.21, -0.01);
+  head.add(new THREE.Mesh(mergeParts(ears), skinMat));
 
   head.add(buildHairMesh(spec.hair.style, spec.hair.color, isHero));
   const acc = buildAccessoryMesh(spec.accessory, spec.top.color);
   if (acc) head.add(acc);
 
-  // Arms with shoulder + elbow + oversized stylized hands
-  const sleeveMat = makeToonMaterial(
-    legacyOutfit === 'hawaiian' || legacyOutfit === 'hoodie' || legacyOutfit === 'dino'
-      ? accentHex
-      : 0x141020,
-  );
+  // Arms: shoulder + elbow pivots, mitten hands (thumb mirrored medially)
   const arms: ArmJoint[] = [];
   for (const sx of [-1, 1]) {
+    const flip = (g: THREE.BufferGeometry | undefined): THREE.BufferGeometry | undefined => (g && sx > 0 ? mirrorX(g) : g);
     const sh = new THREE.Group();
-    sh.position.set(sx * 0.48, 0.66, 0);
+    sh.position.set(sx * frame.shoulderHalfW, frame.torsoLen * SHOULDER_Y_FRAC, 0);
     torso.add(sh);
-
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.42, 8), sleeveMat);
-    upper.position.set(0, -0.21, 0);
-    sh.add(upper);
-
     const el = new THREE.Group();
-    el.position.set(0, -0.42, 0);
+    el.position.set(0, -frame.upperArmLen, 0);
     sh.add(el);
-
-    const fore: MergePart[] = [];
-    part(fore, new THREE.CylinderGeometry(0.09, 0.085, 0.38, 8), 0, -0.19, 0);
-    // Stylized cuff bracelet on hero band members
-    if (isHero) {
-      part(fore, new THREE.CylinderGeometry(0.105, 0.105, 0.07, 8), 0, -0.32, 0);
-    }
-    part(fore, new THREE.SphereGeometry(0.135, 9, 7), 0, -0.42, 0, 0, 0, 0, 1.1, 1.0, 1.15);
-    el.add(new THREE.Mesh(mergeParts(fore), skinMat));
+    addAll(sh, mesh(flip(sleeveGeo), sleeveMat, 'Sleeve'), mesh(flip(covered.upperArm), skinMat, 'UpperArm'));
+    addAll(el, mesh(flip(skin.foreArm), skinMat, 'ForeArm'), mesh(flip(skin.hand), skinMat, 'Hand'));
     arms.push({ sh, el });
   }
 
@@ -287,16 +241,18 @@ export function buildCharacterRig(
       ...DEFAULT_GUITAR_SPEC,
       finish: { kind: 'solid', primary: isBass ? 4 : spec.top.color },
     };
-    // Cancel the torso's non-uniform body scale so the instrument keeps one real-world size
+    instrument = buildGuitarMesh(gSpec, 0.85, isBass);
+    // Strap mount follows the body (old torso-scaled mount point); the instrument itself keeps one real size
     strap = new THREE.Group();
     strap.name = 'Strap';
-    strap.scale.set(1 / torso.scale.x, 1 / torso.scale.y, 1 / torso.scale.z);
-    torso.add(strap);
-    instrument = buildGuitarMesh(gSpec, 0.85, isBass);
-    // Strap sits at the body-proportional mount point; the instrument pivots around it unscaled
-    strap.position.copy(instrument.position);
+    strap.position.set(
+      instrument.position.x * prop.width,
+      instrument.position.y * prop.height,
+      instrument.position.z * Math.max(0.85, prop.width * 0.92) + STRAP_FORWARD,
+    );
     instrument.position.set(0, 0, 0);
     strap.add(instrument);
+    torso.add(strap);
   }
 
   if (isHero) {
