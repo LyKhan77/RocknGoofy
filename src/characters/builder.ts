@@ -35,6 +35,8 @@ export interface CharacterRig {
   head: THREE.Group;
   arms: [ArmJoint, ArmJoint];
   legs: [LegJoint, LegJoint];
+  /** Unscaled anchor holding the instrument so guitar/bass size stays constant across body types. */
+  strap: THREE.Group | null;
   instrument: THREE.Group | null;
   baseY: number;
   speed: number;
@@ -275,6 +277,7 @@ export function buildCharacterRig(
     arms.push({ sh, el });
   }
 
+  let strap: THREE.Group | null = null;
   let instrument: THREE.Group | null = null;
   if (options.attachInstrument && (spec.role === 'guitarist' || spec.role === 'bassist')) {
     const isBass = spec.role === 'bassist';
@@ -282,8 +285,16 @@ export function buildCharacterRig(
       ...DEFAULT_GUITAR_SPEC,
       finish: { kind: 'solid', primary: isBass ? 4 : spec.outfit.tint },
     };
-    instrument = buildGuitarMesh(gSpec, 0.85 * prop.height, isBass);
-    torso.add(instrument);
+    // Cancel the torso's non-uniform body scale so the instrument keeps one real-world size
+    strap = new THREE.Group();
+    strap.name = 'Strap';
+    strap.scale.set(1 / torso.scale.x, 1 / torso.scale.y, 1 / torso.scale.z);
+    torso.add(strap);
+    instrument = buildGuitarMesh(gSpec, 0.85, isBass);
+    // Strap sits at the body-proportional mount point; the instrument pivots around it unscaled
+    strap.position.copy(instrument.position);
+    instrument.position.set(0, 0, 0);
+    strap.add(instrument);
   }
 
   if (isHero) {
@@ -302,6 +313,7 @@ export function buildCharacterRig(
     head,
     arms: [arms[0], arms[1]],
     legs: [legs[0], legs[1]],
+    strap,
     instrument,
     baseY: 0,
     speed: spec.role === 'guitarist' ? 3.2 : spec.role === 'bassist' ? 2.3 : 2.6,

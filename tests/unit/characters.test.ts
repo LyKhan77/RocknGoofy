@@ -81,4 +81,19 @@ describe('CharacterSpec and Band Lineup determinism', () => {
     expect(rig.legs.length).toBe(2);
     expect(rig.arms.length).toBe(2);
   });
+
+  it('keeps guitar and bass world size identical across all 5 body types', () => {
+    for (const role of ['guitarist', 'bassist'] as const) {
+      const sizes = BODY_TYPES.map((body) => {
+        const rig = buildCharacterRig({ ...cloneCharacterSpec(DEFAULT_KIKI_SPEC), role, body }, { attachInstrument: true });
+        rig.root.updateMatrixWorld(true);
+        return new THREE.Box3().setFromObject(rig.instrument!).getSize(new THREE.Vector3());
+      });
+      for (const s of sizes) {
+        expect(s.x).toBeCloseTo(sizes[1].x, 2); // index 1 = 'regular'
+        expect(s.y).toBeCloseTo(sizes[1].y, 2);
+        expect(s.z).toBeCloseTo(sizes[1].z, 2);
+      }
+    }
+  });
 });
