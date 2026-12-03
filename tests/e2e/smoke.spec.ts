@@ -27,6 +27,15 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.click('#creatorTabs [data-tab="top"]');
   await page.click('#cGrid [data-val="leatherJacket"]');
   await page.hover('#cGrid [data-val="hoodie"]');
+  // Arrow keys walk the 3-column card grid (spec §5.5)
+  await page.focus('#cGrid [data-val="bandTee"]');
+  await page.keyboard.press('ArrowRight');
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.val)).toBe('leatherJacket');
+  await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.val)).toBe('hawaiian');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.val)).toBe('bandTee');
   await page.click('#btnCreatorDone');
   await expect(page.locator('#bandScreen')).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('rockgoofy.profile.v2')!).guitarist.top.id);

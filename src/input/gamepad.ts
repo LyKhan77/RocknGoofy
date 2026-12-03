@@ -133,6 +133,11 @@ export class GamepadManager {
       if (now[i] && (i === 4 || i === 5) && this.store.phase !== 'play') {
         this.bus.emit('input:padShoulder', { dir: i === 4 ? -1 : 1 });
       }
+      // Standard-mapping D-pad (12 up, 13 down, 14 left, 15 right) and A (0) drive menu grids outside play
+      if (now[i] && i >= 12 && i <= 15 && this.store.phase !== 'play') {
+        this.bus.emit('input:padNav', { dx: i === 14 ? -1 : i === 15 ? 1 : 0, dy: i === 12 ? -1 : i === 13 ? 1 : 0 });
+      }
+      if (now[i] && i === 0 && this.store.phase !== 'play') this.bus.emit('input:padConfirm');
       const lane = this.binds.padMap[i];
       if (lane === undefined) continue;
       if (now[i]) {

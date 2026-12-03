@@ -61,6 +61,9 @@ export interface AppEvents {
   'action:previewGuitarist': { field: string; value: string | number | null } | null;
   /** Gamepad LB (-1) / RB (+1) pressed outside gameplay. */
   'input:padShoulder': { dir: -1 | 1 };
+  /** Gamepad D-pad step (dx, dy) and A/confirm, emitted outside gameplay for menu grids. */
+  'input:padNav': { dx: number; dy: number };
+  'input:padConfirm': void;
   'action:resetGuitarist': void;
   'action:rotatePreview': { delta: number };
   'band:updated': void;

@@ -50,6 +50,8 @@ export interface GarmentOption {
 const TABS: readonly CreatorTab[] = ['build', 'head', 'top', 'bottom', 'feet'];
 const TAB_SEGMENT: Partial<Record<CreatorTab, GarmentSegmentKey>> = { top: 'top', bottom: 'bottom', feet: 'shoes' };
 const SEGMENT_OPTIONS = { top: 'tops', bottom: 'bottoms', shoes: 'shoes' } as const;
+/** Matches .creatorGrid grid-template-columns in main.css. */
+const GRID_COLUMNS = 3;
 
 export interface BandUiSnapshot {
   cards: MemberCardData[];
@@ -98,6 +100,16 @@ export class BandScreenView {
       if (e.code === 'KeyQ') stepTab(-1);
       else if (e.code === 'KeyE') stepTab(1);
       else if (e.code === 'Escape') this.bus.emit('action:previewGuitarist', null);
+      else if (e.code.startsWith('Arrow') && this.moveGridFocus(e.code === 'ArrowLeft' ? -1 : e.code === 'ArrowRight' ? 1 : 0, e.code === 'ArrowUp' ? -1 : e.code === 'ArrowDown' ? 1 : 0)) {
+        e.preventDefault();
+      }
+    });
+    bus.on('input:padNav', ({ dx, dy }) => {
+      if (!el('creatorScreen').classList.contains('hidden')) this.moveGridFocus(dx, dy, true);
+    });
+    bus.on('input:padConfirm', () => {
+      const a = document.activeElement;
+      if (!el('creatorScreen').classList.contains('hidden') && a instanceof HTMLButtonElement && el('creatorScreen').contains(a)) a.click();
     });
     bus.on('input:padShoulder', ({ dir }) => {
       if (!el('creatorScreen').classList.contains('hidden')) stepTab(dir);
@@ -244,6 +256,25 @@ export class BandScreenView {
     }
     this.syncSel('cColor', String(pick.color));
     this.syncSel('cAccent', String(pick.accent));
+  }
+
+  /**
+   * Move focus inside the 3-column garment grid (arrows / D-pad, spec §5.5). From outside the grid,
+   * a gamepad step enters it at the selected card. Returns true when focus moved.
+   */
+  private moveGridFocus(dx: number, dy: number, enterFromOutside = false): boolean {
+    const cards = [...el('cGrid').querySelectorAll<HTMLButtonElement>('.garmentCard')];
+    if (!cards.length || el('cGrid').closest('.hidden')) return false;
+    const at = cards.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0) {
+      if (!enterFromOutside) return false;
+      (cards.find((c) => c.classList.contains('sel')) ?? cards[0]).focus();
+      return true;
+    }
+    const next = at + dx + dy * GRID_COLUMNS;
+    if (next < 0 || next >= cards.length) return false;
+    cards[next].focus();
+    return true;
   }
 
   private buildGarmentGrid(segment: GarmentSegmentKey, options: readonly GarmentOption[]): void {
