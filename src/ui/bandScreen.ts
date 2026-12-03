@@ -1,4 +1,4 @@
-import type { EventBus, NpcSlotRole } from '../core/eventBus';
+import type { CreatorTab, EventBus, NpcSlotRole } from '../core/eventBus';
 
 export interface MemberCardData {
   role: 'guitarist' | NpcSlotRole;
@@ -23,19 +23,33 @@ export interface CreatorViewData {
   hairStyle: string;
   hairColor: number;
   face: string;
-  outfit: string;
-  outfitTint: number;
   accessory: string | null;
+  tab: CreatorTab;
+  garments: Record<GarmentSegmentKey, { id: string; color: number; accent: number }>;
   options: {
     bodies: readonly string[];
     skins: readonly number[];
     hairStyles: readonly { id: string; label: string }[];
     tints: readonly number[];
     faces: readonly string[];
-    outfits: readonly string[];
     accessories: readonly (string | null)[];
+    tops: readonly GarmentOption[];
+    bottoms: readonly GarmentOption[];
+    shoes: readonly GarmentOption[];
   };
 }
+
+export type GarmentSegmentKey = 'top' | 'bottom' | 'shoes';
+/** thumb is a cached 3D render data URL, or '' while it is still queued (card shows its label). */
+export interface GarmentOption {
+  id: string;
+  label: string;
+  thumb: string;
+}
+
+const TABS: readonly CreatorTab[] = ['build', 'head', 'top', 'bottom', 'feet'];
+const TAB_SEGMENT: Partial<Record<CreatorTab, GarmentSegmentKey>> = { top: 'top', bottom: 'bottom', feet: 'shoes' };
+const SEGMENT_OPTIONS = { top: 'tops', bottom: 'bottoms', shoes: 'shoes' } as const;
 
 export interface BandUiSnapshot {
   cards: MemberCardData[];
@@ -59,6 +73,8 @@ export class BandScreenView {
   private readonly cardsWrap = el('bandCards');
   private readonly nameInput = el('creatorName') as HTMLInputElement;
   private builtCreator = false;
+  private gridTab: CreatorTab | null = null;
+  private currentTab: CreatorTab = 'build';
 
   constructor(
     private readonly bus: EventBus,
@@ -66,7 +82,26 @@ export class BandScreenView {
   ) {
     el('btnRerollAll').onclick = () => this.bus.emit('action:rerollAllNpcs');
     el('btnBandStart').onclick = () => this.bus.emit('action:closeBand');
-    el('btnCreatorDone').onclick = () => this.bus.emit('action:closeCreator');
+    el('btnCreatorDone').onclick = () => {
+      this.bus.emit('action:previewGuitarist', null);
+      this.bus.emit('action:closeCreator');
+    };
+    for (const btn of el('creatorTabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
+      btn.onclick = () => this.bus.emit('action:setCreatorTab', { tab: btn.dataset.tab as CreatorTab });
+    }
+    const stepTab = (dir: number): void => {
+      const i = TABS.indexOf(this.currentTab);
+      this.bus.emit('action:setCreatorTab', { tab: TABS[(i + dir + TABS.length) % TABS.length] });
+    };
+    window.addEventListener('keydown', (e) => {
+      if (el('creatorScreen').classList.contains('hidden') || document.activeElement === this.nameInput) return;
+      if (e.code === 'KeyQ') stepTab(-1);
+      else if (e.code === 'KeyE') stepTab(1);
+      else if (e.code === 'Escape') this.bus.emit('action:previewGuitarist', null);
+    });
+    bus.on('input:padShoulder', ({ dir }) => {
+      if (!el('creatorScreen').classList.contains('hidden')) stepTab(dir);
+    });
     el('btnResetKiki').onclick = () => this.bus.emit('action:resetGuitarist');
     el('btnRotLeft').onclick = () => this.bus.emit('action:rotatePreview', { delta: -0.55 });
     el('btnRotRight').onclick = () => this.bus.emit('action:rotatePreview', { delta: 0.55 });
@@ -164,19 +199,72 @@ export class BandScreenView {
       this.buildLabeledChoiceRow('cHairStyle', 'hairStyle', c.options.hairStyles);
       this.buildSwatchRow('cHairColor', 'hairColor', c.options.tints);
       this.buildChoiceRow('cFace', 'face', c.options.faces);
-      this.buildChoiceRow('cOutfit', 'outfit', c.options.outfits);
-      this.buildSwatchRow('cOutfitTint', 'outfitTint', c.options.tints);
       this.buildChoiceRow('cAcc', 'accessory', c.options.accessories);
     }
+    this.renderTabs(c);
 
     this.syncSel('cBody', c.body);
     this.syncSel('cSkin', String(c.skinTone));
     this.syncSel('cHairStyle', c.hairStyle);
     this.syncSel('cHairColor', String(c.hairColor));
     this.syncSel('cFace', c.face);
-    this.syncSel('cOutfit', c.outfit);
-    this.syncSel('cOutfitTint', String(c.outfitTint));
     this.syncSel('cAcc', c.accessory ?? 'none');
+  }
+
+  /** Tabs, pane visibility and the garment grid; cards are rebuilt only when the tab changes. */
+  private renderTabs(c: CreatorViewData): void {
+    this.currentTab = c.tab;
+    for (const btn of el('creatorTabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
+      const on = btn.dataset.tab === c.tab;
+      btn.classList.toggle('sel', on);
+      btn.setAttribute('aria-selected', String(on));
+    }
+    const segment = TAB_SEGMENT[c.tab];
+    for (const pane of el('creatorScreen').querySelectorAll<HTMLElement>('[data-pane]')) {
+      const name = pane.dataset.pane;
+      pane.classList.toggle('hidden', segment ? name !== 'garment' : name !== c.tab);
+    }
+    if (!segment) return;
+    const options = c.options[SEGMENT_OPTIONS[segment]];
+    const pick = c.garments[segment];
+    if (this.gridTab !== c.tab) {
+      this.gridTab = c.tab;
+      el('cGridLabel').textContent = `${c.tab.toUpperCase()}: ${options.length} STYLES`;
+      this.buildGarmentGrid(segment, options);
+      this.buildSwatchRow('cColor', `${segment}Color`, c.options.tints);
+      this.buildSwatchRow('cAccent', `${segment}Accent`, c.options.tints);
+    }
+    for (const card of el('cGrid').querySelectorAll<HTMLButtonElement>('.garmentCard')) {
+      const opt = options.find((o) => o.id === card.dataset.val);
+      const img = card.querySelector('img')!;
+      if (opt?.thumb && img.getAttribute('src') !== opt.thumb) img.src = opt.thumb;
+      card.classList.toggle('hasThumb', Boolean(opt?.thumb));
+      card.classList.toggle('sel', card.dataset.val === pick.id);
+      card.setAttribute('aria-pressed', String(card.dataset.val === pick.id));
+    }
+    this.syncSel('cColor', String(pick.color));
+    this.syncSel('cAccent', String(pick.accent));
+  }
+
+  private buildGarmentGrid(segment: GarmentSegmentKey, options: readonly GarmentOption[]): void {
+    const grid = el('cGrid');
+    grid.innerHTML = '';
+    const field = `${segment}Id`;
+    const preview = (value: string | null): void =>
+      this.bus.emit('action:previewGuitarist', value === null ? null : { field, value });
+    for (const o of options) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'garmentCard';
+      card.dataset.val = o.id;
+      card.innerHTML = `<img alt="" decoding="async" /><span class="garmentLabel">${o.label}</span>`;
+      card.onmouseenter = () => preview(o.id);
+      card.onfocus = () => preview(o.id);
+      card.onmouseleave = () => preview(null);
+      card.onblur = () => preview(null);
+      card.onclick = () => this.bus.emit('action:updateGuitarist', { field, value: o.id });
+      grid.appendChild(card);
+    }
   }
 
   private buildChoiceRow(

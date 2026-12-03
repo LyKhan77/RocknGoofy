@@ -55,6 +55,12 @@ export interface AppEvents {
   'action:openCreator': void;
   'action:closeCreator': void;
   'action:updateGuitarist': { field: string; value: string | number | null };
+  /** Layout A segment tab; also drives the creator camera framing. */
+  'action:setCreatorTab': { tab: CreatorTab };
+  /** Hover/focus try-on of one field; null drops the preview and restores the saved look. */
+  'action:previewGuitarist': { field: string; value: string | number | null } | null;
+  /** Gamepad LB (-1) / RB (+1) pressed outside gameplay. */
+  'input:padShoulder': { dir: -1 | 1 };
   'action:resetGuitarist': void;
   'action:rotatePreview': { delta: number };
   'band:updated': void;

@@ -15,15 +15,19 @@ import {
   FACE_IDS,
   HAIR_STYLE_LABELS,
   HAIR_STYLES,
-  LEGACY_OUTFIT_IDS,
-  garmentsFromLegacy,
-  legacyOutfitOfTop,
+  BOTTOM_IDS,
+  GARMENT_LABELS,
+  SHOE_IDS,
+  TOP_IDS,
   SKIN_PALETTE,
   type AccessoryId,
   type BodyType,
   type FaceId,
   type HairStyle,
-  type LegacyOutfitId,
+  type BottomId,
+  type CharacterSpec,
+  type ShoeId,
+  type TopId,
 } from './characters/characterSpec';
 import {
   generateBandLineup,
@@ -31,7 +35,7 @@ import {
   rerollSingleSeed,
 } from './characters/lineup';
 import type { QualityMode, QualityTier } from './core/config';
-import { EventBus, type GearTabId } from './core/eventBus';
+import { EventBus, type CreatorTab, type GearTabId } from './core/eventBus';
 import { setLocale } from './core/i18n';
 import { startMainLoop } from './core/loop';
 import { createStore } from './core/store';
@@ -146,9 +150,41 @@ function boot(): void {
   const session = new GameSession(store, bus, audio);
   const portraits = new PortraitRenderer();
 
-  const rebuildBand = (): void => {
-    lineup = generateBandLineup(profile.guitarist, profile.band, profile.pinned);
-    saveProfile(profile);
+  /** Layout A state: active tab, open flag, and the hover/focus try-on (never saved). */
+  let creatorTab: CreatorTab = 'build';
+  let creatorOpen = false;
+  let preview: { field: string; value: string | number | null } | null = null;
+  let thumbsEmittedAt = 0;
+  let thumbsDirty = false;
+
+  /** Apply one creator field to a spec; unknown fields and out-of-catalog ids are ignored (trust boundary: DOM data-*). */
+  const applyGuitaristField = (g: CharacterSpec, field: string, value: string | number | null): void => {
+    const seg = /^(top|bottom|shoes)(Id|Color|Accent)$/.exec(field);
+    if (seg) {
+      const part = seg[1] as 'top' | 'bottom' | 'shoes';
+      const ids: readonly string[] = part === 'top' ? TOP_IDS : part === 'bottom' ? BOTTOM_IDS : SHOE_IDS;
+      if (seg[2] === 'Id' && typeof value === 'string' && ids.includes(value)) {
+        g[part].id = value as TopId & BottomId & ShoeId;
+      } else if (seg[2] !== 'Id' && typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < ART_PALETTE_TINTS.length) {
+        g[part][seg[2] === 'Color' ? 'color' : 'accent'] = value;
+      }
+      return;
+    }
+    if (field === 'name' && typeof value === 'string') g.name = value.slice(0, 28);
+    else if (field === 'body' && typeof value === 'string') g.body = value as BodyType;
+    else if (field === 'skinTone' && typeof value === 'number') g.skinTone = value;
+    else if (field === 'hairStyle' && typeof value === 'string') g.hair.style = value as HairStyle;
+    else if (field === 'hairColor' && typeof value === 'number') g.hair.color = value;
+    else if (field === 'face' && typeof value === 'string') g.face = value as FaceId;
+    else if (field === 'accessory') g.accessory = value as AccessoryId | null;
+  };
+
+  /** persist=false for hover previews: the band shows the try-on, the profile keeps the saved spec. */
+  const rebuildBand = (persist = true): void => {
+    const shown = preview ? cloneCharacterSpec(profile.guitarist) : profile.guitarist;
+    if (preview) applyGuitaristField(shown, preview.field, preview.value);
+    lineup = generateBandLineup(shown, profile.band, profile.pinned);
+    if (persist) saveProfile(profile);
     sceneHost.band.setLineup(lineup, profile.guitar);
     bus.emit('band:updated');
   };
@@ -160,6 +196,7 @@ function boot(): void {
 
   const buildBandUiSnapshot = (): BandUiSnapshot => {
     const g = lineup.guitarist;
+    const saved = profile.guitarist;
     const v = lineup.vocalist;
     const b = lineup.bassist;
     const d = lineup.drummer;
@@ -234,16 +271,18 @@ function boot(): void {
         hairStyle: g.hair.style,
         hairColor: g.hair.color,
         face: g.face,
-        outfit: legacyOutfitOfTop(g.top.id), // shortcut: old creator row until Layout A (Task 20)
-        outfitTint: g.top.color,
         accessory: g.accessory,
+        tab: creatorTab,
+        garments: { top: { ...saved.top }, bottom: { ...saved.bottom }, shoes: { ...saved.shoes } },
         options: {
           bodies: BODY_TYPES,
           skins: SKIN_PALETTE,
           hairStyles: HAIR_STYLES.map((id) => ({ id, label: HAIR_STYLE_LABELS[id] })),
           tints: ART_PALETTE_TINTS,
           faces: FACE_IDS,
-          outfits: LEGACY_OUTFIT_IDS,
+          tops: TOP_IDS.map((id) => ({ id, label: GARMENT_LABELS[id], thumb: creatorOpen ? portraits.renderSegmentThumb(saved, 'top', id) : '' })),
+          bottoms: BOTTOM_IDS.map((id) => ({ id, label: GARMENT_LABELS[id], thumb: creatorOpen ? portraits.renderSegmentThumb(saved, 'bottom', id) : '' })),
+          shoes: SHOE_IDS.map((id) => ({ id, label: GARMENT_LABELS[id], thumb: creatorOpen ? portraits.renderSegmentThumb(saved, 'shoes', id) : '' })),
           accessories: ACCESSORY_IDS,
         },
       },
@@ -351,31 +390,43 @@ function boot(): void {
     rebuildBand();
   });
   bus.on('action:openCreator', () => {
-    sceneHost.setCreatorFocus('full');
+    creatorOpen = true;
+    creatorTab = 'build';
+    sceneHost.setCreatorFocus(creatorTab);
     bus.emit('screen:show', { screen: 'creator' });
+    bus.emit('band:updated');
+  });
+  bus.on('action:setCreatorTab', ({ tab }) => {
+    creatorTab = tab;
+    sceneHost.setCreatorFocus(tab);
+    bus.emit('band:updated');
+  });
+  bus.on('action:previewGuitarist', (next) => {
+    const same = next === null ? preview === null : preview !== null && preview.field === next.field && preview.value === next.value;
+    if (same) return;
+    preview = next;
+    rebuildBand(false);
   });
   bus.on('action:closeCreator', () => {
+    creatorOpen = false;
+    if (preview) {
+      preview = null;
+      rebuildBand(false);
+    }
     sceneHost.setCreatorFocus(false);
     bus.emit('screen:show', { screen: 'band' });
   });
   bus.on('action:resetGuitarist', () => {
     profile.guitarist = cloneCharacterSpec(DEFAULT_KIKI_SPEC);
+    preview = null;
     rebuildBand();
   });
   bus.on('action:rotatePreview', ({ delta }) => {
     sceneHost.band.rotateGuitaristPreview(delta);
   });
   bus.on('action:updateGuitarist', ({ field, value }) => {
-    const g = profile.guitarist;
-    if (field === 'name' && typeof value === 'string') g.name = value.slice(0, 28);
-    else if (field === 'body' && typeof value === 'string') g.body = value as BodyType;
-    else if (field === 'skinTone' && typeof value === 'number') g.skinTone = value;
-    else if (field === 'hairStyle' && typeof value === 'string') g.hair.style = value as HairStyle;
-    else if (field === 'hairColor' && typeof value === 'number') g.hair.color = value;
-    else if (field === 'face' && typeof value === 'string') g.face = value as FaceId;
-    else if (field === 'outfit' && typeof value === 'string') Object.assign(g, garmentsFromLegacy(value as LegacyOutfitId, g.top.color));
-    else if (field === 'outfitTint' && typeof value === 'number') g.top.color = value;
-    else if (field === 'accessory') g.accessory = value as AccessoryId | null;
+    applyGuitaristField(profile.guitarist, field, value);
+    preview = null;
     rebuildBand();
   });
 
@@ -595,6 +646,13 @@ function boot(): void {
       hud.flush();
       ampHud3d.update(clock, dt, store);
       sceneHost.update(clock, dt, store);
+      // one queued garment thumbnail per frame while the creator is open; UI refresh throttled to 10 Hz
+      if (creatorOpen && portraits.pump()) thumbsDirty = true;
+      if (thumbsDirty && clock - thumbsEmittedAt > 0.1) {
+        thumbsDirty = false;
+        thumbsEmittedAt = clock;
+        bus.emit('band:updated');
+      }
       const highwayTime = store.phase === 'play' || store.phase === 'paused' ? store.songTime : -999;
       highway.draw(highwayTime, clock, dt, store);
     },

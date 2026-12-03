@@ -130,6 +130,7 @@ export class BandRig {
     this.gtr.root.rotation.y = this.previewYaw;
     this.gtr.baseY = DECK_Y;
     this.gtrAnim = createGuitaristAnimState(this.gtr);
+    if (this.gtr.strap) this.gtr.strap.visible = this.instrumentVisible;
 
     this.bassist = buildCharacterRig(lineup.bassist, { attachInstrument: true, garmentTier });
     this.bassist.root.position.set(9, DECK_Y, -25);
@@ -142,6 +143,14 @@ export class BandRig {
 
     this.membersGroup.add(this.singer.root, this.gtr.root, this.bassist.root, this.drummer.root);
     void this.scene;
+  }
+
+  private instrumentVisible = true;
+
+  /** Creator segment tabs hide the guitar so the outfit under it is readable; survives lineup rebuilds. */
+  setGuitaristInstrumentVisible(visible: boolean): void {
+    this.instrumentVisible = visible;
+    if (this.gtr?.strap) this.gtr.strap.visible = visible;
   }
 
   /** World-space point the creator camera frames for a segment of the guitarist (head, torso, hips, feet). */

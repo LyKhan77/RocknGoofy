@@ -129,6 +129,10 @@ export class GamepadManager {
         if (now[i]) this.startButton();
         continue;
       }
+      // Standard-mapping bumpers switch Character Creator tabs while not playing (lane binds stay untouched)
+      if (now[i] && (i === 4 || i === 5) && this.store.phase !== 'play') {
+        this.bus.emit('input:padShoulder', { dir: i === 4 ? -1 : 1 });
+      }
       const lane = this.binds.padMap[i];
       if (lane === undefined) continue;
       if (now[i]) {

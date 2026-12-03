@@ -143,38 +143,56 @@
         <span class="label">Stage Name</span>
         <input type="text" id="creatorName" maxlength="28" value="Kiki Voltage">
       </div>
-      <div class="creatorField">
-        <span class="label">Body Type</span>
-        <div class="row creatorChoices" id="cBody"></div>
+      <div class="creatorTabs" id="creatorTabs" role="tablist" aria-label="Character segments">
+        <button type="button" role="tab" data-tab="build"><span class="tabGlyph" aria-hidden="true">&#9679;</span>Build</button>
+        <button type="button" role="tab" data-tab="head"><span class="tabGlyph" aria-hidden="true">&#9733;</span>Head</button>
+        <button type="button" role="tab" data-tab="top"><span class="tabGlyph" aria-hidden="true">&#9632;</span>Top</button>
+        <button type="button" role="tab" data-tab="bottom"><span class="tabGlyph" aria-hidden="true">&#9646;</span>Bottom</button>
+        <button type="button" role="tab" data-tab="feet"><span class="tabGlyph" aria-hidden="true">&#9650;</span>Feet</button>
       </div>
-      <div class="creatorField">
-        <span class="label">Skin Tone</span>
-        <div class="row creatorSwatches" id="cSkin"></div>
+      <div class="creatorPane" data-pane="build" role="tabpanel">
+        <div class="creatorField">
+          <span class="label">Body Type</span>
+          <div class="row creatorChoices" id="cBody"></div>
+        </div>
+        <div class="creatorField">
+          <span class="label">Skin Tone</span>
+          <div class="row creatorSwatches" id="cSkin"></div>
+        </div>
       </div>
-      <div class="creatorField">
-        <span class="label">Hair Style</span>
-        <div class="row creatorChoices" id="cHairStyle"></div>
+      <div class="creatorPane hidden" data-pane="head" role="tabpanel">
+        <div class="creatorField">
+          <span class="label">Hair Style</span>
+          <div class="row creatorChoices" id="cHairStyle"></div>
+        </div>
+        <div class="creatorField">
+          <span class="label">Hair Color</span>
+          <div class="row creatorSwatches" id="cHairColor"></div>
+        </div>
+        <div class="creatorField">
+          <span class="label">Expression</span>
+          <div class="row creatorChoices" id="cFace"></div>
+        </div>
+        <div class="creatorField">
+          <span class="label">Accessory</span>
+          <div class="row creatorChoices" id="cAcc"></div>
+        </div>
       </div>
-      <div class="creatorField">
-        <span class="label">Hair Color</span>
-        <div class="row creatorSwatches" id="cHairColor"></div>
+      <div class="creatorPane hidden" data-pane="garment" role="tabpanel">
+        <div class="creatorField">
+          <span class="label" id="cGridLabel">Top</span>
+          <div class="creatorGrid" id="cGrid"></div>
+        </div>
+        <div class="creatorField">
+          <span class="label">Main Color</span>
+          <div class="row creatorSwatches" id="cColor"></div>
+        </div>
+        <div class="creatorField">
+          <span class="label">Accent Color</span>
+          <div class="row creatorSwatches" id="cAccent"></div>
+        </div>
       </div>
-      <div class="creatorField">
-        <span class="label">Expression</span>
-        <div class="row creatorChoices" id="cFace"></div>
-      </div>
-      <div class="creatorField">
-        <span class="label">Outfit</span>
-        <div class="row creatorChoices" id="cOutfit"></div>
-      </div>
-      <div class="creatorField">
-        <span class="label">Outfit Accent</span>
-        <div class="row creatorSwatches" id="cOutfitTint"></div>
-      </div>
-      <div class="creatorField">
-        <span class="label">Accessory</span>
-        <div class="row creatorChoices" id="cAcc"></div>
-      </div>
+      <p class="creatorHint">Q / E or LB / RB: switch tab &middot; hover or focus a card to try it on</p>
     </div>
   </div>
 

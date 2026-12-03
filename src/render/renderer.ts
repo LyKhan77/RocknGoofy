@@ -49,7 +49,7 @@ export class SceneHost {
       return { pos: new THREE.Vector3(-7.6, -0.45, -19.2), look: new THREE.Vector3(-7.5, -0.65, -25.0), fov: 40 };
     }
     const part = shot === 'head' ? 'head' : shot === 'top' ? 'torso' : shot === 'bottom' ? 'hips' : 'feet';
-    const dist = shot === 'head' ? 2.3 : shot === 'feet' ? 2.4 : 3.1;
+    const dist = shot === 'head' ? 2.4 : shot === 'feet' ? 2.6 : 3.6;
     const f = this.band.getGuitaristFocus(part);
     const side = 1.5 * (dist / 5.8); // same screen-left placement as the full shot
     return {
@@ -181,6 +181,7 @@ export class SceneHost {
   setCreatorFocus(focus: CreatorTab | 'full' | false): void {
     const active = focus !== false;
     this.creatorFocus = active;
+    this.band.setGuitaristInstrumentVisible(focus === false || focus === 'full' || focus === 'build');
     this.playScene.visible = !active;
     if (active) {
       this.creatorShot = focus;
