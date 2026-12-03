@@ -56,11 +56,18 @@
 - [x] **1.4** Commit ke `main` (`69f45e1`) dan branch `feat/character-pbr-outfit` dibuat.
 - [ ] **1.5** `git push origin main` (deploy production) **menunggu konfirmasi user**.
 
-### Slice 2 — Body Procedural, `CharacterSpec` v2 & Garment Default *(branch fitur)*
+### Slice 2 — Body Procedural, `CharacterSpec` v2 & Garment Default *(SEDANG BERJALAN — branch `feat/character-pbr-outfit`, diblokir MaPic di 2.1)*
 - [ ] **2.1** Referensi MaPic: `refs/characters/body/body-turnaround-hybrid.png` (5 body type). Prompt disimpan di `docs/art/prompts/characters-v2.md`.
-- [ ] **2.2** `CharacterSpec` v2 (`top/bottom/shoes`) dan migrasi v1 lewat `V1_OUTFIT_MAP`. Segmen yang hilang diisi default.
-- [ ] **2.3** Lineup v2 dengan bias role dan TOP unik. Profil v3 dengan `pinned`: NPC yang di-lock mempertahankan look lamanya.
-- [ ] **2.4** `BodyFrame` + utilitas loft (`src/characters/body/`).
+- [x] **2.2** `CharacterSpec` v2 (`top/bottom/shoes`) dan migrasi v1 lewat `V1_OUTFIT_MAP`. Segmen yang hilang diisi default.
+  - Commit `4f91636`: `test` **45/45**, `e2e` **1/1**.
+  - Creator lama masih jalan lewat adaptasi sementara (`legacyOutfitOfTop`).
+- [x] **2.3** Lineup v2 dengan bias role dan TOP unik. Profil v3 dengan `pinned`: NPC yang di-lock mempertahankan look lamanya.
+  - Commit `4afe9e3`: `test` **50/50**, `e2e` **1/1**.
+  - Pin juga ditolak bila TOP-nya bentrok (ruling).
+- [x] **2.4** `BodyFrame` + utilitas loft (`src/characters/body/`).
+  - Commit `dcd8d63`: `test` **59/59**.
+  - Normal elips analitik (seam tidak terlihat).
+  - Panjang lengan seragam `0.42`.
 - [ ] **2.5** Body procedural di atas pivot lama. Tangan fret/strum harus mendarat di instrumen untuk semua body type. Budget hero ≤ 25k tris dan ≤ 30 mesh.
 - [ ] **2.6** Garment shell + `fabricKit` (tier `toon/pbr/pbrMapped`) + `bandTee`, `rippedJeans`, `combatBoots`. Harness clipping: rest, seated, dan 9 frame groove.
 - [ ] **2.7** Gate: `build`/`test`/`e2e`, `export:glb` +5 `character-<body>.glb`, inspeksi Blender, dan screenshot 4 tier.
@@ -97,7 +104,7 @@
 | Slice | Fokus | Status | File Utama | Bukti Verifikasi | Metrik / Catatan |
 |---|---|---|---|---|---|
 | **Slice 1** | Fix gitar + baseline perf | `DONE ✅` (push pending) | `builder.ts`, `characters.test.ts` | Commit `69f45e1`; `build` OK, `test` **41/41**, `e2e` **1/1**, screenshot 5 body | **Baseline** (Chrome, 144 Hz vsync, 8 dtk gameplay): Low median `6.9 ms`, calls med `201` (71–491), tris med `97k` (53k–157k). Medium median `6.9 ms`, calls med `348` (346–921), tris med `325k` (325k–425k). **Per rig (deterministik):** hero `26 mesh / 5.6k tris` (tanpa instrumen, sama di 5 body), crowd `23 mesh / 3.3k tris`. |
-| **Slice 2** | Body loft, Spec v2, garment default | `TODO` (diblokir MaPic) | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts` | — | — |
+| **Slice 2** | Body loft, Spec v2, garment default | `IN PROGRESS` (2.2–2.4 ✅; 2.1/2.5 diblokir MaPic) | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts` | — | — |
 | **Slice 3** | Katalog TOP + tekstur kain | `TODO` | `garments/tops.ts`, `fabricKit.ts`, `public/assets/textures/fabric/` | — | — |
 | **Slice 4** | Katalog BOTTOM + FEET | `TODO` | `garments/bottoms.ts`, `garments/shoes.ts` | — | — |
 | **Slice 5** | Creator Layout A | `TODO` | `portraitRenderer.ts`, `renderer.ts`, `bandScreen.ts`, `index.html`, `main.css`, `smoke.spec.ts` | — | — |
