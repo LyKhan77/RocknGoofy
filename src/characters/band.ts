@@ -144,6 +144,17 @@ export class BandRig {
     void this.scene;
   }
 
+  /** World-space point the creator camera frames for a segment of the guitarist (head, torso, hips, feet). */
+  getGuitaristFocus(part: 'head' | 'torso' | 'hips' | 'feet'): THREE.Vector3 {
+    const rig = this.gtr;
+    rig.root.updateMatrixWorld(true);
+    const p = new THREE.Vector3();
+    if (part === 'head') return rig.head.getWorldPosition(p).add(new THREE.Vector3(0, 0.3, 0));
+    if (part === 'torso') return rig.torso.getWorldPosition(p).add(new THREE.Vector3(0, 0.4, 0));
+    if (part === 'hips') return rig.legs[0].hip.getWorldPosition(p).lerp(rig.legs[0].knee.getWorldPosition(new THREE.Vector3()), 0.5).setX(rig.root.position.x);
+    return rig.legs[0].knee.getWorldPosition(p).setX(rig.root.position.x).setY(rig.baseY + 0.25);
+  }
+
   rotateGuitaristPreview(deltaRad: number): void {
     this.previewYaw += deltaRad;
     this.gtr.root.rotation.y = this.previewYaw;

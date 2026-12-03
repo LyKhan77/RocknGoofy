@@ -1,6 +1,9 @@
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 import type { Locale } from './i18n';
 
+/** Character Creator tabs (Layout A, spec §5.5); also the creator camera framing keys. */
+export type CreatorTab = 'build' | 'head' | 'top' | 'bottom' | 'feet';
+
 export type ScreenId =
   | 'photo'
   | 'menu'

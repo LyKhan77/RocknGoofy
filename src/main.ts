@@ -351,7 +351,7 @@ function boot(): void {
     rebuildBand();
   });
   bus.on('action:openCreator', () => {
-    sceneHost.setCreatorFocus(true);
+    sceneHost.setCreatorFocus('full');
     bus.emit('screen:show', { screen: 'creator' });
   });
   bus.on('action:closeCreator', () => {
@@ -382,7 +382,7 @@ function boot(): void {
   // Gear Shop, GuitarSpec, NeckSkin, and Profile Export/Import
   bus.on('action:openGear', () => {
     activeGearTab = 'guitar';
-    sceneHost.setCreatorFocus(true);
+    sceneHost.setCreatorFocus('full');
     bus.emit('screen:show', { screen: 'gear' });
     bus.emit('gear:updated', { statusMessage: '' });
   });
@@ -392,7 +392,7 @@ function boot(): void {
   });
   bus.on('action:setGearTab', ({ tab }) => {
     activeGearTab = tab;
-    sceneHost.setCreatorFocus(tab === 'guitar');
+    sceneHost.setCreatorFocus(tab === 'guitar' ? 'full' : false);
     bus.emit('gear:updated', { statusMessage: '' });
   });
   bus.on('action:unlockGear', ({ itemId }) => {
