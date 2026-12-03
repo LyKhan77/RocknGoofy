@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1–3 SELESAI ✅, AKTIF: Slice 4)*
+# TODO.md — Rock-n-Goofy: Karakter Hybrid PBR, Outfit Tersegmen & Character Creator Visual *(FASE 2 — Slice 1–4 SELESAI ✅, AKTIF: Slice 5)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -92,11 +92,20 @@
   - Ekstensi teknis: loft busur terbuka (jaket), warna `fixed` eksak (kancing emas), coverage multi-rentang (perut terbuka pada crop top).
 - [x] **3.4** Gate lulus: `build` OK, `test` **75/75**, `e2e` **1/1**, `export:glb` **17/17** (`outfit-sheet-top.glb`, 333 mesh / 273k vertex).
 
-### Slice 4 — Katalog BOTTOM (8) & FEET (7)
-- [ ] **4.1** Referensi MaPic: `bottom-sheet.png` + `feet-sheet.png`.
-- [ ] **4.2** 7 BOTTOM sisanya. `plaidSkirt` + legging harus bersih saat duduk.
-- [ ] **4.3** 6 FEET sisanya. Sol harus menapak deck (`|minY| ≤ 0.01`). `kneeBoots` dipasang di pivot lutut.
-- [ ] **4.4** Gate + tidak ada `GarmentDef` placeholder + `outfit-sheet-bottom/feet.glb`.
+### Slice 4 — Katalog BOTTOM (8) & FEET (7) *(SELESAI ✅ — sheet referensi tertunda)*
+- [ ] **4.1** Referensi MaPic `bottom-sheet.png` + `feet-sheet.png` — **TERTUNDA**.
+  - Dua percobaan gagal (`ECONNRESET`, lalu timeout), padahal `get_model_status` = `ready`.
+  - Prompt sudah ada di `docs/art/prompts/characters-v2.md`. Coba ulang lalu bandingkan visual.
+- [x] **4.2** 7 BOTTOM sisanya (commit `be53b3e`).
+  - Legging di layer 0.5. Rok saat duduk menjuntai di pangkuan (lolos test tanpa tembus paha).
+  - Pinggang celana dibatasi fit 0.05.
+  - Harness: tembus hanya dihitung dalam pita 0.08 dari permukaan shell.
+- [x] **4.3** 6 FEET sisanya lewat builder sepatu generik (commit `5d30ffe`).
+  - Sol menapak deck (`|minY| ≤ 0.01`) di 7 item × 5 body.
+  - Ciri per item: kneeBoots + gesper, creepers sol crepe 0.12, chelsea dengan panel elastis.
+- [x] **4.4** Gate lulus:
+  - `build` OK, `test` **79/79**, `e2e` **1/1**, `export:glb` **17/17** (`outfit-sheet-bottom` 271 mesh, `outfit-sheet-feet` 237 mesh).
+  - 0 placeholder.
 
 ### Slice 5 — Character Creator Layout A
 - [ ] **5.1** Thumbnail 3D per segmen (`PortraitRenderer.renderSegmentThumb` + `pump()`, 128², di-cache).
@@ -120,7 +129,7 @@
 | **Slice 1** | Fix gitar + baseline perf | `DONE ✅` (push pending) | `builder.ts`, `characters.test.ts` | Commit `69f45e1`; `build` OK, `test` **41/41**, `e2e` **1/1**, screenshot 5 body | **Baseline** (Chrome, 144 Hz vsync, 8 dtk gameplay): Low median `6.9 ms`, calls med `201` (71–491), tris med `97k` (53k–157k). Medium median `6.9 ms`, calls med `348` (346–921), tris med `325k` (325k–425k). **Per rig (deterministik):** hero `26 mesh / 5.6k tris` (tanpa instrumen, sama di 5 body), crowd `23 mesh / 3.3k tris`. |
 | **Slice 2** | Body loft, Spec v2, garment default | `DONE ✅` | `characterSpec.ts`, `lineup.ts`, `profileStore.ts`, `body/*`, `garments/*`, `builder.ts`, `band.ts`, `animation.ts` | Commit `4f91636`…`b4a9363`; `test` **69/69**, `e2e` **1/1**, `export:glb` **14/14** | QA (Chrome, vsync 144 Hz, 8 detik): frame time tetap `6.9–7.0 ms` di semua tier. Draw call median: Low `222` (baseline `201`, +10%), Medium `396` (`348`, +14%), High `411`, Ultra `413`. Tris median: Low `111k`, Medium `351k`, High `578k`, Ultra `730k`. Crowd masih memakai garment hero sampai LOD di 6.1. |
 | **Slice 3** | Katalog TOP + tekstur kain | `DONE ✅` (3.2 ditunda) | `garments/tops.ts`, `fabricKit.ts`, `loft.ts`, `bodyMesh.ts` | Commit `8d349e3`, `ce1ab93`; `test` **75/75**, `e2e` **1/1**, GLB **17/17** | Skor AI-vision per item `0.65–0.8`. Risiko terbuka: belum ada tekstur kain (Blender). |
-| **Slice 4** | Katalog BOTTOM + FEET | `TODO` | `garments/bottoms.ts`, `garments/shoes.ts` | — | — |
+| **Slice 4** | Katalog BOTTOM + FEET | `DONE ✅` (4.1 tertunda) | `garments/bottoms.ts`, `garments/shoes.ts`, `tests/unit/helpers/clearance.ts` | Commit `be53b3e`, `5d30ffe`; `test` **79/79**, `e2e` **1/1**, GLB **17/17** | 25/25 item punya builder khusus. Risiko: BOTTOM/FEET belum dibandingkan dengan gambar referensi (MaPic gagal). |
 | **Slice 5** | Creator Layout A | `TODO` | `portraitRenderer.ts`, `renderer.ts`, `bandScreen.ts`, `index.html`, `main.css`, `smoke.spec.ts` | — | — |
 | **Slice 6** | LOD crowd, QA, ekspor, docs, merge | `TODO` | `crowd.ts`, `DESIGN.md`, `art-bible.md`, `roadmap.md` | — | — |
 
