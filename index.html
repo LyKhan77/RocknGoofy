@@ -50,7 +50,7 @@
     <div class="menuGrid">
       <div class="panel">
         <h2>1 &mdash; Choose Weapon</h2>
-        <div id="setlist" role="group" aria-label="Setlist"></div>
+        <button class="primary" id="btnSetlist">Rock &amp; Goofy Set List <span id="setlistCount"></span></button>
         <div class="row">
           <button id="btnDemo">Demo Riff</button>
           <button id="btnPick">Custom Song (Auto-Chart)</button>
@@ -109,6 +109,38 @@
         <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; 5 unique gem shapes per lane (<kbd>&#9679;</kbd> <kbd>&#9650;</kbd> <kbd>&#9632;</kbd> <kbd>&#9670;</kbd> <kbd>&#9733;</kbd>)
       </div>
     </div>
+  </div>
+
+  <!-- ============ SET LIST ============ -->
+  <div class="screen hidden" id="setlistScreen">
+    <div class="metal" style="font-size:clamp(26px,4.4vw,54px);color:var(--paper);text-shadow:5px 5px 0 #000,-3px 0 0 var(--volt)">
+      Rock &amp; Goofy Set List
+    </div>
+    <div class="rule"></div>
+    <div class="setlistGrid">
+      <div class="panel">
+        <h2>Tonight&rsquo;s Setlist</h2>
+        <div id="setlist" role="group" aria-label="Setlist"></div>
+      </div>
+      <div class="panel accentMagenta" id="setDetail" aria-live="polite">
+        <h2 id="setDetailTier"></h2>
+        <div class="metal" id="setDetailTitle"></div>
+        <div id="setDetailBand"></div>
+        <div id="setDetailMeta"></div>
+        <div class="row" id="setDiffRow">
+          <button data-diff="easy">Easy</button>
+          <button data-diff="medium">Medium</button>
+          <button data-diff="hard">Hard</button>
+        </div>
+        <div id="setDetailNotes"></div>
+        <div class="hint" id="setPreviewHint">&#9835; Preview: loudest 20 s of the song, looping</div>
+        <div class="row">
+          <button class="primary" id="btnSetPlay">Play</button>
+          <button id="btnSetBack">Back</button>
+        </div>
+      </div>
+    </div>
+    <div class="hint"><kbd>&uarr;</kbd><kbd>&darr;</kbd> / D-pad pick &middot; <kbd>Enter</kbd> / A play &middot; <kbd>Esc</kbd> / B back</div>
   </div>
 
   <!-- ============ BAND LINEUP ============ -->

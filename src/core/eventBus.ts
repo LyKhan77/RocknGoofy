@@ -7,6 +7,7 @@ export type CreatorTab = 'build' | 'head' | 'top' | 'bottom' | 'feet';
 export type ScreenId =
   | 'photo'
   | 'menu'
+  | 'setlist'
   | 'loading'
   | 'result'
   | 'pad'
@@ -64,6 +65,7 @@ export interface AppEvents {
   /** Gamepad D-pad step (dx, dy) and A/confirm, emitted outside gameplay for menu grids. */
   'input:padNav': { dx: number; dy: number };
   'input:padConfirm': void;
+  'input:padBack': void;
   'action:resetGuitarist': void;
   'action:rotatePreview': { delta: number };
   'band:updated': void;

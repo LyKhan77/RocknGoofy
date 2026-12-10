@@ -79,6 +79,7 @@ import { SceneHost } from './render/renderer';
 import { BandScreenView, type BandUiSnapshot } from './ui/bandScreen';
 import { CalibrationScreenView } from './ui/calibrationScreen';
 import { CreditsScreenView, type DisclosureSummary } from './ui/creditsScreen';
+import { SetlistScreenView } from './ui/setlistScreen';
 import { GearScreenView, type GearUiSnapshot, type ShopOption } from './ui/gearScreen';
 import { HudView } from './ui/hud';
 import { PadScreenView } from './ui/padScreen';
@@ -616,6 +617,7 @@ function boot(): void {
     (when, accent) => audio.playMetronomeClick(when, accent),
     computeCalibrationOffset,
   );
+  new SetlistScreenView(bus, store);
   new CreditsScreenView(bus, (): DisclosureSummary => {
     const entries = assetsManifest.assets;
     return {

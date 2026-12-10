@@ -96,6 +96,14 @@ Pipeline dibungkus satu script Python `scripts/audio/build_song.py` (langkah 3�
 - Credits screen: teks musik menyebut setlist original (bukan hanya *Voltage Overload*).
 - `startBuiltinSong`, `songKey`, best score: tidak berubah (sudah per judul).
 
+#### 6.3a Revisi 2026-12-10: layar Set List sendiri (permintaan user)
+
+User minta halaman khusus "Rock & Goofy Set List" dengan preview lagu sebelum mulai. Keputusan builder (user review di akhir):
+- Panel "1 — Choose Weapon" berisi tombol utama `#btnSetlist` ("Rock & Goofy Set List · N songs"), lalu Demo Riff dan Custom Song. Daftar lagu pindah dari menu ke layar `#setlistScreen` (`ScreenId` `'setlist'`, `src/ui/setlistScreen.ts`). Menu 1280×720 jadi hampir muat tanpa scroll.
+- Layar Set List: kiri daftar per tier (baris sama seperti 6.3), kanan panel detail: tier, judul, band, bintang, BPM, durasi, pilihan Easy/Medium/Hard (sinkron dengan menu), jumlah not (dan hold bila ada) untuk difficulty terpilih, tombol Play dan Back.
+- Fokus pada baris = pilih lagu + preview. Klik mouse pertama pada baris lain hanya memilih; klik kedua, Enter, atau tombol A pada lagu terpilih memulai lagu. Esc / tombol B gamepad / Back kembali ke menu. Membuka ulang layar memfokus lagu terakhir yang dipilih.
+- Preview: klip `preview.ogg` 20 detik per lagu (bagian 20 detik paling keras, biasanya chorus; fade in 0.4 s, fade out 2 s), dibuat `build_song.py preview <id>` dari stem yang di-ship, diputar loop lewat `HTMLAudioElement` dengan volume Music. Alasan: decode dua stem penuh per lagu memakan ±80 MB RAM per lagu di cache audio; klip ±300 KB per lagu. Debounce 250 ms agar scroll cepat tidak memicu request per baris. Preview berhenti saat layar ditinggalkan atau lagu dimulai.
+
 ### 6.4 Tes
 
 - Unit: setiap `chart.json` di `BUILTIN_SONGS` lolos `validateSongChart`, terurut, lane 0–4, tidak melebihi durasi; setiap `chartUrl` punya file di disk.

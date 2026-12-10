@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Picks + Profile import/export, Accessibility, live quality switching, and gameplay run cleanly', async ({ page }) => {
+  test.setTimeout(60_000); // full-app walk: two song loads + WebGL warm-up exceed the 30 s default on a busy CPU
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -120,22 +121,35 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.locator('#volMusic').fill('65');
   await page.locator('#volMusic').dispatchEvent('input');
 
-  // Start original dual-stem song (Voltage Overload) and verify HAND-CHARTED HUD, Amp-to-11 Dial, unique lane glyphs, & Pause card
-  // Setlist picker: tier labels, arrow-key walk, focused row scrolled into view (setlist spec §6.3)
+  // Set List screen (setlist spec §6.3): own page, tier labels, arrow walk updates detail + loops a preview clip
+  await page.click('#btnSetlist');
+  await expect(page.locator('#setlistScreen')).toBeVisible();
   const songs = page.locator('#setlist .setSong');
   const songCount = await songs.count();
   expect(songCount).toBeGreaterThanOrEqual(2);
   await expect(page.locator('#setlist .setTier').first()).toHaveText('WARM-UP');
-  await songs.first().focus();
+  await expect(songs.first()).toBeFocused();
+  const previewReq = page.waitForRequest(/\/preview\.ogg$/);
   await page.keyboard.press('ArrowDown');
-  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.song)).toBe(
-    await songs.nth(1).getAttribute('data-song'),
-  );
+  await expect(songs.nth(1)).toBeFocused();
+  await expect(page.locator('#setDetailTitle')).toHaveText((await songs.nth(1).locator('.setTitle').textContent())!);
+  await expect(page.locator('#setDetailNotes')).toContainText(/\d+ notes/);
+  await previewReq;
   for (let i = 1; i < songCount - 1; i++) await page.keyboard.press('ArrowDown');
   await expect(songs.last()).toBeFocused();
   await expect(songs.last()).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible();
 
+  // Start original dual-stem song (Voltage Overload) and verify HAND-CHARTED HUD, Amp-to-11 Dial, unique lane glyphs, & Pause card
+  await page.click('#btnSetlist');
+  await expect(songs.last()).toBeFocused(); // reopening keeps the last selection
+  await page.click('#setlist [data-song="garage-day-parade"]'); // first click on another row only selects
+  await expect(page.locator('#setDetailTitle')).toHaveText('Garage Day Parade');
   await page.click('#setlist [data-song="voltage-overload"]');
+  await expect(page.locator('#setDetailTitle')).toHaveText('Voltage Overload');
+  await expect(page.locator('#setlistScreen')).toBeVisible();
+  await page.click('#btnSetPlay');
   await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 25_000 });
   await expect(page.locator('#hudSub')).toContainText('HAND-CHARTED');
   await expect(page.locator('#ampDialWrap')).toBeVisible();
@@ -154,7 +168,9 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.keyboard.press('Escape');
   await page.click('#btnPauseMenu');
   await expect(page.locator('#menu')).toBeVisible();
+  await page.click('#btnSetlist');
   await page.click('#setlist [data-song="garage-day-parade"]');
+  await page.keyboard.press('Enter'); // Enter / A on the selected row starts it
   await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 25_000 });
   await expect(page.locator('#hudSub')).toContainText('Garage Day Parade');
 

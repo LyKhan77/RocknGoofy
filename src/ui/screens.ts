@@ -1,4 +1,3 @@
-import { BUILTIN_SONGS, type SongTier } from '../audio/songCatalog';
 import type { DifficultyName, KeyScheme, QualityMode } from '../core/config';
 import type { EventBus, ScreenId } from '../core/eventBus';
 import { getLocale, t, type I18nKey } from '../core/i18n';
@@ -9,13 +8,6 @@ function el(id: string): HTMLElement {
   if (!node) throw new Error(`Missing DOM element #${id}`);
   return node;
 }
-
-const TIER_LABEL: Record<SongTier, string> = {
-  warmup: 'WARM-UP',
-  main: 'MAIN SET',
-  headliner: 'HEADLINER',
-  encore: 'ENCORE',
-};
 
 function blurActiveButton(): void {
   if (document.activeElement instanceof HTMLButtonElement) {
@@ -33,6 +25,7 @@ export class ScreenManager {
     this.screens = {
       photo: el('photoScreen'),
       menu: el('menu'),
+      setlist: el('setlistScreen'),
       loading: el('loading'),
       result: el('result'),
       pad: el('padScreen'),
@@ -134,60 +127,6 @@ export class ScreenManager {
     el('offsetVal').textContent = `${ms} ms`;
   }
 
-  /** Setlist rows grouped by tier; arrows / D-pad walk the list, A starts the focused song (setlist spec §6.3). */
-  private renderSetlist(): void {
-    const root = el('setlist');
-    const span = (cls: string, text: string): HTMLSpanElement => {
-      const node = document.createElement('span');
-      node.className = cls;
-      node.textContent = text;
-      return node;
-    };
-    let tier: SongTier | null = null;
-    for (const song of BUILTIN_SONGS) {
-      if (song.tier !== tier) {
-        tier = song.tier;
-        root.append(Object.assign(document.createElement('div'), { className: 'setTier', textContent: TIER_LABEL[tier] }));
-      }
-      const btn = document.createElement('button');
-      btn.className = 'setSong';
-      btn.dataset.song = song.id;
-      const stars = span('setStars', '★'.repeat(song.stars) + '☆'.repeat(3 - song.stars));
-      stars.setAttribute('aria-label', `${song.stars} of 3 stars`);
-      btn.append(span('setTitle', song.title), span('setBpm', `${song.bpm} BPM`), span('setBand', song.artist), stars);
-      btn.onclick = () => {
-        blurActiveButton();
-        this.bus.emit('audio:uiClick');
-        this.bus.emit('action:startBuiltinSong', { songId: song.id });
-      };
-      root.append(btn);
-    }
-    root.addEventListener('keydown', (e) => {
-      if ((e.code === 'ArrowDown' || e.code === 'ArrowUp') && this.moveSetlistFocus(e.code === 'ArrowDown' ? 1 : -1)) {
-        e.preventDefault();
-      }
-    });
-    const menuOpen = (): boolean => !this.screens.menu.classList.contains('hidden');
-    this.bus.on('input:padNav', ({ dy }) => {
-      if (dy && menuOpen()) this.moveSetlistFocus(dy, true);
-    });
-    this.bus.on('input:padConfirm', () => {
-      const a = document.activeElement;
-      if (menuOpen() && a instanceof HTMLButtonElement && a.classList.contains('setSong')) a.click();
-    });
-  }
-
-  /** Step focus through the setlist. From outside it, a gamepad step enters at the first song. */
-  private moveSetlistFocus(dy: number, enterFromOutside = false): boolean {
-    const songs = [...el('setlist').querySelectorAll<HTMLButtonElement>('.setSong')];
-    const at = songs.indexOf(document.activeElement as HTMLButtonElement);
-    const next = at < 0 ? (enterFromOutside ? songs[0] : undefined) : songs[at + dy];
-    if (!next) return false;
-    next.focus();
-    next.scrollIntoView({ block: 'nearest' });
-    return true;
-  }
-
   private bindMenuEvents(): void {
     // First-run Photosensitivity Warning actions
     el('btnPhotoOk').onclick = () => {
@@ -205,7 +144,6 @@ export class ScreenManager {
       this.bus.emit('action:loadFile', { file });
     };
 
-    this.renderSetlist();
     el('btnDemo').onclick = () => {
       blurActiveButton();
       this.bus.emit('audio:uiClick');
