@@ -100,6 +100,11 @@ export function strapOffset(frame: BodyFrame): THREE.Vector3 {
  * garments are offset shells of the same rings, merged per (pivot, layer, material).
  * animation.ts drives the same pelvis / torso / head / arms[].sh,el / legs[].hip,knee groups.
  */
+/** World-space mouth (front of the face) of a built rig; the head sphere sits 0.23 up the head pivot. */
+export function mouthPoint(rig: CharacterRig, out = new THREE.Vector3()): THREE.Vector3 {
+  return rig.head.localToWorld(out.set(0, 0.15, 0.22));
+}
+
 export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOptions = {}): CharacterRig {
   const seated = Boolean(options.seated || spec.role === 'drummer');
   const isHero = spec.role !== 'crowd';

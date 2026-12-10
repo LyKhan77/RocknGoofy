@@ -21,6 +21,11 @@ Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbai
   - tangan kanan menjaga tempo di ride, tangan kiri memukul snare mengikuti ketukan lagu;
   - `doubleCrash` memukul dua crash, `rapidFill` berkeliling tom.
 - Drummer duduk 0.45 m lebih dekat ke kit supaya lengan dan stik sampai.
+- Vokalis memegang mic di stand pada frasa bergantian.
+- Aksi baru `micGrab`: mic diangkat dari klip, dibawa ke mulut, diarahkan ke penonton, lalu dikembalikan.
+
+### Fixed
+- Mic stand terbalik. Boom dulu mengarah menjauhi vokalis (ke penonton), dan badan mic meruncing ke arah grille. Sekarang stand menghadap vokalis, kapsul berada tepat di depan mulut, dan tingginya mengikuti body type vokalis. Mic kini bagian terpisah yang bisa dipegang.
 
 ## [0.3.0] - 2026-12-10
 

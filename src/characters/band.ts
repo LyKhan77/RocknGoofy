@@ -5,7 +5,7 @@ import type { GameState } from '../core/store';
 import { buildDrumKitMesh, type DrumTarget } from '../instruments/drumKitBuilder';
 import type { GuitarSpec } from '../instruments/guitarSpec';
 import type { GarmentMaterialTier } from '../core/config';
-import { buildMicStandMesh } from '../instruments/micBuilder';
+import { buildMicStandMesh, type MicStandParts } from '../instruments/micBuilder';
 import {
   createGripState,
   createGuitaristAnimState,
@@ -18,11 +18,12 @@ import {
   updateVocalist,
   type BassistAction,
   type DrummerAction,
+  type GuitaristAction,
   type GuitaristAnimState,
   type MemberActionState,
   type VocalistAction,
 } from './animation';
-import { buildCharacterRig, type CharacterRig } from './builder';
+import { buildCharacterRig, mouthPoint, type CharacterRig } from './builder';
 import type { CharacterSpec } from './characterSpec';
 import type { BandLineup } from './lineup';
 
@@ -53,6 +54,8 @@ export class BandRig {
   private readonly vocAnim: MemberActionState<VocalistAction> = createMemberActionState('sing');
   private readonly bassAnim: MemberActionState<BassistAction> = createMemberActionState('groove');
   private readonly gtrGrip = createGripState();
+  private micStand: MicStandParts | null = null;
+  private micClip: THREE.Object3D | null = null;
   private readonly kitTargets: Record<DrumTarget, THREE.Object3D>;
   private readonly bassGrip = createGripState();
   private readonly drumAnim: MemberActionState<DrummerAction> = createMemberActionState('beat');
@@ -72,10 +75,6 @@ export class BandRig {
   constructor(scene: THREE.Scene, lineup: BandLineup, guitar: GuitarSpec, bus: EventBus) {
     this.scene = scene;
     scene.add(this.membersGroup);
-
-    const mic = buildMicStandMesh();
-    mic.position.set(-0.05, DECK_Y, -20.95);
-    scene.add(mic);
 
     const kit = buildDrumKitMesh();
     this.kitTargets = kit.targets;
@@ -133,7 +132,46 @@ export class BandRig {
     this.setLineup(this.lineup, this.guitar);
   }
 
+  /** Trigger any member's action: role picks the member, action must be one of that member's actions. */
+  perform(role: BandSpotlightRole, action: string, durationSec: number): void {
+    if (role === 'gtr') triggerGuitaristAction(this.gtrAnim, action as GuitaristAction, durationSec);
+    else if (role === 'singer') triggerMemberAction(this.vocAnim, action as VocalistAction, durationSec);
+    else if (role === 'bass') triggerMemberAction(this.bassAnim, action as BassistAction, durationSec);
+    else triggerMemberAction(this.drumAnim, action as DrummerAction, durationSec);
+  }
+
+  /** Mic stand faces the singer with the capsule just in front of the mouth (rebuilt per singer). */
+  private placeMicStand(): void {
+    this.removeMicStand();
+    this.singer.root.updateMatrixWorld(true);
+    const mouth = mouthPoint(this.singer);
+    const parts = buildMicStandMesh({ capsuleY: mouth.y - DECK_Y });
+    const yaw = this.singer.root.rotation.y;
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    parts.stand.position.copy(mouth).addScaledVector(fwd, 0.08 + parts.reach).setY(DECK_Y);
+    parts.stand.rotation.y = yaw + Math.PI;
+    this.scene.add(parts.stand);
+    this.micStand = parts;
+    this.micClip = parts.stand.getObjectByName('MicClip') ?? null;
+  }
+
+  private removeMicStand(): void {
+    const parts = this.micStand;
+    if (!parts) return;
+    if (this.micClip && parts.mic.parent !== this.micClip) this.micClip.add(parts.mic);
+    this.scene.remove(parts.stand);
+    parts.stand.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose();
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+      }
+    });
+    this.micStand = null;
+    this.micClip = null;
+  }
+
   setLineup(lineup: BandLineup, guitar: GuitarSpec): void {
+    this.removeMicStand();
     this.lineup = lineup;
     this.guitar = guitar;
     const garmentTier = this.garmentTier;
@@ -147,6 +185,7 @@ export class BandRig {
     this.singer.root.position.set(0.3, DECK_Y, -21.5);
     this.singer.root.rotation.y = 0.04;
     this.singer.baseY = DECK_Y;
+    this.placeMicStand();
 
     this.buildGuitarist(lineup.guitarist);
 
@@ -250,7 +289,14 @@ export class BandRig {
 
     updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim, undefined, this.gtrGrip);
     updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim, this.bassGrip);
-    updateVocalist(this.singer, t, store, dt, this.vocAnim);
+    updateVocalist(
+      this.singer,
+      t,
+      store,
+      dt,
+      this.vocAnim,
+      this.micStand && this.micClip ? { mic: this.micStand.mic, clip: this.micClip } : undefined,
+    );
     updateDrummer(this.drummer, t, store, dt, this.drumAnim, this.kitTargets);
 
     const hat = Math.max(0, Math.sin(t * 9.5));

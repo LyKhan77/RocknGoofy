@@ -50,9 +50,10 @@ describe('Procedural Instrument Builders (Slice 2)', { timeout: 20_000 }, () => 
     expect(kit.cymbals.length).toBe(5);
     assertValidGroup(kit.group, 10);
 
-    const mic = buildMicStandMesh();
-    assertValidGroup(mic, 5);
-    expect(mic.children.some((c) => c.name === 'MicXLRCable')).toBe(true);
+    const { stand, mic } = buildMicStandMesh({ capsuleY: 2.38 });
+    assertValidGroup(stand, 5);
+    expect(stand.children.some((c) => c.name === 'MicXLRCable')).toBe(true);
+    expect(mic.getObjectByName('MicCapsule')).toBeTruthy();
   });
 
   it('builds 3D explosive AMP-TO-11 widget with rotating knob, 2 speakers, 2 vacuum tubes, and 11 arc segments', () => {

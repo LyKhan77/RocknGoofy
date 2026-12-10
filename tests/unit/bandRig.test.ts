@@ -121,3 +121,43 @@ describe('drummer sticks', () => {
     expect(wp(right).distanceTo(wp(scene.getObjectByName('DrumTarget_ride')!))).toBeLessThan(0.05);
   });
 });
+
+const isUnder = (o: THREE.Object3D, root: THREE.Object3D) => {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === root) return true;
+  return false;
+};
+const flat = (v: THREE.Vector3) => new THREE.Vector2(v.x, v.z);
+
+describe('vocal mic', () => {
+  it('puts the capsule in front of the singer face', () => {
+    const { scene, band, s } = stage();
+    band.update(1, 0.016, new THREE.Vector3(), s);
+    scene.updateMatrixWorld(true);
+    const head = wp(named(member(scene, 'vocalist'), 'HeadSphere')[0]);
+    const cap = wp(scene.getObjectByName('MicCapsule')!);
+    const base = wp(scene.getObjectByName('MicStand')!);
+    expect(cap.distanceTo(head)).toBeLessThan(0.45);
+    expect(flat(cap).distanceTo(flat(head))).toBeLessThan(flat(base).distanceTo(flat(head)) - 0.2);
+  });
+
+  it('raises the capsule for a tall singer', () => {
+    const capY = (body: BodyType) => {
+      const { scene, band, s } = stage();
+      const lineup = generateBandLineup(DEFAULT_KIKI_SPEC, { vocalist: 1, bassist: 2, drummer: 3 });
+      band.setLineup({ ...lineup, vocalist: { ...lineup.vocalist, body } }, DEFAULT_GUITAR_SPEC);
+      band.update(1, 0.016, new THREE.Vector3(), s);
+      scene.updateMatrixWorld(true);
+      return wp(scene.getObjectByName('MicCapsule')!).y;
+    };
+    expect(capY('tall') - capY('short')).toBeGreaterThan(0.1);
+  });
+
+  it('hands the mic to the singer during micGrab and returns it', () => {
+    const { scene, band, s } = stage();
+    band.perform('singer', 'micGrab', 2.4);
+    for (let i = 0; i < 60; i++) band.update(1 + i * 0.016, 0.016, new THREE.Vector3(), s);
+    expect(isUnder(scene.getObjectByName('Mic')!, member(scene, 'vocalist'))).toBe(true);
+    for (let i = 0; i < 160; i++) band.update(2 + i * 0.016, 0.016, new THREE.Vector3(), s);
+    expect(isUnder(scene.getObjectByName('Mic')!, scene.getObjectByName('MicStand')!)).toBe(true);
+  });
+});

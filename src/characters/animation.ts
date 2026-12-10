@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GameState } from '../core/store';
 import { STICK_LEN, type DrumTarget } from '../instruments/drumKitBuilder';
 import { setFretPos } from '../instruments/gripSockets';
-import type { ArmJoint, CharacterRig } from './builder';
+import { mouthPoint, type ArmJoint, type CharacterRig } from './builder';
 import { reachFor, restShoulder } from './ik';
 
 /** Instrument roll on the strap: neck about 35-40 degrees above horizontal so the fret hand works at shoulder height. */
@@ -10,7 +10,7 @@ const GUITAR_TILT = 0.95;
 const BASS_TILT = 1.0;
 
 export type GuitaristAction = 'strum' | 'windmill' | 'kneelSolo' | 'flinch' | 'overdrive';
-export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick';
+export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick' | 'micGrab';
 export type BassistAction = 'groove' | 'lowGroove' | 'neckSwing';
 export type DrummerAction = 'beat' | 'doubleCrash' | 'rapidFill';
 
@@ -284,7 +284,10 @@ export function updateVocalist(
   store: GameState,
   dt = 0.016,
   actionState?: MemberActionState<VocalistAction>,
+  mic?: MicRig,
 ): void {
+  restShoulder(rig.arms[0]);
+  restShoulder(rig.arms[1]);
   const bass = store.bassLevel;
   const mid = store.midLevel;
   const ph = rig.phase;
@@ -341,7 +344,66 @@ export function updateVocalist(
     rig.torso.rotation.x = -0.26 * arc;
     rig.arms[0].sh.rotation.set(-2.35 * arc, 0, -0.75 * arc);
     rig.arms[1].sh.rotation.set(-2.15 * arc, 0, 0.65 * arc);
+  } else if (act === 'micGrab') {
+    // Mic off the stand: step in, lean toward the crowd at the peak
+    const env = Math.sin(progress * Math.PI);
+    rig.pelvis.position.set(0, -0.08 * env, 0.22 * env);
+    rig.torso.rotation.x = 0.2 * env;
+    rig.arms[0].sh.rotation.set(-2.4 * env, 0, -0.5 * env);
   }
+
+  if (mic) holdMic(rig, mic, act, progress, t);
+}
+
+/** The stage mic and the clip it rests in on the stand. */
+export interface MicRig {
+  mic: THREE.Object3D;
+  clip: THREE.Object3D;
+}
+
+const _mouth = new THREE.Vector3();
+const _micGoal = new THREE.Vector3();
+const _crowd = new THREE.Vector3();
+const _aim = new THREE.Vector3();
+const _handQ = new THREE.Quaternion();
+const MIC_AXIS = new THREE.Vector3(0, 1, 0);
+
+function seatMic(m: MicRig): void {
+  if (m.mic.parent === m.clip) return;
+  m.clip.add(m.mic);
+  m.mic.position.set(0, 0, 0);
+  m.mic.quaternion.identity();
+}
+
+/** Mic hand (arms[1]): rests on the stand mic, or carries it to the mouth and out to the crowd during micGrab. */
+function holdMic(rig: CharacterRig, m: MicRig, act: VocalistAction, progress: number, t: number): void {
+  const arm = rig.arms[1];
+  const hand = arm.el.getObjectByName('Hand');
+  if (!hand) return;
+  rig.torso.localToWorld(_pole.set(0.9 + arm.sh.position.x, arm.sh.position.y - 0.7, -0.35));
+  mouthPoint(rig, _mouth);
+  if (act === 'micGrab' && progress > 0.15 && progress < 0.85) {
+    const out = Math.sin(((progress - 0.15) / 0.7) * Math.PI);
+    rig.root.localToWorld(_crowd.set(0.32, 0, 0.75));
+    _crowd.y = _mouth.y + 0.18;
+    rig.root.localToWorld(_micGoal.set(0.06, 0, 0.16));
+    _micGoal.y = _mouth.y - 0.12;
+    _micGoal.lerp(_crowd, out);
+    reachFor(arm, _micGoal, _pole);
+    if (m.mic.parent !== hand) {
+      hand.add(m.mic);
+      m.mic.position.set(0, 0, 0);
+    }
+    // Capsule at the lips while singing, tipped out to the crowd at the peak
+    _aim.subVectors(_mouth, hand.getWorldPosition(_micGoal)).normalize();
+    _crowd.sub(_mouth).normalize();
+    _aim.lerp(_crowd, out).normalize();
+    hand.getWorldQuaternion(_handQ).invert();
+    m.mic.quaternion.setFromUnitVectors(MIC_AXIS, _aim.applyQuaternion(_handQ));
+    return;
+  }
+  seatMic(m);
+  if (act === 'micGrab' || (act === 'sing' && Math.floor(t / 4) % 2 === 1)) reachFor(arm, m.mic.getWorldPosition(_micGoal), _pole);
 }
 
 /**

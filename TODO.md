@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–2 SELESAI ✅, Slice 3 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–3 SELESAI ✅, Slice 4 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -40,12 +40,12 @@
 - [x] **2.2** Pukulan IK ke ujung stik: kanan = ride (pulsa ketukan), kiri = snare (`store.snare`), `doubleCrash` = crashL/R, `rapidFill` = tom1/tom2/floorTom. Pergelangan mengarahkan stik ke titik pukul
 - [x] **2.3** Verifikasi: tsc 0, unit 118/118; screenshot `t2-drum-snare.png`, `t2-drum-ride.png`, `t2-drum-side.png` (scratchpad sesi)
 
-### Slice 3 — Mic stand + `micGrab` *(BERJALAN 🔄)*
-- [ ] **3.1** `buildMicStandMesh({ capsuleY })` → `{ stand, mic }`, menghadap vokalis, tinggi = mulut
-- [ ] **3.2** IK tangan ke mic, aksi `micGrab`, `BandRig.perform`
-- [ ] **3.3** Verifikasi + screenshot
+### Slice 3 — Mic stand + `micGrab` *(SELESAI ✅)*
+- [x] **3.1** Unit RED → GREEN (`tests/unit/bandRig.test.ts` "vocal mic", 3 tes; RED: `MicCapsule` tidak ada, `band.perform` bukan fungsi). `buildMicStandMesh({ capsuleY })` → `{ stand, mic, reach }`: boom ke +Z (vokalis), badan mic melebar ke grille, mic grup terpisah (`MicGrip`, `MicCapsule`), `MicClip` di ujung boom
+- [x] **3.2** Stand dibangun ulang per vokalis di depan mulut (`mouthPoint`), menghadap vokalis. IK tangan ke mic (frasa ganjil), aksi `micGrab` (ambil → mulut → penonton → kembali), `BandRig.perform(role, action, sec)`. Tes instrumen dan skrip ekspor GLB disesuaikan dengan signature baru
+- [x] **3.3** Verifikasi: tsc 0, unit 121/121; screenshot `t3-mic-sing.png`, `t3-mic-side.png`, `t3-micgrab-mouth.png`, `t3-micgrab-crowd.png`, `t3-mic-tall.png`, `t3-mic-short.png` (scratchpad sesi)
 
-### Slice 4 — Reducer skor, run log, `chartId` *(BELUM)*
+### Slice 4 — Reducer skor, run log, `chartId` *(BERJALAN 🔄)*
 - [ ] **4.1** Tes golden aturan 0.3.0, `replayRun`, `chartId`
 - [ ] **4.2** Refactor `session.ts` ke reducer (perilaku sama)
 - [ ] **4.3** Verifikasi: unit, build, e2e
@@ -80,8 +80,8 @@
 |---|---|---|---|---|---|
 | 1 IK grip | ✅ | `src/characters/{ik,animation,band,builder}.ts`, `src/instruments/{gripSockets,guitarBuilder,bassBuilder}.ts`, `tests/unit/{ik,bandRig}.test.ts`, `CHANGELOG.md` | tsc 0; unit 115/115; 5 screenshot | Sebelum: bahu → socket di heavy 0.94–1.03 m (jangkauan 0.84) → bahu boleh maju; neck lama hampir tegak → tangan fret di depan wajah → tilt dinaikkan | Tampilan semua pose gitar berubah (perlu review user); sambungan bahu bisa tampak bergeser di heavy |
 | 2 Stik | ✅ | `src/instruments/drumKitBuilder.ts`, `src/characters/{animation,band,builder}.ts`, `tests/unit/bandRig.test.ts`, `CHANGELOG.md` | tsc 0; unit 118/118; 3 screenshot | Jarak bahu → target 1.0–1.5 m > lengan + stik 1.26 m → drummer digeser 0.45 m ke kit; pola ride/snare (tanpa lengan menyilang) | Target hi-hat belum dipakai; drummer tampak lebih rapat ke kit |
-| 3 Mic | 🔄 | — | — | Stand diasumsikan vokalis di +Z, padahal vokalis di −Z (penyebab "terbalik") | — |
-| 4 Reducer | ⏳ | — | — | — | Refactor jalur inti; tes golden dulu |
+| 3 Mic | ✅ | `src/instruments/micBuilder.ts`, `src/characters/{animation,band,builder}.ts`, `tests/unit/{bandRig,instruments}.test.ts`, `scripts/glbExportClient.ts`, `CHANGELOG.md` | tsc 0; unit 121/121; 6 screenshot | Penyebab "terbalik": boom miring ke −Z (menjauhi vokalis) dan taper badan mic terbalik terhadap grille | Saat `micGrab`, tangan baru setinggi kepala (belum menjulur jauh ke penonton); perlu review user |
+| 4 Reducer | 🔄 | — | — | — | Refactor jalur inti; tes golden dulu |
 | 5 Profil v4 | ⏳ | — | — | — | Migrasi profil wajib tanpa kehilangan data |
 | 6 Flow | ⏳ | — | — | — | Angka keseimbangan belum diuji main |
 | 7 Highway FX | ⏳ | — | — | — | Performa GPU lemah |
