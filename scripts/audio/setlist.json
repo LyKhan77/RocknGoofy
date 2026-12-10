@@ -1,0 +1,134 @@
+[
+  {
+    "id": "garage-day-parade",
+    "title": "Garage Day Parade",
+    "artist": "The Tin Can Kids",
+    "bpm": 120,
+    "subdivision": 2,
+    "lengthMs": 120000,
+    "tier": "warmup",
+    "stars": 1,
+    "prompt": "Upbeat garage power-pop rock instrumental, 120 BPM, in E major, straight eighth-note feel, crunchy overdriven electric guitars playing bright open power chords and a simple catchy riff, punchy distorted lead electric guitar clearly in front of the mix, tight drums, bass guitar, verse-chorus structure with a short melodic guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "fuzzbeard-lullaby",
+    "title": "Fuzzbeard Lullaby",
+    "artist": "Fuzzbeard",
+    "bpm": 78,
+    "subdivision": 2,
+    "lengthMs": 120000,
+    "tier": "warmup",
+    "stars": 1,
+    "prompt": "Heavy stoner doom rock instrumental, 78 BPM, in D minor, drop D tuning, thick fuzz-drenched electric guitar riffs with long sustained fuzz chords and slow bluesy bends, punchy distorted lead electric guitar clearly in front of the mix, slow heavy drums, rumbling bass guitar, riff-based structure with a melodic fuzz guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "stompbox-boogie",
+    "title": "Stompbox Boogie",
+    "artist": "Muddy Pickles",
+    "bpm": 108,
+    "subdivision": 3,
+    "lengthMs": 130000,
+    "tier": "warmup",
+    "stars": 1,
+    "prompt": "Gritty blues-rock shuffle instrumental, 108 BPM, 12/8 swing shuffle feel, in A, overdriven electric guitar boogie riffs with string bends and slide licks, punchy distorted lead electric guitar clearly in front of the mix, swinging shuffle drums, walking bass guitar, twelve-bar blues structure with call-and-response guitar licks, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "neon-highway",
+    "title": "Neon Highway",
+    "artist": "Chrome Coyote",
+    "bpm": 118,
+    "subdivision": 2,
+    "lengthMs": 130000,
+    "tier": "warmup",
+    "stars": 1,
+    "prompt": "Retro synthwave rock instrumental, 118 BPM, in F sharp minor, singing melodic electric guitar lead with long sustained notes over pulsing analog synth bass and shimmering pads, punchy distorted lead electric guitar clearly in front of the mix, gated reverb drums, driving bass, night-drive structure with a soaring guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "sunburn-surf-patrol",
+    "title": "Sunburn Surf Patrol",
+    "artist": "The Wave Wardens",
+    "bpm": 152,
+    "subdivision": 4,
+    "lengthMs": 135000,
+    "tier": "main",
+    "stars": 2,
+    "prompt": "Fast energetic surf rock instrumental, 152 BPM, in G minor, reverb-drenched twangy electric guitar with rapid tremolo-picked melodies and spring reverb splashes, punchy lead electric guitar clearly in front of the mix, driving surf drums with tom fills, bass guitar, beach party structure with a tremolo-picked guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "skate-ramp-riot",
+    "title": "Skate Ramp Riot",
+    "artist": "Grip Tape Gang",
+    "bpm": 168,
+    "subdivision": 2,
+    "lengthMs": 135000,
+    "tier": "main",
+    "stars": 2,
+    "prompt": "High-energy pop-punk instrumental, 168 BPM, in D major, fast downpicked distorted power chords, palm-muted verses and big open choruses, catchy melodic guitar hooks, punchy distorted lead electric guitar clearly in front of the mix, fast punk drums, driving bass guitar, verse-chorus-bridge structure with a short guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "checkerboard-chaos",
+    "title": "Checkerboard Chaos",
+    "artist": "Brass Knuckle Skank",
+    "bpm": 160,
+    "subdivision": 2,
+    "lengthMs": 135000,
+    "tier": "main",
+    "stars": 2,
+    "prompt": "Bouncy ska-punk instrumental, 160 BPM, in B flat major, choppy offbeat upstroke electric guitar skanks alternating with distorted punk power chord sections, short brass section stabs in the background, punchy distorted lead electric guitar clearly in front of the mix, energetic ska drums, bouncy bass guitar, party structure with a guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "funky-fuzz-machine",
+    "title": "Funky Fuzz Machine",
+    "artist": "Wah-Wah Wizards",
+    "bpm": 104,
+    "subdivision": 4,
+    "lengthMs": 135000,
+    "tier": "main",
+    "stars": 2,
+    "prompt": "Funk rock instrumental, 104 BPM, in A dorian, tight sixteenth-note muted scratch rhythm guitar, wah-wah lead electric guitar licks and fuzzy riffs, syncopated slap bass guitar, punchy lead electric guitar clearly in front of the mix, groovy funk drums, groove-based structure with a fuzz wah guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "sakura-overdrive",
+    "title": "Sakura Overdrive",
+    "artist": "Hanabi Hazard",
+    "bpm": 178,
+    "subdivision": 2,
+    "lengthMs": 140000,
+    "tier": "headliner",
+    "stars": 3,
+    "prompt": "Energetic Japanese rock anime opening style instrumental, 178 BPM, in B major, bright fast melodic electric guitar lead lines, soaring dramatic chorus, final chorus modulates up a half step, punchy distorted lead electric guitar clearly in front of the mix, fast driving drums, melodic bass guitar, intro-verse-prechorus-chorus structure with a flashy guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "mosh-pit-meteor",
+    "title": "Mosh Pit Meteor",
+    "artist": "Skullcrusher Snackbar",
+    "bpm": 192,
+    "subdivision": 4,
+    "lengthMs": 140000,
+    "tier": "headliner",
+    "stars": 3,
+    "prompt": "Aggressive thrash metal instrumental, 192 BPM, in E phrygian, galloping palm-muted electric guitar riffs, fast tremolo-picked riffs and dive-bomb accents, punchy distorted lead electric guitar clearly in front of the mix, fast double bass drums, tight bass guitar, riff-driven structure with a fast shredding guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "shred-tornado",
+    "title": "Shred Tornado",
+    "artist": "Arpeggio Overlord",
+    "bpm": 176,
+    "subdivision": 4,
+    "lengthMs": 140000,
+    "tier": "headliner",
+    "stars": 3,
+    "prompt": "Neoclassical shred metal instrumental, 176 BPM, in B harmonic minor, virtuosic electric guitar with fast arpeggios, sweep-picked runs and baroque-style melodic phrases, punchy distorted lead electric guitar clearly in front of the mix, driving metal drums, bass guitar, theme-and-variation structure with an extended guitar solo, crisp guitar articulation for rhythm game charting, no vocals"
+  },
+  {
+    "id": "stage-dive-finale",
+    "title": "Stage Dive Finale",
+    "artist": "Kiki Voltage & The Goofs",
+    "bpm": 140,
+    "subdivision": 2,
+    "lengthMs": 150000,
+    "tier": "encore",
+    "stars": 3,
+    "prompt": "Epic anthem arena rock finale instrumental, 140 BPM, in G major, half-time feel intro with clean arpeggiated electric guitar, then full-time anthem with big distorted power chords, same tempo throughout, punchy distorted lead electric guitar clearly in front of the mix, huge arena drums, bass guitar, build-up to a long soaring guitar solo and triumphant final chorus, crisp guitar articulation for rhythm game charting, no vocals"
+  }
+]

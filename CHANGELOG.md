@@ -1,0 +1,27 @@
+# Changelog
+
+Semua perubahan penting pada Rock-n-Goofy dicatat di sini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan versi mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `MAJOR.MINOR.PATCH`.
+- **PATCH** (`0.x.Y`): perbaikan bug, penyetelan, aset diganti tanpa fitur baru.
+- **MINOR** (`0.X.0`): fitur atau konten baru yang kompatibel dengan save lama.
+- **MAJOR** (`X.0.0`): perubahan yang memutus kompatibilitas save atau rilis 1.0.
+
+## [Unreleased]
+
+### Added
+- Setlist lagu bawaan: konfigurasi 12 lagu original baru (`scripts/audio/setlist.json`) dan pipeline offline `scripts/audio/build_song.py` (ElevenLabs Music → Demucs → OGG → chart grid-snap).
+
+## [0.1.0] - 2026-12-03
+
+Baseline sebelum changelog dibuat (Fase 1 + Fase 2, merge `a961ff6`).
+
+### Added
+- Gameplay rhythm 5 lane dengan Easy/Medium/Hard, hold, chord, Overdrive, AMP-TO-11 dial 3D.
+- Lagu original *Voltage Overload* (ElevenLabs + Demucs, chart tulis tangan), Demo Riff, Custom Song dengan auto-chart lokal.
+- Venue festival, crowd, lighting Anime PBR/Cel + IBL, 7 instrumen procedural.
+- Karakter Hybrid PBR: body loft procedural 5 body type, outfit 3 segmen (10 TOP, 8 BOTTOM, 7 FEET), Character Creator Layout A dengan navigasi keyboard/gamepad.
+- Kalibrasi latency, rebinding tombol, dukungan gamepad, shop gear, layar credits dengan disclosure AI.
+
+### Fixed
+- Ukuran gitar tidak lagi berubah mengikuti Body Type.
