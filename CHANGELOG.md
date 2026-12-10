@@ -38,6 +38,14 @@ Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbai
   - **Relay:** BLAZE (drummer) → QUAKE (bassist) → SIREN (vokalis) → VOLT (gitaris) → FULL BAND PEAK.
   - **HUD:** gauge di panel AMP, banner elemen, Flow Bank, sisa salah, dan jalur relay.
   - Flow dimatikan di Tutorial.
+  - **Highway ikut elemen saat Flow:**
+    - BLAZE: lidah api biru di kedua rel;
+    - QUAKE: retakan lava berdenyut per ketukan;
+    - SIREN: gelombang suara menyapu turun;
+    - VOLT: petir di pembatas lane (berubah bentuk ≤ 3×/detik);
+    - Full Band Peak: semuanya sekaligus.
+  - Warna deck, garis, dan gem ikut elemen. Bentuk gem dan ring target tetap memakai warna lane asli agar tetap terbaca.
+  - Tier Low hanya menampilkan satu overlay. Mode Reduce Flashing menghentikan kedip dan denyut.
 
 ### Fixed
 - Mic stand terbalik. Boom dulu mengarah menjauhi vokalis (ke penonton), dan badan mic meruncing ke arah grille. Sekarang stand menghadap vokalis, kapsul berada tepat di depan mulut, dan tingginya mengikuti body type vokalis. Mic kini bagian terpisah yang bisa dipegang.

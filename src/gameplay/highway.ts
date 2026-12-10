@@ -12,10 +12,12 @@ import {
   TRAVEL_DIST,
 } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import { FLOW_ELEMENTS, type FlowStep } from '../core/flowElements';
 import type { GameState } from '../core/store';
 import { parseHexColor, type NeckSkin } from '../instruments/guitarSpec';
 import { createNeckSkinTexture } from '../instruments/materialKit';
 import { getSparkTexture } from '../render/utils';
+import { FlowFx } from './flowFx';
 
 export class HighwayView {
   private readonly group: THREE.Group;
@@ -36,6 +38,9 @@ export class HighwayView {
   private readonly sparkLife: Float32Array;
   private readonly sparkBase: Float32Array;
   private sparksDirty = false;
+  private readonly flowFx: FlowFx;
+  private lastSkin: NeckSkin | null = null;
+  private flowStep: FlowStep | null = null;
 
   constructor(playScene: THREE.Scene, bus: EventBus) {
     // Slice 1 repositioning: sleek low-angle perspective (+4.5 deg) with top horizon fade-out
@@ -255,9 +260,51 @@ export class HighwayView {
     this.group.add(this.sparks);
 
     bus.on('fx:burst', ({ lane, count, color }) => this.burst(lane, count, color));
+
+    this.flowFx = new FlowFx(this.group);
+    bus.on('flow:start', ({ step }) => this.setFlow(step));
+    bus.on('flow:cash', () => this.setFlow(null));
+    bus.on('flow:break', () => this.setFlow(null));
+    bus.on('flow:state', (f) => {
+      if (f.phase !== 'active' && this.flowStep !== null) this.setFlow(null);
+    });
+  }
+
+  private setFlow(step: FlowStep | null): void {
+    this.flowStep = step;
+    this.applyFlowSkin(step);
+    this.flowFx.setElement(step);
+  }
+
+  /**
+   * Recolour the neck for an Adrenaline Flow element (null restores the player's neck skin). Gem shapes and
+   * the lane-coloured target rings stay as they are so lanes remain readable for colour-blind players.
+   */
+  applyFlowSkin(step: FlowStep | null): void {
+    if (step === null) {
+      this.deckMat.emissive.setHex(0x000000);
+      if (this.lastSkin) this.applyNeckSkin(this.lastSkin);
+      return;
+    }
+    const e = FLOW_ELEMENTS[step];
+    this.deckMat.color.set(e.core).lerp(new THREE.Color(e.acc), 0.55);
+    this.deckMat.emissive.set(e.hot);
+    this.deckMat.emissiveIntensity = 0.22;
+    for (const fm of this.fretMats) {
+      fm.color.set(e.acc);
+      fm.opacity = Math.max(fm.opacity, 0.45);
+    }
+    for (let i = 0; i < 5; i++) {
+      const acc = FLOW_ELEMENTS[step === 5 ? (((i % 4) + 1) as FlowStep) : step].acc;
+      (this.laneBeams[i].material as THREE.MeshBasicMaterial).color.set(acc);
+      this.gemMats[i].color.set(acc);
+      this.gemMats[i].emissive.set(acc);
+      this.tailMats[i].color.set(acc);
+    }
   }
 
   applyNeckSkin(skin: NeckSkin): void {
+    this.lastSkin = skin;
     this.deckMat.map = createNeckSkinTexture(skin.surface, skin.inlay);
     this.deckMat.color.setHex(skin.surface === 'maple' ? 0xd9c3a5 : 0xffffff);
     this.deckMat.roughness = skin.surface === 'carbon' ? 0.35 : skin.surface === 'neon' ? 0.40 : 0.62;
@@ -411,5 +458,10 @@ export class HighwayView {
     }
 
     this.updateParticles(dt);
+
+    this.flowFx.setQuality(store.qualityTier);
+    this.flowFx.setReduceFlashing(store.reduceFlashing);
+    const beat = store.bpm ? ((((store.songTime * store.bpm) / 60) % 1) + 1) % 1 : 1 - Math.min(1, store.bassLevel);
+    this.flowFx.update(t, dt, beat);
   }
 }
