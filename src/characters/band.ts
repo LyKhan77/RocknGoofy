@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { C_BONE } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import { FLOW_ELEMENTS, type FlowStep } from '../core/flowElements';
 import type { GameState } from '../core/store';
 import { buildDrumKitMesh, type DrumTarget } from '../instruments/drumKitBuilder';
 import type { GuitarSpec } from '../instruments/guitarSpec';
@@ -55,6 +56,8 @@ export class BandRig {
   private readonly bassAnim: MemberActionState<BassistAction> = createMemberActionState('groove');
   private readonly gtrGrip = createGripState();
   private micStand: MicStandParts | null = null;
+  private flowStep: FlowStep | null = null;
+  private flowTimer = 0;
   private micClip: THREE.Object3D | null = null;
   private readonly kitTargets: Record<DrumTarget, THREE.Object3D>;
   private readonly bassGrip = createGripState();
@@ -103,6 +106,17 @@ export class BandRig {
       onPlayerHit(this.bassGrip, Math.max(0, lane - 1));
     });
 
+    // Adrenaline Flow: the member whose turn it is performs a peak attraction every 4 s
+    bus.on('flow:start', ({ step }) => this.startFlow(step));
+    bus.on('flow:cash', () => (this.flowStep = null));
+    bus.on('flow:break', () => {
+      this.flowStep = null;
+      triggerGuitaristAction(this.gtrAnim, 'flinch', 0.48);
+    });
+    bus.on('flow:state', (f) => {
+      if (f.phase !== 'active') this.flowStep = null;
+    });
+
     // Wire gameplay reactions to explosive band choreography
     bus.on('hud:judge', ({ text }) => {
       if (text === 'MISS' || text === 'HOLD BROKEN') {
@@ -130,6 +144,22 @@ export class BandRig {
     if (tier === this.garmentTier) return;
     this.garmentTier = tier;
     this.setLineup(this.lineup, this.guitar);
+  }
+
+  private startFlow(step: FlowStep): void {
+    this.flowStep = step;
+    this.flowTimer = 4;
+    this.flowAttraction(step);
+    const role = FLOW_ELEMENTS[step].spotlight;
+    if (role) this.onSpotlight?.(role, 3);
+  }
+
+  private flowAttraction(step: FlowStep): void {
+    if (step === 1) this.perform('drums', 'stickTwirl', 1.6);
+    else if (step === 2) this.perform('bass', 'groundStomp', 1.4);
+    else if (step === 3) this.perform('singer', 'micGrab', 2.4);
+    else if (step === 4) this.perform('gtr', 'kneelSolo', 2.2);
+    else for (const role of ['gtr', 'singer', 'bass', 'drums'] as const) this.perform(role, 'bandLeap', 1.2);
   }
 
   /** Trigger any member's action: role picks the member, action must be one of that member's actions. */
@@ -274,7 +304,13 @@ export class BandRig {
   update(t: number, dt: number, focus: THREE.Vector3, store: GameState): void {
     // Trigger signature band performance scenes on combo milestones (every 15 notes)
     // and rhythmic showcase intervals so the stage is constantly alive & explosive!
-    if (store.phase === 'play') {
+    if (this.flowStep !== null) {
+      this.flowTimer -= dt;
+      if (this.flowTimer <= 0) {
+        this.flowTimer = 4;
+        this.flowAttraction(this.flowStep);
+      }
+    } else if (store.phase === 'play') {
       const milestone = Math.floor(store.combo / 15);
       if (milestone > this.lastComboMilestone && milestone > 0) {
         this.lastComboMilestone = milestone;

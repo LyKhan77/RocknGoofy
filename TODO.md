@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–7 SELESAI ✅, Slice 8 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–8 SELESAI ✅, Slice 9 (rilis 0.4.0 + review) BELUM — branch `feat/adrenaline-flow`, target versi 0.4.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -65,11 +65,12 @@
 - [x] **7.2** `HighwayView.applyFlowSkin(step | null)`: deck / garis / gem / tail ikut elemen (Peak: per lane), ring target tetap warna lane, `null` memulihkan neck skin terakhir; subscribe `flow:start` / `flow:cash` / `flow:break` / `flow:state`; `draw()` mengirim tier, Reduce Flashing, dan fase ketukan
 - [x] **7.3** Verifikasi: tsc 0, unit 155/155 (29 file), build OK, e2e 1/1 (24.2 s); screenshot `t7-hw-base.png`, `t7-hw-blaze.png`, `t7-hw-quake.png`, `t7-hw-siren.png`, `t7-hw-volt.png`, `t7-hw-peak.png`, `t7-hw-peak-low.png` (scratchpad sesi)
 
-### Slice 8 — Atraksi member, kamera, audio *(BERJALAN 🔄)*
-- [ ] **8.1** `stickTwirl`, `groundStomp`, `bandLeap`; atraksi tiap 4 s selama Flow
-- [ ] **8.2** Spotlight per elemen (Peak tanpa spotlight), SFX per elemen
+### Slice 8 — Atraksi member, kamera, audio *(SELESAI ✅)*
+- [x] **8.1** Unit RED → GREEN (`tests/unit/bandRig.test.ts` "Flow attractions", 3 tes): `stickTwirl` (drummer berdiri, stik berputar, double crash), `groundStomp` (bassist), `bandLeap` (keempat member); atraksi diulang tiap 4 s selama Flow, choreo biasa dijeda
+- [x] **8.2** Spotlight per elemen (Peak tanpa spotlight), SFX per elemen + voice saat mulai, pyro saat cash-out, `amp-blown` + flash terbatas saat break, gitaris `flinch` saat break
+- [x] **8.3** Verifikasi: tsc 0, unit 158/158 (29 file), build OK, e2e 1/1 (23.8 s); screenshot `t8-blaze-drummer.png`, `t8-quake-bass.png`, `t8-peak-wide.png` (scratchpad sesi, belum direview)
 
-### Slice 9 — Rilis 0.4.0 + review user *(BELUM)*
+### Slice 9 — Rilis 0.4.0 + review user *(BELUM — berikutnya)*
 - [ ] **9.1** Versi 0.4.0, CHANGELOG, status spec
 - [ ] **9.2** Verifikasi penuh, review akhir (self-review)
 - [ ] **9.3** Play-test user
@@ -87,7 +88,7 @@
 | 5 Profil v4 | ✅ | `src/profile/profileStore.ts`, `src/ui/{resultRows,screens}.ts`, `src/core/eventBus.ts`, `src/gameplay/session.ts`, `src/main.ts`, `index.html`, `tests/unit/{profile,resultRows}.test.ts`, `CHANGELOG.md` | tsc 0; unit 133/133; build OK; e2e 1/1 | Migrasi v3 → v4 lossless (tes); kunci lama `nama file:diff` tetap terbaca lewat `bestFor` | Rincian layar hasil belum dilihat langsung (e2e tidak sampai layar hasil) — dicek saat review |
 | 6 Flow | ✅ | `src/gameplay/{scoring,session}.ts`, `src/core/{flowElements,config,eventBus}.ts`, `src/input/{keyboard,gamepad}.ts`, `src/ui/{flowHud,hud}.ts`, `src/styles/{flowHud,main}.css`, `index.html`, `tests/unit/{flow,flowHud}.test.ts`, `tests/e2e/smoke.spec.ts`, `CHANGELOG.md` | tsc 0; unit 150/150; build OK; e2e 2/2 | Satu run e2e sempat gagal (lagu kedua > 25 s saat CPU sibuk), lalu lulus 2/2 berurutan | Angka keseimbangan belum diuji main; callout Flow masih teks Inggris (belum i18n); screenshot HUD memakai emulasi DOM (logika diuji unit) |
 | 7 Highway FX | ✅ | `src/gameplay/{flowFx,highway}.ts`, `tests/unit/flowFx.test.ts`, `CHANGELOG.md` | tsc 0; unit 155/155; build OK; e2e 1/1; 7 screenshot | Maks 4 draw call (Peak), 1 di tier low | Api berbentuk paku kristal (stilisasi), perlu review user; FPS di GPU lemah belum diukur |
-| 8 Atraksi | 🔄 | — | — | — | — |
+| 8 Atraksi | ✅ | `src/characters/{animation,band}.ts`, `src/gameplay/session.ts`, `tests/unit/bandRig.test.ts`, `CHANGELOG.md` | tsc 0; unit 158/158; build OK; e2e 1/1 | Drummer naik 0.45 dari throne saat BLAZE; semua member melompat > 0.15 saat Peak | Screenshot atraksi belum dilihat; kaki drummer tetap ditekuk saat berdiri (hanya pelvis yang naik) |
 | 9 Rilis | ⏳ | — | — | — | — |
 
 ## Catatan terbuka dari fase sebelumnya

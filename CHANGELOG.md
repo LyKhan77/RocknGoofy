@@ -46,6 +46,13 @@ Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbai
     - Full Band Peak: semuanya sekaligus.
   - Warna deck, garis, dan gem ikut elemen. Bentuk gem dan ring target tetap memakai warna lane asli agar tetap terbaca.
   - Tier Low hanya menampilkan satu overlay. Mode Reduce Flashing menghentikan kedip dan denyut.
+  - **Atraksi puncak tiap 4 s selama Flow, dengan spotlight kamera ke member giliran:**
+    - drummer berdiri, memutar stik, lalu memukul dua crash;
+    - bassist menghentak;
+    - vokalis `micGrab`;
+    - gitaris knee-slide solo;
+    - Full Band Peak: keempatnya melompat.
+  - Audio: SFX elemen saat mulai, pyro saat cash-out, ledakan amp saat break.
 
 ### Fixed
 - Mic stand terbalik. Boom dulu mengarah menjauhi vokalis (ke penonton), dan badan mic meruncing ke arah grille. Sekarang stand menghadap vokalis, kapsul berada tepat di depan mulut, dan tingginya mengikuti body type vokalis. Mic kini bagian terpisah yang bisa dipegang.

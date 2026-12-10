@@ -425,12 +425,18 @@ export class GameSession {
       else if (x.k === 'flowReady') this.bus.emit('hud:judge', { text: 'FLOW READY', color: FLOW_ELEMENTS[this.score.flow.step].acc });
       else if (x.k === 'flowStart') {
         this.bus.emit('flow:start', { step: x.step });
+        this.audio.playSfx(FLOW_ELEMENTS[x.step].sfx);
+        this.audio.playVoice(this.voiceToggle++ % 2 === 0 ? 'overdrive-1' : 'overdrive-2');
         this.bus.emit('hud:judge', { text: `${FLOW_ELEMENTS[x.step].name}!`, color: FLOW_ELEMENTS[x.step].acc });
       } else if (x.k === 'flowCash') {
         this.bus.emit('flow:cash', { amount: x.amount, next: x.next });
+        this.bus.emit('fx:pyro');
+        this.audio.playSfx('pyro-blast', 0.8);
         this.bus.emit('hud:judge', { text: `CASH-OUT +${x.amount.toLocaleString('en-US')}`, color: '#ffe600' });
       } else if (x.k === 'flowBreak') {
         this.bus.emit('flow:break', { lost: x.lost });
+        this.audio.playSfx('amp-blown', 0.8);
+        this.flash(0.3);
         this.bus.emit('hud:judge', { text: 'AMP SHORTED', color: '#ff3b3b' });
       }
     }

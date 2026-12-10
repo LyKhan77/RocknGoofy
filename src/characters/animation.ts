@@ -9,10 +9,21 @@ import { reachFor, restShoulder } from './ik';
 const GUITAR_TILT = 0.95;
 const BASS_TILT = 1.0;
 
-export type GuitaristAction = 'strum' | 'windmill' | 'kneelSolo' | 'flinch' | 'overdrive';
-export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick' | 'micGrab';
-export type BassistAction = 'groove' | 'lowGroove' | 'neckSwing';
-export type DrummerAction = 'beat' | 'doubleCrash' | 'rapidFill';
+export type GuitaristAction = 'strum' | 'windmill' | 'kneelSolo' | 'flinch' | 'overdrive' | 'bandLeap';
+export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick' | 'micGrab' | 'bandLeap';
+export type BassistAction = 'groove' | 'lowGroove' | 'neckSwing' | 'groundStomp' | 'bandLeap';
+export type DrummerAction = 'beat' | 'doubleCrash' | 'rapidFill' | 'stickTwirl' | 'bandLeap';
+
+/** Full Band Peak leap: everyone off the ground together. */
+function leap(rig: CharacterRig, progress: number): void {
+  const arc = Math.sin(Math.min(1, progress) * Math.PI);
+  rig.pelvis.position.y = 0.55 * arc;
+  rig.legs[0].hip.rotation.set(-0.55 * arc, 0, -0.18);
+  rig.legs[0].knee.rotation.set(1.05 * arc, 0, 0);
+  rig.legs[1].hip.rotation.set(-0.35 * arc, 0, 0.18);
+  rig.legs[1].knee.rotation.set(0.9 * arc, 0, 0);
+  rig.torso.rotation.x = -0.18 * arc;
+}
 
 export interface GuitaristAnimState {
   action: GuitaristAction;
@@ -200,6 +211,8 @@ export function updateGuitaristOrBassist(
     rig.torso.rotation.y = Math.sin(t * 6.5) * 0.38;
     rig.head.rotation.x = -0.24 + Math.sin(t * 11) * 0.26;
     if (rig.instrument) rig.instrument.rotation.z = GUITAR_TILT + 0.28 + Math.sin(t * 10) * 0.12;
+  } else if (action === 'bandLeap') {
+    leap(rig, gProgress);
   }
 
   // ---- BASSIST EXPLOSIVE ACTION SCENES ----
@@ -221,6 +234,17 @@ export function updateGuitaristOrBassist(
     rig.legs[0].hip.rotation.set(-0.30 * env, 0, -0.28);
     rig.legs[1].hip.rotation.set(0.24 * env, 0, 0.28);
     if (rig.instrument) rig.instrument.rotation.z = BASS_TILT + 0.55 * env;
+  } else if (bassAnim && bassAnim.action === 'groundStomp') {
+    // Knee up, then slam the boot down on the beat
+    const lift = bProgress < 0.55 ? Math.sin((bProgress / 0.55) * (Math.PI / 2)) : Math.max(0, 1 - (bProgress - 0.55) / 0.12);
+    const slam = bProgress > 0.55 && bProgress < 0.8 ? 1 : 0;
+    rig.legs[1].hip.rotation.set(-1.15 * lift, 0, 0.16);
+    rig.legs[1].knee.rotation.set(1.45 * lift, 0, 0);
+    rig.pelvis.position.y = 0.08 * lift - 0.12 * slam;
+    rig.torso.rotation.x = 0.28 * lift + 0.2 * slam;
+    if (rig.instrument) rig.instrument.rotation.z = BASS_TILT + 0.3 * lift;
+  } else if (bassAnim && bassAnim.action === 'bandLeap') {
+    leap(rig, bProgress);
   }
 
   if (anim) anim.mixer.update(dt);
@@ -344,6 +368,9 @@ export function updateVocalist(
     rig.torso.rotation.x = -0.26 * arc;
     rig.arms[0].sh.rotation.set(-2.35 * arc, 0, -0.75 * arc);
     rig.arms[1].sh.rotation.set(-2.15 * arc, 0, 0.65 * arc);
+  } else if (act === 'bandLeap') {
+    leap(rig, progress);
+    rig.arms[0].sh.rotation.set(-2.6 * Math.sin(progress * Math.PI), 0, -0.4);
   } else if (act === 'micGrab') {
     // Mic off the stand: step in, lean toward the crowd at the peak
     const env = Math.sin(progress * Math.PI);
@@ -424,6 +451,11 @@ export function updateDrummer(
   const hat = Math.max(0, Math.sin(t * 9.5));
   const progress = actionState ? advanceAction(actionState, 'beat', dt) : 0;
   const act = actionState?.action ?? 'beat';
+  let restY = rig.pelvis.userData.restY as number | undefined;
+  if (restY === undefined) rig.pelvis.userData.restY = restY = rig.pelvis.position.y;
+  rig.pelvis.position.y = restY;
+  if (act === 'stickTwirl') rig.pelvis.position.y = restY + 0.45 * Math.sin(progress * Math.PI);
+  else if (act === 'bandLeap') rig.pelvis.position.y = restY + 0.6 * Math.sin(progress * Math.PI);
 
   rig.head.rotation.x = Math.sin(t * 7.2) * (0.14 + mid * 0.38);
   rig.head.rotation.z = Math.sin(t * 3.6) * 0.10;
@@ -473,6 +505,11 @@ export function updateDrummer(
       leftT = 'crashL';
       rightT = 'crashR';
       leftEnv = rightEnv = Math.sin(progress * Math.PI);
+    } else if (act === 'stickTwirl' || act === 'bandLeap') {
+      // Up off the throne, sticks over the crashes; the twirl ends in a double crash
+      leftT = 'crashL';
+      rightT = 'crashR';
+      leftEnv = rightEnv = act === 'stickTwirl' && progress > 0.7 ? Math.sin(((progress - 0.7) / 0.3) * Math.PI) : 0;
     } else if (act === 'rapidFill') {
       const toms: DrumTarget[] = ['tom1', 'tom2', 'floorTom'];
       rightT = toms[Math.floor(progress * 12) % 3];
@@ -482,6 +519,7 @@ export function updateDrummer(
     }
     strike(rig, rig.arms[0], targets[rightT], rightEnv, -1);
     strike(rig, rig.arms[1], targets[leftT], leftEnv, 1);
+    if (act === 'stickTwirl' && progress < 0.7) rig.arms[0].el.getObjectByName('DrumStick')?.rotateX(t * 22);
   }
 }
 

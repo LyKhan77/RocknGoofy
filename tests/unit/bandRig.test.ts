@@ -161,3 +161,54 @@ describe('vocal mic', () => {
     expect(isUnder(scene.getObjectByName('Mic')!, scene.getObjectByName('MicStand')!)).toBe(true);
   });
 });
+
+const pelvisY = (scene: THREE.Scene, role: string) => {
+  let y = 0;
+  member(scene, role).traverse((o) => {
+    if (o.name === 'Pelvis') y = wp(o).y;
+  });
+  return y;
+};
+const tick = (band: BandRig, s: ReturnType<typeof store>, from: number, sec: number) => {
+  for (let t = 0; t < sec; t += 0.016) band.update(from + t, 0.016, new THREE.Vector3(), s);
+};
+
+describe('Flow attractions', () => {
+  it('spotlights the drummer when BLAZE starts, and nobody for the Full Band Peak', () => {
+    const { bus, band } = stage();
+    const calls: string[] = [];
+    band.setSpotlightListener((role) => calls.push(role));
+    bus.emit('flow:start', { step: 1 });
+    bus.emit('flow:start', { step: 5 });
+    expect(calls).toEqual(['drums']);
+  });
+
+  it('stands the drummer up for the BLAZE attraction', () => {
+    const { scene, bus, band, s } = stage();
+    s.phase = 'menu'; // no choreography timer in the way
+    tick(band, s, 0, 0.1);
+    scene.updateMatrixWorld(true);
+    const seated = pelvisY(scene, 'drummer');
+    bus.emit('flow:start', { step: 1 });
+    tick(band, s, 0.1, 0.8);
+    scene.updateMatrixWorld(true);
+    expect(pelvisY(scene, 'drummer') - seated).toBeGreaterThan(0.2);
+  });
+
+  it('lifts all four members for the Full Band Peak leap, and stops when Flow ends', () => {
+    const { scene, bus, band, s } = stage();
+    s.phase = 'menu';
+    tick(band, s, 0, 0.1);
+    scene.updateMatrixWorld(true);
+    const roles = ['vocalist', 'guitarist', 'bassist', 'drummer'];
+    const base = roles.map((r) => pelvisY(scene, r));
+    bus.emit('flow:start', { step: 5 });
+    tick(band, s, 0.1, 0.6);
+    scene.updateMatrixWorld(true);
+    roles.forEach((r, i) => expect(pelvisY(scene, r) - base[i]).toBeGreaterThan(0.15));
+    bus.emit('flow:break', { lost: 100 });
+    tick(band, s, 0.7, 4.5);
+    scene.updateMatrixWorld(true);
+    roles.forEach((r, i) => expect(Math.abs(pelvisY(scene, r) - base[i])).toBeLessThan(0.1));
+  });
+});
