@@ -47,9 +47,9 @@
 - [x] **2.3** `BUILTIN_SONGS` (`tier`, `stars`), manifest (34 aset OK), credit-ledger
 
 ### Slice 3 — Daftar setlist di menu
-- [ ] **3.1** E2E RED → `#setlist` + navigasi keyboard/gamepad GREEN
-- [ ] **3.2** Screenshot 1280×720 & 1920×1080
-- [ ] **3.3** Main-test lagu #1 (Easy/Medium/Hard)
+- [x] **3.1** E2E RED (`#setlist .setSong` = 0) → `#setlist` + navigasi keyboard/gamepad GREEN (`e2e` 1/1, 20.4 s; termasuk load *Garage Day Parade*)
+- [x] **3.2** Screenshot `.superpowers/sdd/2026-12-10-builtin-setlist/shots/menu-{1280x720,1920x1080}.png`. 1080p muat; 720p menu scroll (879 px konten, `#menu` overflow auto).
+- [ ] **3.3** Main-test lagu #1 (Easy/Medium/Hard) — **oleh user** di checkpoint 3.4
 - [ ] **3.4** **Checkpoint user:** biaya lagu #1 × 11 vs sisa kredit
 
 ### Slice 4 — Batch 11 lagu *(menunggu persetujuan 3.4)*
@@ -69,7 +69,7 @@
 |---|---|---|---|---|---|
 | **Slice 1** | Pipeline + setlist.json | `DONE ✅` | `scripts/audio/*` | Commit `2d388f0`; self-test 7/7 | Demucs ±1 menit/lagu (CPU) |
 | **Slice 2** | Lagu #1 + katalog | `DONE ✅` | `songCatalog.ts`, `manifest.json`, `build_song.py` | `vitest songCatalog` 4/4, `npm run build` OK, self-test 8/8 | 1.350 kredit untuk 1:48 (±750/menit). Counter kredit ElevenLabs telat beberapa menit. |
-| **Slice 3** | Menu setlist | `IN PROGRESS 🔄` | `index.html`, `screens.ts`, `main.css` | — | — |
+| **Slice 3** | Menu setlist | `DONE ✅` (checkpoint user) | `index.html`, `screens.ts`, `main.css`, `creditsScreen.ts`, `smoke.spec.ts` | `e2e` 1/1, `npm run build` OK | 720p: menu scroll ±160 px. Navigasi gamepad belum dites otomatis (Playwright tanpa gamepad). |
 | **Slice 4** | Batch 11 lagu | `BLOCKED (user)` | `public/assets/songs/*` | — | — |
 | **Slice 5** | Verifikasi + rilis | `TODO` | `CHANGELOG.md`, `package.json` | — | — |
 

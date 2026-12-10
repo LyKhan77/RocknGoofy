@@ -121,7 +121,21 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.locator('#volMusic').dispatchEvent('input');
 
   // Start original dual-stem song (Voltage Overload) and verify HAND-CHARTED HUD, Amp-to-11 Dial, unique lane glyphs, & Pause card
-  await page.click('#btnSongMain');
+  // Setlist picker: tier labels, arrow-key walk, focused row scrolled into view (setlist spec §6.3)
+  const songs = page.locator('#setlist .setSong');
+  const songCount = await songs.count();
+  expect(songCount).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#setlist .setTier').first()).toHaveText('WARM-UP');
+  await songs.first().focus();
+  await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.song)).toBe(
+    await songs.nth(1).getAttribute('data-song'),
+  );
+  for (let i = 1; i < songCount - 1; i++) await page.keyboard.press('ArrowDown');
+  await expect(songs.last()).toBeFocused();
+  await expect(songs.last()).toBeInViewport();
+
+  await page.click('#setlist [data-song="voltage-overload"]');
   await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 25_000 });
   await expect(page.locator('#hudSub')).toContainText('HAND-CHARTED');
   await expect(page.locator('#ampDialWrap')).toBeVisible();
@@ -135,6 +149,14 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await expect(page.locator('#pauseTag')).toBeVisible();
   await page.click('#btnResume');
   await expect(page.locator('#pauseTag')).toBeHidden();
+
+  // A second setlist song loads its own stems & chart
+  await page.keyboard.press('Escape');
+  await page.click('#btnPauseMenu');
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.click('#setlist [data-song="garage-day-parade"]');
+  await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 25_000 });
+  await expect(page.locator('#hudSub')).toContainText('Garage Day Parade');
 
   expect(errors).toEqual([]);
 });
