@@ -185,18 +185,28 @@
       </div>
       <div class="panel accentMagenta" id="setDetail" aria-live="polite">
         <h2 id="setDetailTier"></h2>
+        <div id="setCassette" aria-hidden="true">
+          <div class="tapeBody">
+            <div class="tapeLabel"><span id="setCassetteTitle"></span><span id="setCassetteBand"></span></div>
+            <svg class="tapeReels" viewBox="0 0 300 64">
+              <rect x="64" y="8" width="172" height="48" rx="24" fill="#0b0710" stroke="#000" stroke-width="3"></rect>
+              <g class="reel"><circle cx="100" cy="32" r="19" fill="#3a2a1c"></circle><circle cx="100" cy="32" r="9" fill="#f4efe6" stroke="#000" stroke-width="2"></circle><path d="M100 23v18M91 32h18" stroke="#000" stroke-width="4"></path></g>
+              <g class="reel"><circle cx="200" cy="32" r="14" fill="#3a2a1c"></circle><circle cx="200" cy="32" r="9" fill="#f4efe6" stroke="#000" stroke-width="2"></circle><path d="M200 23v18M191 32h18" stroke="#000" stroke-width="4"></path></g>
+            </svg>
+          </div>
+        </div>
         <div class="metal" id="setDetailTitle"></div>
         <div id="setDetailBand"></div>
-        <div id="setDetailMeta"></div>
+        <div class="setMetaRow"><span class="setStars" id="setDetailStars" role="img"></span><span id="setDetailMeta"></span></div>
         <div class="row" id="setDiffRow">
           <button data-diff="easy">Easy</button>
           <button data-diff="medium">Medium</button>
           <button data-diff="hard">Hard</button>
         </div>
         <div id="setDetailNotes"></div>
-        <div class="hint" id="setPreviewHint">&#9835; Preview: loudest 20 s of the song, looping</div>
+        <div class="hint" id="setPreviewHint"><span id="setPreviewEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Preview: loudest 20 s of the song, looping</div>
         <div class="row">
-          <button class="primary" id="btnSetPlay">Play</button>
+          <button class="primary" id="btnSetPlay">INSERT TAPE &amp; PLAY</button>
           <button id="btnSetBack">Back</button>
         </div>
       </div>

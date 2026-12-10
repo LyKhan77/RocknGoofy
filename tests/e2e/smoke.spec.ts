@@ -154,6 +154,8 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   expect(songCount).toBeGreaterThanOrEqual(2);
   await expect(page.locator('#setlist .setTier').first()).toHaveText('WARM-UP');
   await expect(songs.first()).toBeFocused();
+  await expect(songs.first()).toHaveAttribute('data-tier', 'warmup'); // tape rack: tier stripe per cassette (spec §7.5)
+  await expect(page.locator('#btnSetPlay')).toHaveText('INSERT TAPE & PLAY');
   const previewReq = page.waitForRequest(/\/preview\.ogg$/);
   await page.keyboard.press('ArrowDown');
   await expect(songs.nth(1)).toBeFocused();
@@ -163,9 +165,11 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   for (let i = 1; i < songCount - 1; i++) await page.keyboard.press('ArrowDown');
   await expect(songs.last()).toBeFocused();
   await expect(songs.last()).toBeInViewport();
+  await expect(page.locator('#setDetail')).toHaveClass(/playing/); // preview audible: deck reels spin
   await page.mouse.click(4, 4); // empty backdrop: focus drops to <body>, Esc must still go back
   await page.keyboard.press('Escape');
   await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#setDetail')).not.toHaveClass(/playing/); // reels stop with the preview
 
   // Start original dual-stem song (Voltage Overload) and verify HAND-CHARTED HUD, Amp-to-11 Dial, unique lane glyphs, & Pause card
   await page.click('#btnSetlist');

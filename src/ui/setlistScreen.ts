@@ -23,8 +23,28 @@ const TIER_LABEL: Record<SongTier, string> = {
   encore: 'ENCORE',
 };
 
-const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(3 - n);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const STAR_PATH = 'M17 3l4.2 9 9.8 1.2-7.2 6.8 1.9 9.7L17 25l-8.7 4.7 1.9-9.7L3 13.2l9.8-1.2z';
+
+/** Three drawn stars, the unearned ones dimmed (no glyph icons). */
+function starIcons(n: number): SVGSVGElement[] {
+  return [0, 1, 2].map((i) => {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 34 34');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.toggle('off', i >= n);
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', STAR_PATH);
+    svg.append(path);
+    return svg;
+  });
+}
 const mmss = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+/** Tape-deck reels turn once every 4 beats of the song (ui-redesign spec §7.5). */
+export function reelDuration(bpm: number): string {
+  return `${(240 / bpm).toFixed(2)}s`;
+}
 
 /**
  * Set List screen (setlist spec §6.3): songs grouped by tier on the left, detail + looping preview on the right.
@@ -107,14 +127,18 @@ export class SetlistScreenView {
     for (const song of BUILTIN_SONGS) {
       if (song.tier !== tier) {
         tier = song.tier;
-        this.list.append(Object.assign(document.createElement('div'), { className: 'setTier', textContent: TIER_LABEL[tier] }));
+        const label = Object.assign(document.createElement('div'), { className: 'setTier', textContent: TIER_LABEL[tier] });
+        label.dataset.tier = tier;
+        this.list.append(label);
       }
       const btn = document.createElement('button');
       btn.className = 'setSong';
       btn.dataset.song = song.id;
-      const starSpan = span('setStars', stars(song.stars));
+      btn.dataset.tier = song.tier;
+      const starSpan = span('setStars', '');
+      starSpan.append(...starIcons(song.stars));
       starSpan.setAttribute('aria-label', `${song.stars} of 3 stars`);
-      btn.append(span('setTitle', song.title), span('setBpm', `${song.bpm} BPM`), span('setBand', song.artist), starSpan);
+      btn.append(span('setTitle', song.title), span('setBand', song.artist), span('setBpm', `${song.bpm} BPM`), starSpan);
       // A mouse click on an unselected row only selects it; keyboard/pad clicks (detail 0) and a second click start it.
       let wasSelected = false;
       btn.addEventListener('pointerdown', () => (wasSelected = this.selected === song));
@@ -155,7 +179,13 @@ export class SetlistScreenView {
     el('setDetailTier').textContent = TIER_LABEL[meta.tier];
     el('setDetailTitle').textContent = meta.title;
     el('setDetailBand').textContent = meta.artist;
-    el('setDetailMeta').textContent = `${stars(meta.stars)} · ${meta.bpm} BPM`;
+    el('setDetailStars').replaceChildren(...starIcons(meta.stars));
+    el('setDetailStars').setAttribute('aria-label', `${meta.stars} of 3 stars`);
+    el('setDetailMeta').textContent = `${meta.bpm} BPM`;
+    el('setCassetteTitle').textContent = meta.title;
+    el('setCassetteBand').textContent = meta.artist;
+    el('setCassette').dataset.tier = meta.tier;
+    el('setDetail').style.setProperty('--reel-dur', reelDuration(meta.bpm));
     void this.renderNotes();
     this.stopPreview();
     // Debounced so scrolling through the list does not fire a request per row.
@@ -174,7 +204,7 @@ export class SetlistScreenView {
     }
     const notes = chart.difficulties[this.store.diff];
     const holds = notes.filter((n) => (n.d ?? 0) > 0).length;
-    el('setDetailMeta').textContent = `${stars(meta.stars)} · ${meta.bpm} BPM · ${mmss(chart.durationSec)}`;
+    el('setDetailMeta').textContent = `${meta.bpm} BPM · ${mmss(chart.durationSec)}`;
     notesEl.textContent = `${notes.length} notes` + (holds ? ` · ${holds} holds` : '');
   }
 
@@ -183,6 +213,10 @@ export class SetlistScreenView {
     const a = new Audio(previewUrl(meta));
     a.loop = true;
     a.volume = this.store.volumeMusic;
+    // Reels and EQ move only while sound actually plays (autoplay refusal or a 404 leave them still).
+    a.addEventListener('playing', () => {
+      if (this.preview === a) el('setDetail').classList.add('playing');
+    });
     a.play().catch(() => {
       /* autoplay refused or file missing: the detail panel still works */
     });
@@ -193,6 +227,7 @@ export class SetlistScreenView {
     window.clearTimeout(this.previewTimer);
     this.preview?.pause();
     this.preview = null;
+    el('setDetail').classList.remove('playing');
   }
 
   private start(): void {

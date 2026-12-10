@@ -20,6 +20,7 @@ Redesign UI (Fase 4, branch `feat/ui-redesign`).
 - Menu utama didesain ulang menjadi **Festival Fence**: poster di pagar plywood (Set List, Quick Riff, Open Mic untuk lagu sendiri, Band Lineup, Gear & Picks), stensil OPTIONS, stiker Tutorial/Calibrate/Credits. Navigasi panah dan D-pad antar poster, papan poster diskalakan agar muat tanpa scroll. Drop MP3/WAV ke poster Open Mic.
 - Kamera menu memakai satu shot tetap ke panggung (truss, LED wall, lampu) di atas pagar.
 - Layar loading lagu memakai gaya Soundcheck: tiap langkah muat tampil sebagai checklist, meter LED bersegmen, dan tip.
+- Set List bergaya **Tape Rack**: tiap lagu jadi kaset dengan strip warna tier; kaset keluar dari rak saat di-hover/fokus dan saat dipilih; deck kaset di panel detail dengan gulungan yang berputar sesuai tempo lagu selama preview berbunyi. Bintang digambar SVG. Tombol main menjadi "INSERT TAPE & PLAY".
 - Tes unit instrumen diberi batas waktu 20 detik (build mesh penuh ±2.6 detik, tidak punya ruang di suite paralel).
 
 ## [0.2.0] - 2026-12-10
