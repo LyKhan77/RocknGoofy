@@ -9,7 +9,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
-Redesign UI (Fase 4, branch `feat/ui-redesign`).
+## [0.3.0] - 2026-12-10
+
+Redesign UI (Fase 4, branch `feat/ui-redesign`). Menunggu review dan play-test user sebelum merge.
 
 ### Added
 - Layar **Options** (`#optionsScreen`): grup Gameplay (difficulty, skema tombol, sync), Video (quality), Audio (volume), Aksesibilitas, Controls. Esc / tombol B / Back kembali ke menu; D-pad menelusuri kontrol dan menggeser slider.
@@ -21,6 +23,7 @@ Redesign UI (Fase 4, branch `feat/ui-redesign`).
 - Kamera menu memakai satu shot tetap ke panggung (truss, LED wall, lampu) di atas pagar.
 - Layar loading lagu memakai gaya Soundcheck: tiap langkah muat tampil sebagai checklist, meter LED bersegmen, dan tip.
 - Set List bergaya **Tape Rack**: tiap lagu jadi kaset dengan strip warna tier; kaset keluar dari rak saat di-hover/fokus dan saat dipilih; deck kaset di panel detail dengan gulungan yang berputar sesuai tempo lagu selama preview berbunyi. Bintang digambar SVG. Tombol main menjadi "INSERT TAPE & PLAY".
+- Versi `package.json` 0.2.0 → 0.3.0.
 - Tes unit instrumen diberi batas waktu 20 detik (build mesh penuh ±2.6 detik, tidak punya ruang di suite paralel).
 
 ## [0.2.0] - 2026-12-10

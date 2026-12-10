@@ -1,7 +1,7 @@
 # Redesign UI: Menu Poster Fence, Boot Loading Soundcheck, Set List Tape Rack
 
 - **Tanggal:** 2026-12-10
-- **Status:** menunggu persetujuan user
+- **Status:** disetujui user 2026-12-10; diimplementasikan (v0.3.0, branch `feat/ui-redesign`)
 - **Branch:** `feat/ui-redesign` (dari `main` @ `195d50f`, v0.2.0)
 - **Mockup:** kanvas "Rock & Goofy UI Redesign Concepts" (artifact privat user): https://claude.ai/artifact/UfF5MiaoUCPeNWJkDsbqbi
   - Menu terpilih: artboard *Menu D2 · Festival Fence*

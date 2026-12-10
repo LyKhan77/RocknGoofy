@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–5 SELESAI ✅, Slice 6 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
+# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–6 SELESAI ✅, menunggu review user 🔄 — branch `feat/ui-redesign`, versi 0.3.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -25,7 +25,7 @@
 
 ---
 
-## Task List (6 Slice)
+## Task List (6 Slice + review)
 
 ### Slice 1 — Layar Options + pemindahan setting *(SELESAI ✅ — commit `da0211f`)*
 - [x] **1.1** e2e: alur setting lewat `#btnOptions`, klik latar kosong + Esc kembali ke menu (RED: `waiting for locator('#btnOptions')`)
@@ -64,8 +64,14 @@
 - [x] **5.4** e2e: `data-tier="warmup"`, label tombol, `.playing` aktif saat preview lalu hilang setelah Esc (mutation check: tanpa `classList.remove` → e2e RED)
 - [x] **5.5** Verifikasi: tsc 0, unit 98/98, build OK, e2e 1/1 (37.5 s); screenshot `t5-setlist-720.png`, `t5-setlist-695.png`
 
-### Slice 6 — QC + rilis 0.3.0 *(BERIKUTNYA 🔄)*
-- [ ] e2e `--repeat-each 2`, cek reduced-motion, CHANGELOG 0.3.0, versi `package.json`
+### Slice 6 — QC + rilis 0.3.0 *(SELESAI ✅)*
+- [x] **6.1** Verifikasi penuh: unit 98/98, build OK, e2e `--repeat-each 2 --workers 1` → 2 passed (1.2 m)
+- [x] **6.2** Reduced-motion (Playwright `reducedMotion: 'reduce'`): `#posterStage` tanpa animasi, poster tetap miring (2°) tanpa scale saat hover, kaset tanpa transform (terpilih = outline magenta), gulungan tanpa animasi. Screenshot `t6-rm-boot.png`, `t6-rm-menu.png`, `t6-rm-setlist.png`
+- [x] **6.3** Versi `package.json` 0.3.0; CHANGELOG `[0.3.0] - 2026-12-10`; status spec → diimplementasikan
+
+### Slice 7 — Review user *(MENUNGGU 🔄)*
+- [ ] **7.1** Play-test user: menu pagar (keyboard / mouse / gamepad), Options, boot Soundcheck, loading lagu, Set List Tape Rack
+- [ ] **7.2** Keputusan merge `feat/ui-redesign` → `main` (lokal), lalu push (belum diminta)
 
 ---
 
@@ -78,7 +84,7 @@
 | 3 Boot | ✅ | `index.html`, `src/ui/bootTasks.ts`, `src/ui/bootScreen.ts`, `src/ui/tips.ts`, `src/venue/props.ts`, `src/venue/stage.ts`, `src/audio/context.ts`, `src/core/eventBus.ts`, `src/ui/screens.ts`, `src/main.ts`, `src/styles/main.css`, `tests/unit/bootTasks.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 96/96; build OK; e2e 1/1 (39.1 s), console error 0 | Gate 9.2 s di RTX 3050 (6.8 s di antaranya start JS halaman) | Start JS 6.8 s belum dioptimasi (di luar scope); gate muncul tiap muat halaman |
 | 4 Loading lagu | ✅ | `index.html`, `src/ui/loadingSteps.ts`, `src/ui/screens.ts`, `src/styles/main.css`, `tests/unit/loadingSteps.test.ts` | tsc 0; unit 97/97; build OK; e2e 1/1 | Langkah tampil berurutan (contoh: chart & stems → decode stems) | Panggung 3D terlihat di balik overlay loading (sama seperti sebelumnya) |
 | 5 Tape Rack | ✅ | `index.html`, `src/ui/setlistScreen.ts`, `src/styles/main.css`, `tests/unit/setlistScreen.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 98/98; build OK; e2e 1/1; mutation check `.playing` RED→GREEN | Preview butuh ±1.8 s sampai event `playing` di headless | Meta detail kini "BPM · durasi" (bintang pindah ke SVG di sebelahnya) |
-| 6 QC 0.3.0 | 🔄 | — | — | — | — |
+| 6 QC 0.3.0 | ✅ | `package.json`, `package-lock.json`, `CHANGELOG.md`, `TODO.md`, spec | unit 98/98; build OK; e2e 2/2 berurutan; reduced-motion dicek | — | Gamepad belum punya tes otomatis; review akhir = self-review (tanpa subagent) |
 
 ## Catatan terbuka dari fase sebelumnya
 - Lisensi komersial ElevenLabs Music (paket Starter) belum dicek — sebelum rilis publik.
