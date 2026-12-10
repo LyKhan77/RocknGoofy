@@ -413,6 +413,11 @@ export class VenueStage {
     );
   }
 
+  /** Boot waits on this so GLB props never pop in after the menu appears (ui-redesign spec §7.3). */
+  get propsReady(): Promise<void> {
+    return this.props.ready;
+  }
+
   applyQuality(profile: QualityProfile): void {
     this.ledInterval = 1 / Math.max(1, profile.ledHz);
     this.props.applyQuality(profile);

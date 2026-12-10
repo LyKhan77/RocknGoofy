@@ -94,6 +94,8 @@ export class VenueProps {
   private readonly mounted: MountedProp[] = [];
   private readonly gltfLoader: GLTFLoader;
   private readonly templateCache = new Map<string, Promise<THREE.Object3D | null>>();
+  /** Resolves once every GLB template has been swapped in (or failed to load); the boot screen waits on it. */
+  readonly ready: Promise<void>;
 
   constructor(scene: THREE.Scene, spec: VenueSpec, initialTier: QualityTier) {
     const draco = new DRACOLoader();
@@ -101,6 +103,7 @@ export class VenueProps {
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.setDRACOLoader(draco);
 
+    const loads: Promise<void>[] = [];
     for (const p of spec.props) {
       const slot = new THREE.Group();
       slot.name = p.id;
@@ -115,7 +118,7 @@ export class VenueProps {
       this.mounted.push({ spec: p, slot });
 
       if (p.glbUrl) {
-        void this.loadTemplate(p.glbUrl).then((tpl) => {
+        loads.push(this.loadTemplate(p.glbUrl).then((tpl) => {
           if (!tpl) return;
           const clone = tpl.clone(true);
           const box = new THREE.Box3().setFromObject(clone);
@@ -133,9 +136,10 @@ export class VenueProps {
           });
           slot.clear();
           slot.add(clone);
-        });
+        }));
       }
     }
+    this.ready = Promise.all(loads).then(() => {});
 
     scene.add(this.root);
   }

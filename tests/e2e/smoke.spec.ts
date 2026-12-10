@@ -10,6 +10,12 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
 
   await page.goto('/?debug=perf');
 
+  // Boot Soundcheck (ui-redesign spec §7.3): real load tasks, then PRESS ANY KEY unlocks audio
+  await expect(page.locator('#bootScreen')).toBeVisible();
+  await expect(page.locator('#btnBootGate')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.locator('#bootRows li[data-status="pending"], #bootRows li[data-status="active"]')).toHaveCount(0);
+  await page.keyboard.press('Space');
+
   // First run lands on unskippable Photosensitivity Warning (GDD §10, ui-ux-spec §3)
   await expect(page.locator('#photoScreen')).toBeVisible();
   await page.click('#btnPhotoOk');

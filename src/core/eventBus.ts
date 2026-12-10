@@ -5,6 +5,7 @@ import type { Locale } from './i18n';
 export type CreatorTab = 'build' | 'head' | 'top' | 'bottom' | 'feet';
 
 export type ScreenId =
+  | 'boot'
   | 'photo'
   | 'menu'
   | 'setlist'

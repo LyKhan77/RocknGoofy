@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–2 SELESAI ✅, Slice 3 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
+# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–3 SELESAI ✅, Slice 4 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -42,10 +42,16 @@
 - [x] **2.5** e2e: 9 poster menerima klik di tengahnya, `#menu` tanpa scroll di 1036×695, ArrowRight → Quick Riff
 - [x] **2.6** Screenshot `t2-menu-695.png`, `t2-menu-720.png`, `t2-menu-1080.png` (scratchpad sesi); kamera disetel 4 iterasi
 
-### Slice 3 — Boot Soundcheck *(BERIKUTNYA 🔄)*
-- [ ] Runner `runBootTasks` (+ unit: urutan, reject → skipped, timeout → skipped, LED), `VenueProps.ready`, `preloadCoreSfx(): Promise`, `#bootScreen`, gate PRESS ANY KEY, e2e gate
+### Slice 3 — Boot Soundcheck *(SELESAI ✅)*
+- [x] **3.1** Unit RED → GREEN: `tests/unit/bootTasks.test.ts` (urutan + progress, reject → skipped, timeout → skipped, `litSegments`)
+- [x] **3.2** `src/ui/bootTasks.ts` (`runBootTasks`, `litSegments`), `src/ui/tips.ts` (`TIPS`, `randomTip`)
+- [x] **3.3** `VenueProps.ready`, `VenueStage.propsReady`, `AudioEngine.preloadCoreSfx(): Promise<void>`
+- [x] **3.4** `#bootScreen` (judul, 4 baris tugas, meter LED 20 segmen, `#btnBootGate`, tip, siluet mic stand) + `src/ui/bootScreen.ts` (`BootScreenView`)
+- [x] **3.5** `main.ts`: boot tampil pertama → fonts / props / `compileAsync` (venue + play scene) / SFX → gate (keydown / pointerdown / pad A) → `audio.init().resume()` → routing lama (photo / band / menu)
+- [x] **3.6** e2e: boot tampil, gate aktif, semua baris selesai, Space → Photosensitivity; `errors` tetap `[]`
+- [x] **3.7** Ukur (vite preview, headless Chromium): RTX 3050 gate 9.2 s (start halaman 6.8 s, props +2.3 s, shader 0.13 s); SwiftShader 11.8 s. Preload SFX dimulai sejak awal (sebelumnya berurutan, +5 s). Screenshot `t3-boot-early.png`, `t3-boot-ready.png`, `t3-boot-695.png`
 
-### Slice 4 — Loading lagu gaya Soundcheck *(BELUM)*
+### Slice 4 — Loading lagu gaya Soundcheck *(BERIKUTNYA 🔄)*
 - [ ] `pushLoadingStep` (+ unit), `#loadSteps`, meter LED, tips
 
 ### Slice 5 — Set List Tape Rack *(BELUM)*
@@ -62,8 +68,8 @@
 |---|---|---|---|---|---|
 | 1 Options | ✅ | `index.html`, `src/ui/optionsScreen.ts`, `src/core/eventBus.ts`, `src/ui/screens.ts`, `src/ui/padScreen.ts`, `src/main.ts`, `src/styles/main.css`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 88/88; build OK; e2e 1/1 | Options di 1036×695 perlu scroll ke grup Controls/Back (Esc/B tetap jalan) | Menu lama masih tampil sampai Slice 2 |
 | 2 Menu Fence | ✅ | `index.html`, `src/ui/menuFence.ts`, `src/styles/menuFence.css`, `src/styles/main.css`, `src/render/director.ts`, `src/ui/screens.ts`, `src/ui/setlistScreen.ts`, `src/main.ts`, `tests/unit/{menuFence,director,instruments}.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 92/92; build OK; e2e 1/1 (35.8 s) | Pagar di 32% tinggi layar (16:9); 43% di 1036×695 | Layar Band ikut memakai shot menu; `instruments.test` diberi timeout 20 s (flaky lama) |
-| 3 Boot | 🔄 | — | — | — | AudioContext sebelum gesture: cek console error |
-| 4 Loading lagu | ⏳ | — | — | — | — |
+| 3 Boot | ✅ | `index.html`, `src/ui/bootTasks.ts`, `src/ui/bootScreen.ts`, `src/ui/tips.ts`, `src/venue/props.ts`, `src/venue/stage.ts`, `src/audio/context.ts`, `src/core/eventBus.ts`, `src/ui/screens.ts`, `src/main.ts`, `src/styles/main.css`, `tests/unit/bootTasks.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 96/96; build OK; e2e 1/1 (39.1 s), console error 0 | Gate 9.2 s di RTX 3050 (6.8 s di antaranya start JS halaman) | Start JS 6.8 s belum dioptimasi (di luar scope); gate muncul tiap muat halaman |
+| 4 Loading lagu | 🔄 | — | — | — | — |
 | 5 Tape Rack | ⏳ | — | — | — | — |
 | 6 QC 0.3.0 | ⏳ | — | — | — | — |
 

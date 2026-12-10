@@ -23,6 +23,7 @@ export class ScreenManager {
 
   constructor(private readonly store: GameState, private readonly bus: EventBus) {
     this.screens = {
+      boot: el('bootScreen'),
       photo: el('photoScreen'),
       menu: el('menu'),
       setlist: el('setlistScreen'),

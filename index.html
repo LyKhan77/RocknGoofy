@@ -12,6 +12,37 @@
 
 <div id="ui-layer">
 
+  <!-- ============ BOOT (SOUNDCHECK) ============ -->
+  <div class="screen" id="bootScreen">
+    <svg class="bootStage" aria-hidden="true" viewBox="0 0 400 720" preserveAspectRatio="xMidYMax meet">
+      <defs>
+        <linearGradient id="bootCone" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff6c8" stop-opacity=".55"></stop>
+          <stop offset="1" stop-color="#fff6c8" stop-opacity="0"></stop>
+        </linearGradient>
+      </defs>
+      <polygon points="175,0 225,0 350,660 50,660" fill="url(#bootCone)"></polygon>
+      <ellipse cx="200" cy="660" rx="170" ry="26" fill="#fff6c8" opacity=".14"></ellipse>
+      <path d="M200 660V350M200 350l-60-60" stroke="#07050b" stroke-width="9" stroke-linecap="round"></path>
+      <path d="M160 660h80" stroke="#07050b" stroke-width="10" stroke-linecap="round"></path>
+      <rect x="116" y="264" width="30" height="46" rx="14" fill="#1d1628" stroke="#000" stroke-width="4" transform="rotate(-45 131 287)"></rect>
+      <path d="M200 660c90 0 160 30 200 20" fill="none" stroke="#07050b" stroke-width="6"></path>
+    </svg>
+    <div class="bootCol">
+      <h1 class="bootTitle">SOUNDCHECK</h1>
+      <p class="bootSub">Check one, two. The crew is getting the stage ready.</p>
+      <ul id="bootRows">
+        <li data-task="fonts" data-status="active">Hanging the banners <span class="bootTag">FONTS</span></li>
+        <li data-task="props" data-status="pending">Rigging the amp stacks <span class="bootTag">GLB PROPS</span></li>
+        <li data-task="shaders" data-status="pending">Warming up the lights <span class="bootTag">SHADER COMPILE</span></li>
+        <li data-task="sfx" data-status="pending">Arming the sound effects <span class="bootTag">AUDIO BUFFERS</span></li>
+      </ul>
+      <div id="bootMeter" role="progressbar" aria-label="Soundcheck progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button class="primary" id="btnBootGate" disabled>PRESS ANY KEY TO PLUG IN</button>
+      <p class="bootTip"><b>TIP</b> <span id="bootTip"></span></p>
+    </div>
+  </div>
+
   <!-- ============ PHOTOSENSITIVITY WARNING (FIRST RUN) ============ -->
   <div class="screen hidden" id="photoScreen" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
     <div class="photoCard">

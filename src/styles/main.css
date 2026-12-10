@@ -514,6 +514,200 @@ kbd {
   justify-content: center;
 }
 
+/* ---------- Boot "Soundcheck" screen (ui-redesign spec §7.3) ---------- */
+#bootScreen {
+  justify-content: center;
+  align-items: flex-start;
+  padding-left: clamp(24px, 8vw, 120px);
+  background: radial-gradient(ellipse at 78% 60%, rgba(255, 246, 200, 0.08), transparent 45%), #0a0710;
+  z-index: 50;
+}
+
+#bootScreen .bootStage {
+  position: absolute;
+  right: 6%;
+  bottom: 0;
+  height: 92%;
+  pointer-events: none;
+}
+
+.bootCol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(640px, 90vw);
+}
+
+.bootTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(56px, 12vh, 92px);
+  line-height: 0.9;
+  color: var(--volt);
+  text-shadow: 5px 5px 0 #000;
+}
+
+.bootSub {
+  margin: 0;
+  font-size: 18px;
+  color: rgba(244, 239, 230, 0.82);
+}
+
+#bootRows,
+#loadSteps {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+#bootRows li,
+#loadSteps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 38px;
+  min-height: 26px;
+}
+
+#bootRows li::before,
+#loadSteps li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  border: 3px solid rgba(244, 239, 230, 0.5);
+}
+
+#bootRows li[data-status='pending'],
+#loadSteps li[data-status='pending'] {
+  color: rgba(244, 239, 230, 0.5);
+}
+
+#bootRows li[data-status='active'],
+#loadSteps li[data-status='active'] {
+  color: var(--volt);
+}
+
+#bootRows li[data-status='active']::before,
+#loadSteps li[data-status='active']::before {
+  border-color: #000;
+  background: var(--volt);
+  animation: bootPulse 900ms ease-in-out infinite;
+}
+
+#bootRows li[data-status='done']::before,
+#loadSteps li[data-status='done']::before {
+  border-color: #000;
+  background: var(--cyan);
+}
+
+/* Check mark drawn as a rotated L, not a glyph */
+#bootRows li[data-status='done']::after,
+#loadSteps li[data-status='done']::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  translate: 0 -62%;
+  rotate: 45deg;
+  border-right: 3px solid #000;
+  border-bottom: 3px solid #000;
+}
+
+#bootRows li[data-status='skipped'] {
+  color: rgba(244, 239, 230, 0.45);
+  text-decoration: line-through;
+}
+
+.bootTag {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 2px 7px;
+  border: 1px solid rgba(244, 239, 230, 0.3);
+  color: rgba(244, 239, 230, 0.55);
+}
+
+@keyframes bootPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+#bootMeter {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+#bootMeter i {
+  display: block;
+  width: 22px;
+  height: 34px;
+  border: 2px solid #000;
+  background: #2a2236;
+}
+
+#bootMeter i.lit {
+  background: var(--cyan);
+}
+
+#bootMeter i.lit:nth-child(n + 9) {
+  background: var(--volt);
+}
+
+#bootMeter i.lit:nth-child(n + 14) {
+  background: var(--magenta);
+}
+
+#btnBootGate {
+  align-self: flex-start;
+  margin-top: 10px;
+  font-size: clamp(20px, 3.4vh, 28px);
+}
+
+#btnBootGate:disabled {
+  opacity: 0.35;
+}
+
+.bootTip {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(244, 239, 230, 0.75);
+}
+
+.bootTip b {
+  color: var(--magenta);
+}
+
+@media (max-width: 900px) {
+  #bootScreen .bootStage {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bootRows li[data-status='active']::before,
+  #loadSteps li[data-status='active']::before {
+    animation: none;
+  }
+}
+
 #barOuter {
   width: min(520px, 82vw);
   height: 24px;

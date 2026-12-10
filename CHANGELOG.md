@@ -13,6 +13,7 @@ Redesign UI (Fase 4, branch `feat/ui-redesign`).
 
 ### Added
 - Layar **Options** (`#optionsScreen`): grup Gameplay (difficulty, skema tombol, sync), Video (quality), Audio (volume), Aksesibilitas, Controls. Esc / tombol B / Back kembali ke menu; D-pad menelusuri kontrol dan menggeser slider.
+- Layar boot **Soundcheck**: menunggu font, model 3D props (GLB), kompilasi shader, dan efek suara sebelum menu tampil, tanpa waktu tunggu palsu. Tugas yang gagal atau lewat 10 detik ditandai dilewati. Diakhiri **PRESS ANY KEY TO PLUG IN** yang sekaligus menyalakan audio.
 
 ### Changed
 - Setting pindah dari menu utama ke layar Options. Layar Controllers kembali ke Options.
