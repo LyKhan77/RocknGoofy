@@ -23,6 +23,13 @@ Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbai
 - Drummer duduk 0.45 m lebih dekat ke kit supaya lengan dan stik sampai.
 - Vokalis memegang mic di stand pada frasa bergantian.
 - Aksi baru `micGrab`: mic diangkat dari klip, dibawa ke mulut, diarahkan ke penonton, lalu dikembalikan.
+- **Fondasi scoring:**
+  - skor, combo, dan AMP kini dihitung satu reducer murni (`scoring.ts`, ruleset `rg-score-2`);
+  - setiap run menghasilkan log event yang bisa diputar ulang ke skor yang sama;
+  - identitas chart (`chartId`) disiapkan untuk leaderboard online atau multiplayer nanti;
+  - aturan skor 0.3.0 tidak berubah.
+- Profil v4: high score disimpan per chart dan ruleset (akurasi, combo, full combo, Flow), lengkap dengan tanggal. High score lama tetap tersimpan di `legacyBests`. Skor Open Mic dan Tutorial ditandai tidak rankable.
+- Layar hasil kini menampilkan rincian skor: Notes, Holds, Flow Cashed, Flow Lost, Peaks.
 
 ### Fixed
 - Mic stand terbalik. Boom dulu mengarah menjauhi vokalis (ke penonton), dan badan mic meruncing ke arah grille. Sekarang stand menghadap vokalis, kapsul berada tepat di depan mulut, dan tingginya mengikuti body type vokalis. Mic kini bagian terpisah yang bisa dipegang.

@@ -67,7 +67,8 @@ import {
   exportProfileJson,
   importProfileJson,
   loadProfile,
-  recordSongResult,
+  bestKey,
+  recordRunResult,
   saveProfile,
   unlockGearItem,
   type Profile,
@@ -309,7 +310,7 @@ function boot(): void {
     picks: profile.picks,
     unlockCount: profile.unlocks.length,
     schemaVersion: profile.schemaVersion,
-    bestCount: Object.keys(profile.bests).length,
+    bestCount: Object.keys(profile.bests).length + Object.keys(profile.legacyBests).length,
     guitar: {
       body: profile.guitar.body,
       finish: profile.guitar.finish.kind,
@@ -355,10 +356,26 @@ function boot(): void {
   });
 
   // Song completion -> compute grade & Picks reward
-  bus.on('song:ended', ({ songKey, score, accRatio, cleared }) => {
+  bus.on('song:ended', ({ score, accRatio, cleared, chartId, rulesetVersion, breakdown, rankable }) => {
     const grade = gradeForAccuracy(accRatio, cleared);
     const picksEarned = computePicksReward(score, accRatio, cleared);
-    recordSongResult(profile, songKey, score, grade, picksEarned);
+    const now = new Date();
+    const at = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    recordRunResult(
+      profile,
+      bestKey(chartId, rulesetVersion),
+      {
+        score,
+        grade,
+        accuracy: Math.max(0, Math.min(1, accRatio)),
+        maxCombo: breakdown.maxCombo,
+        fullCombo: cleared && breakdown.judged > 0 && breakdown.counts.miss === 0,
+        flowCashed: breakdown.flowCashed,
+        rankable,
+        at,
+      },
+      picksEarned,
+    );
     saveProfile(profile);
     const rGrade = document.getElementById('rGrade');
     const rPicks = document.getElementById('rPicks');

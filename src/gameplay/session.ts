@@ -22,6 +22,7 @@ import {
   breakdownOf,
   initScoreState,
   RULESET_VERSION,
+  type ScoreBreakdown,
   type ScoreContext,
   type ScoreEvent,
   type ScoreSignal,
@@ -425,6 +426,16 @@ export class GameSession {
     }
   }
 
+  private runSummary(): { chartId: string; rulesetVersion: string; breakdown: ScoreBreakdown; rankable: boolean } {
+    const run = this.store.lastRun;
+    return {
+      chartId: run?.chartId ?? '',
+      rulesetVersion: RULESET_VERSION,
+      breakdown: breakdownOf(this.score),
+      rankable: run?.rankable ?? false,
+    };
+  }
+
   /** Snapshot the run for later verification / upload and for the result breakdown. */
   private recordRun(): void {
     const S = this.store;
@@ -662,6 +673,7 @@ export class GameSession {
       score: S.score,
       accRatio: acc,
       cleared: false,
+      ...this.runSummary(),
     });
 
     // Brief blown-amp beat (650 ms) before revealing result screen
@@ -700,6 +712,7 @@ export class GameSession {
       score: S.score,
       accRatio: acc,
       cleared: true,
+      ...this.runSummary(),
     });
     this.bus.emit('result:show', {
       title: acc > 0.92 ? t('result.encoreTitle') : t('result.completeTitle'),

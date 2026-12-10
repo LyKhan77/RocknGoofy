@@ -13,8 +13,10 @@ import {
   exportProfileJson,
   importProfileJson,
   migrateProfile,
+  bestFor,
+  bestKey,
   PROFILE_SCHEMA_VERSION,
-  recordSongResult,
+  recordRunResult,
   unlockGearItem,
 } from '../../src/profile/profileStore';
 
@@ -62,7 +64,7 @@ describe('Profile migrations, Picks, and Export/Import', () => {
     };
     const raw = { ...v2ProfileFixture, locks: { vocalist: true, bassist: false, drummer: false } };
     const res = migrateProfile(raw);
-    expect(res.ok && res.profile.schemaVersion).toBe(3);
+    expect(res.ok && res.profile.schemaVersion).toBe(4);
     const legacy = generateLegacyLineupV1({ body: 'short', outfitId: 'metalhead', hairStyle: 'spiky' }, raw.band);
     expect(res.ok && res.profile.pinned.vocalist).toEqual(legacy.vocalist);
     expect(res.ok && res.profile.pinned.bassist).toBeUndefined();
@@ -91,7 +93,9 @@ describe('Profile migrations, Picks, and Export/Import', () => {
     p.guitar.body = 'zap';
     p.neckSkin.surface = 'neon';
     p.neckSkin.fretGlow = true;
-    recordSongResult(p, 'demo:medium', 12400, gradeForAccuracy(0.96, true), computePicksReward(12400, 0.96, true));
+    const key = bestKey('abc123', 'rg-score-2');
+    const rec = { score: 12400, grade: gradeForAccuracy(0.96, true), accuracy: 0.96, maxCombo: 80, fullCombo: false, flowCashed: 0, rankable: true, at: '2026-12-11' };
+    recordRunResult(p, key, rec, computePicksReward(12400, 0.96, true));
 
     const exported = exportProfileJson(p);
     const imported = importProfileJson(exported);
@@ -101,7 +105,30 @@ describe('Profile migrations, Picks, and Export/Import', () => {
     expect(imported.profile.neckSkin.surface).toBe('neon');
     expect(imported.profile.neckSkin.fretGlow).toBe(true);
     expect(imported.profile.unlocks).toContain('body:zap');
-    expect(imported.profile.bests['demo:medium']?.grade).toBe('S');
+    expect(imported.profile.bests[key]?.grade).toBe('S');
+  });
+
+  it('moves v3 bests to legacyBests on migration to v4', () => {
+    const v3 = { ...JSON.parse(exportProfileJson(createDefaultProfile())), schemaVersion: 3, bests: { 'Voltage Overload:medium': { grade: 'A', score: 12345 } } };
+    delete v3.legacyBests;
+    const r = migrateProfile(v3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.profile.schemaVersion).toBe(4);
+    expect(r.profile.bests).toEqual({});
+    expect(r.profile.legacyBests['Voltage Overload:medium']).toEqual({ grade: 'A', score: 12345 });
+    expect(bestFor(r.profile, bestKey('abc', 'rg-score-2'), 'Voltage Overload:medium')).toEqual({ grade: 'A', score: 12345 });
+  });
+
+  it('keeps only the higher run per chart key and drops invalid v4 bests on import', () => {
+    const p = createDefaultProfile();
+    const rec = { score: 900, grade: 'B', accuracy: 0.8, maxCombo: 40, fullCombo: false, flowCashed: 0, rankable: true, at: '2026-12-11' };
+    recordRunResult(p, 'k@rg-score-2', rec);
+    recordRunResult(p, 'k@rg-score-2', { ...rec, score: 500 });
+    expect(p.bests['k@rg-score-2'].score).toBe(900);
+    const bad = { ...JSON.parse(exportProfileJson(p)), bests: { x: { score: -1 }, y: 'nope' } };
+    const r = migrateProfile(bad);
+    expect(r.ok && Object.keys(r.profile.bests)).toEqual([]);
   });
 
   it('blocks unlocking items when Picks balance is insufficient', () => {

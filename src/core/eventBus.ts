@@ -1,3 +1,4 @@
+import type { ScoreBreakdown } from '../gameplay/scoring';
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 import type { Locale } from './i18n';
 
@@ -83,7 +84,16 @@ export interface AppEvents {
   'action:importProfile': { text: string };
   'gear:updated': { statusMessage?: string };
   'neckSkin:updated': { laneColors: readonly string[] };
-  'song:ended': { songKey: string; score: number; accRatio: number; cleared: boolean };
+  'song:ended': {
+    songKey: string;
+    score: number;
+    accRatio: number;
+    cleared: boolean;
+    chartId: string;
+    rulesetVersion: string;
+    breakdown: ScoreBreakdown;
+    rankable: boolean;
+  };
 
   // Accessibility & Photosensitivity
   'action:ackPhoto': { enableSafeMode: boolean };
