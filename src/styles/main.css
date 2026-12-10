@@ -1,4 +1,5 @@
 @import '../ui/tokens.css';
+@import './menuFence.css';
 
 * {
   box-sizing: border-box;
@@ -89,80 +90,6 @@ canvas {
   }
 }
 
-/* ---------- Heavy-Metal Band Header & Animated Chrome Logo ---------- */
-.brandHeader {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-#title {
-  position: relative;
-  font-size: clamp(36px, 6.2vw, 82px);
-  letter-spacing: 0.04em;
-  color: var(--paper);
-  text-shadow:
-    5px 5px 0 #000000,
-    -3px -2px 0 var(--magenta),
-    0 0 26px rgba(255, 46, 147, 0.45);
-  padding: 2px 12px;
-}
-
-#title span {
-  color: var(--volt);
-  text-shadow:
-    5px 5px 0 #000000,
-    3px 0 0 var(--danger),
-    0 0 22px rgba(255, 230, 0, 0.55);
-}
-
-.subtitleStrip {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 14px;
-  background: #000000;
-  border: 2px solid var(--volt);
-  box-shadow: var(--shadow-sm);
-  transform: skewX(-7deg);
-}
-
-#subtitle {
-  font-size: clamp(11px, 1.35vw, 14px);
-  font-weight: 800;
-  letter-spacing: 0.28em;
-  color: var(--paper);
-  text-transform: uppercase;
-}
-
-/* Animated 5-bar metallic band equalizer */
-.eqBars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 15px;
-}
-
-.eqBars i {
-  display: block;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg, var(--volt), var(--magenta));
-  transform-origin: bottom;
-  animation: eqBounce 0.72s ease-in-out infinite alternate;
-}
-
-.eqBars i:nth-child(2) { animation-delay: 0.14s; animation-duration: 0.56s; }
-.eqBars i:nth-child(3) { animation-delay: 0.28s; animation-duration: 0.84s; }
-.eqBars i:nth-child(4) { animation-delay: 0.08s; animation-duration: 0.62s; }
-.eqBars i:nth-child(5) { animation-delay: 0.22s; animation-duration: 0.76s; }
-
-@keyframes eqBounce {
-  0% { transform: scaleY(0.22); }
-  100% { transform: scaleY(1); }
-}
-
 /* Diagonal heavy-metal hazard tape divider */
 .rule {
   width: min(980px, 92vw);
@@ -174,28 +101,6 @@ canvas {
     #000000 12px 24px
   );
   box-shadow: var(--shadow-sm);
-}
-
-#menu {
-  gap: 9px;
-  padding-top: 10px;
-  padding-bottom: 14px;
-}
-
-#menu .panel {
-  padding: 10px 18px;
-}
-
-.menuGrid {
-  width: min(980px, 94vw);
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 14px;
-  align-items: stretch;
-}
-
-.menuGrid > .panel {
-  width: 100%;
 }
 
 /* Options screen (ui-redesign spec §7.1): one column of setting groups */
@@ -217,12 +122,6 @@ canvas {
 
 #btnOptionsBack {
   align-self: flex-start;
-}
-
-@media (max-width: 860px) {
-  .menuGrid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ---------- Neobrutalist Amp-Chassis Panels ---------- */
@@ -377,18 +276,6 @@ button:disabled {
 }
 
 /* ---------- Set List screen (setlist spec §6.3) ---------- */
-#btnSetlist {
-  width: 100%;
-  min-height: 52px;
-  font-size: 20px;
-  margin-bottom: 10px;
-}
-
-#setlistCount {
-  font-size: 14px;
-  opacity: 0.75;
-}
-
 .setlistGrid {
   width: min(1040px, 94vw);
   display: grid;
@@ -528,38 +415,6 @@ button:disabled {
 .setStars {
   color: var(--volt);
   letter-spacing: 0.1em;
-}
-
-#drop {
-  width: 100%;
-  padding: clamp(10px, 1.8vh, 16px) 14px;
-  margin-top: 8px;
-  text-align: center;
-  border: 3px dashed var(--chrome-dark);
-  background: rgba(14, 10, 20, 0.65);
-  color: var(--chrome);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
-}
-
-#drop:hover,
-#drop.over {
-  border-color: var(--volt);
-  color: var(--volt);
-  background: rgba(255, 230, 0, 0.09);
-}
-
-#filename {
-  color: var(--volt);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  margin-top: 6px;
-  min-height: 14px;
 }
 
 input[type='range'] {
@@ -1926,7 +1781,6 @@ button.lockedItem {
 }
 
 /* ---------- Accessibility Mode Overrides (WCAG 2.3.1 & Reduced Motion) ---------- */
-body.reduce-flashing .eqBars i,
 body.reduce-flashing button.primary::after,
 body.reduce-flashing #rage.overdrive,
 body.reduce-flashing #ampDialWrap.hot #dialNeedleGroup,
@@ -1945,7 +1799,6 @@ body.reduce-shake .screen:not(.hidden) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eqBars i,
   button.primary::after,
   #rage.overdrive,
   #ampDialWrap.hot #dialNeedleGroup,

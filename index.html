@@ -37,40 +37,48 @@
 
   <!-- ============ MENU ============ -->
   <div class="screen hidden" id="menu">
-    <div class="brandHeader">
-      <div class="metal" id="title">Rock &amp; <span>Goofy!!!</span></div>
-      <div class="subtitleStrip">
-        <span class="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <div id="subtitle">Thrash / Festival / Amp-to-11</div>
-        <span class="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      </div>
+    <div class="fence" aria-hidden="true"></div>
+    <div id="posterStage">
+      <h1 id="title">ROCK &amp; GOOFY!!!</h1>
+      <button class="poster posterMain" id="btnSetlist">
+        <span class="pmTop">
+          <span class="pmKicker">TONIGHT!</span>
+          <span class="pmCount" id="setlistCount"></span>
+        </span>
+        <span class="pmBody">
+          <span class="pmTiers">WARM-UP &middot; MAIN &middot; HEADLINER &middot; ENCORE</span>
+          <span class="pText">Featuring The Tin Can Kids, Fuzzbeard, Chrome Coyote, Kiki Voltage &amp; The Goofs and more.</span>
+        </span>
+        <span class="pmStamp">PLAY</span>
+      </button>
+      <button class="poster" id="btnDemo">
+        <span class="pTitle">QUICK<br>RIFF</span>
+        <span class="pText">No ticket needed. One riff, straight to the stage.</span>
+      </button>
+      <button class="poster" id="btnBand">
+        <span class="pTitle">BAND<br>LINEUP</span>
+        <span class="pText">Auditions daily. Swap outfits, hair and instruments.</span>
+      </button>
+      <button class="poster" id="btnPick">
+        <span class="pTitle">OPEN MIC<br>NIGHT</span>
+        <span class="pText">Bring your own MP3 or WAV. Auto-charted, stays on your machine.</span>
+        <span id="drop">DROP A SONG FILE HERE</span>
+        <span id="filename"></span>
+      </button>
+      <button class="poster" id="btnGear">
+        <span class="pTitle">GEAR &amp;<br>PICKS</span>
+        <span class="pText">Pawn shop is open. Guitars, picks and neck skins.</span>
+      </button>
+      <button class="stencil" id="btnOptions">
+        <span class="sTitle">OPTIONS</span>
+        <span class="sSub">SOUND &middot; VIDEO &middot; CONTROLS</span>
+      </button>
+      <button class="sticker" id="btnTutorial">TUTORIAL</button>
+      <button class="sticker" id="btnCalibrate">CALIBRATE</button>
+      <button class="sticker" id="btnCredits">CREDITS &amp; AI</button>
+      <p class="fenceHint">ARROWS &middot; ENTER &middot; PAD A</p>
     </div>
-    <div class="rule"></div>
-
-    <div class="menuGrid">
-      <div class="panel">
-        <h2>1 &mdash; Choose Weapon</h2>
-        <button class="primary" id="btnSetlist">Rock &amp; Goofy Set List <span id="setlistCount"></span></button>
-        <div class="row">
-          <button id="btnDemo">Demo Riff</button>
-          <button id="btnPick">Custom Song (Auto-Chart)</button>
-        </div>
-        <div id="drop">Custom Song: drag &amp; drop MP3 / WAV &middot; AUTO-GENERATED CHART &middot; LOCAL ONLY</div>
-        <div id="filename"></div>
-        <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none">
-      </div>
-      <div class="panel accentCyan">
-        <h2>2 &mdash; Band, Gear &amp; Options</h2>
-        <div class="row">
-          <button id="btnBand">Band Lineup</button>
-          <button id="btnGear">Gear &amp; Picks</button>
-          <button id="btnOptions">Options</button>
-          <button id="btnTutorial">Tutorial</button>
-          <button id="btnCalibrate">Calibrate</button>
-          <button id="btnCredits">Credits &amp; AI</button>
-        </div>
-      </div>
-    </div>
+    <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none">
   </div>
 
   <!-- ============ OPTIONS ============ -->

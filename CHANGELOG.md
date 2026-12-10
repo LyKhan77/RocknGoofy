@@ -16,6 +16,9 @@ Redesign UI (Fase 4, branch `feat/ui-redesign`).
 
 ### Changed
 - Setting pindah dari menu utama ke layar Options. Layar Controllers kembali ke Options.
+- Menu utama didesain ulang menjadi **Festival Fence**: poster di pagar plywood (Set List, Quick Riff, Open Mic untuk lagu sendiri, Band Lineup, Gear & Picks), stensil OPTIONS, stiker Tutorial/Calibrate/Credits. Navigasi panah dan D-pad antar poster, papan poster diskalakan agar muat tanpa scroll. Drop MP3/WAV ke poster Open Mic.
+- Kamera menu memakai satu shot tetap ke panggung (truss, LED wall, lampu) di atas pagar.
+- Tes unit instrumen diberi batas waktu 20 detik (build mesh penuh ±2.6 detik, tidak punya ruang di suite paralel).
 
 ## [0.2.0] - 2026-12-10
 

@@ -39,7 +39,7 @@ export class SetlistScreenView {
   private previewTimer = 0;
 
   constructor(private readonly bus: EventBus, private readonly store: GameState) {
-    el('setlistCount').textContent = `· ${BUILTIN_SONGS.length} songs`;
+    el('setlistCount').textContent = `${BUILTIN_SONGS.length}-SONG SET`;
     this.renderList();
 
     el('btnSetlist').onclick = () => {

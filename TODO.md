@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1 SELESAI ✅, Slice 2 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
+# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–2 SELESAI ✅, Slice 3 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -34,15 +34,15 @@
 - [x] **1.4** CSS `.optionsCol`; `.panel.menuWide` dihapus
 - [x] **1.5** Verifikasi: tsc 0 error, unit 88/88, build OK, e2e 1/1 (18.9 s); screenshot `t1-options-720.png`, `t1-options-695.png` (scratchpad sesi)
 
-### Slice 2 — Menu Festival Fence + shot kamera menu *(BERIKUTNYA 🔄)*
-- [ ] **2.1** Unit RED: `tests/unit/menuFence.test.ts` (`nextPoster`, `fitScale`), `tests/unit/director.test.ts` (`MENU_SHOT`)
-- [ ] **2.2** `MENU_SHOT` + cabang menu di `Director.update`
-- [ ] **2.3** `src/ui/menuFence.ts` (`MenuFenceView`, peta tetangga poster, skala)
-- [ ] **2.4** Markup `#menu` + `src/styles/menuFence.css`
-- [ ] **2.5** e2e: 9 poster bisa diklik di tengahnya, `#menu` tanpa scroll di 1036×695
-- [ ] **2.6** Screenshot 1036×695 / 1280×720 / 1920×1080, setel `MENU_SHOT`
+### Slice 2 — Menu Festival Fence + shot kamera menu *(SELESAI ✅)*
+- [x] **2.1** Unit RED → GREEN: `tests/unit/menuFence.test.ts` (`nextPoster`, `fitScale`, 3 tes), `tests/unit/director.test.ts` (`MENU_SHOT`)
+- [x] **2.2** `MENU_SHOT` {fov 50, pos [0,4,70], look [0,-16,-30]} + cabang `phase === 'menu'` di `Director.update` (keluar menu → shot baru)
+- [x] **2.3** `src/ui/menuFence.ts` (`MenuFenceView`): skala via `--ui-scale`, panah/D-pad antar 9 poster, fokus awal `#btnSetlist`
+- [x] **2.4** Markup `#menu` (papan 1280×720 `#posterStage`, pagar full-bleed) + `src/styles/menuFence.css`; CSS header/grid/drop lama dihapus; drop file = seluruh poster Open Mic
+- [x] **2.5** e2e: 9 poster menerima klik di tengahnya, `#menu` tanpa scroll di 1036×695, ArrowRight → Quick Riff
+- [x] **2.6** Screenshot `t2-menu-695.png`, `t2-menu-720.png`, `t2-menu-1080.png` (scratchpad sesi); kamera disetel 4 iterasi
 
-### Slice 3 — Boot Soundcheck *(BELUM)*
+### Slice 3 — Boot Soundcheck *(BERIKUTNYA 🔄)*
 - [ ] Runner `runBootTasks` (+ unit: urutan, reject → skipped, timeout → skipped, LED), `VenueProps.ready`, `preloadCoreSfx(): Promise`, `#bootScreen`, gate PRESS ANY KEY, e2e gate
 
 ### Slice 4 — Loading lagu gaya Soundcheck *(BELUM)*
@@ -61,8 +61,8 @@
 | Slice | Status | File Diubah | Bukti Verifikasi | Metrik/Temuan | Catatan/Risiko |
 |---|---|---|---|---|---|
 | 1 Options | ✅ | `index.html`, `src/ui/optionsScreen.ts`, `src/core/eventBus.ts`, `src/ui/screens.ts`, `src/ui/padScreen.ts`, `src/main.ts`, `src/styles/main.css`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 88/88; build OK; e2e 1/1 | Options di 1036×695 perlu scroll ke grup Controls/Back (Esc/B tetap jalan) | Menu lama masih tampil sampai Slice 2 |
-| 2 Menu Fence | 🔄 | — | — | — | Skala kluster poster, posisi kamera menu |
-| 3 Boot | ⏳ | — | — | — | AudioContext sebelum gesture: cek console error |
+| 2 Menu Fence | ✅ | `index.html`, `src/ui/menuFence.ts`, `src/styles/menuFence.css`, `src/styles/main.css`, `src/render/director.ts`, `src/ui/screens.ts`, `src/ui/setlistScreen.ts`, `src/main.ts`, `tests/unit/{menuFence,director,instruments}.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 92/92; build OK; e2e 1/1 (35.8 s) | Pagar di 32% tinggi layar (16:9); 43% di 1036×695 | Layar Band ikut memakai shot menu; `instruments.test` diberi timeout 20 s (flaky lama) |
+| 3 Boot | 🔄 | — | — | — | AudioContext sebelum gesture: cek console error |
 | 4 Loading lagu | ⏳ | — | — | — | — |
 | 5 Tape Rack | ⏳ | — | — | — | — |
 | 6 QC 0.3.0 | ⏳ | — | — | — | — |

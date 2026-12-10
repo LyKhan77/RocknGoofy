@@ -46,13 +46,23 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.click('#btnBandStart');
   await expect(page.locator('#menu')).toBeVisible();
 
-  const clickCheck = await page.evaluate(() => {
-    const btn = document.getElementById('btnDemo')!;
-    const r = btn.getBoundingClientRect();
-    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return Boolean(top && btn.contains(top));
+  // Festival Fence (ui-redesign spec §7.2): every poster takes its own click at its centre and the menu never scrolls
+  await page.locator('#posterStage').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));
+  const fence = await page.evaluate(() => {
+    const ids = ['btnSetlist', 'btnDemo', 'btnPick', 'btnBand', 'btnGear', 'btnOptions', 'btnTutorial', 'btnCalibrate', 'btnCredits'];
+    const blocked = ids.filter((id) => {
+      const btn = document.getElementById(id)!;
+      const r = btn.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !(top && btn.contains(top));
+    });
+    const menu = document.getElementById('menu')!;
+    return { blocked, scrolls: menu.scrollHeight > menu.clientHeight };
   });
-  expect(clickCheck).toBe(true);
+  expect(fence).toEqual({ blocked: [], scrolls: false });
+  await expect(page.locator('#btnSetlist')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#btnDemo')).toBeFocused();
 
   // Settings live on their own Options screen (ui-redesign spec §7.1)
   await page.click('#btnOptions');

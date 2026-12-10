@@ -81,6 +81,7 @@ import { CalibrationScreenView } from './ui/calibrationScreen';
 import { CreditsScreenView, type DisclosureSummary } from './ui/creditsScreen';
 import { SetlistScreenView } from './ui/setlistScreen';
 import { OptionsScreenView } from './ui/optionsScreen';
+import { MenuFenceView } from './ui/menuFence';
 import { GearScreenView, type GearUiSnapshot, type ShopOption } from './ui/gearScreen';
 import { HudView } from './ui/hud';
 import { PadScreenView } from './ui/padScreen';
@@ -620,6 +621,7 @@ function boot(): void {
   );
   new SetlistScreenView(bus, store);
   new OptionsScreenView(bus);
+  new MenuFenceView(bus);
   new CreditsScreenView(bus, (): DisclosureSummary => {
     const entries = assetsManifest.assets;
     return {

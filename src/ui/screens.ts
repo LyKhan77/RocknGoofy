@@ -151,12 +151,12 @@ export class ScreenManager {
       this.bus.emit('action:startDemo');
     };
     el('btnPick').onclick = () => fileInput.click();
-    el('drop').onclick = () => fileInput.click();
     fileInput.onchange = () => {
       if (fileInput.files?.[0]) pickFile(fileInput.files[0]);
     };
 
-    const drop = el('drop');
+    // The whole Open Mic poster is the drop target (ui-redesign spec §7.2)
+    const drop = el('btnPick');
     for (const ev of ['dragenter', 'dragover']) {
       drop.addEventListener(ev, (e) => {
         e.preventDefault();
