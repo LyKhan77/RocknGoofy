@@ -9,9 +9,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+Setlist lagu bawaan (Fase 3, branch `feat/builtin-setlist`). Menunggu QC dengar dan play-test user sebelum merge.
+
 ### Added
 - Setlist lagu bawaan: konfigurasi 12 lagu original baru (`scripts/audio/setlist.json`) dan pipeline offline `scripts/audio/build_song.py` (ElevenLabs Music → Demucs → OGG → chart grid-snap).
-- Lagu *Garage Day Parade* (The Tin Can Kids, 120 BPM, Warm-up) dengan stem backing/guitar dan chart Easy/Medium/Hard.
+- 12 lagu original baru (total 13 dengan *Voltage Overload*), masing-masing dengan stem backing/guitar, chart Easy/Medium/Hard, dan klip preview: Warm-up *Garage Day Parade*, *Fuzzbeard Lullaby*, *Stompbox Boogie*, *Neon Highway*; Main *Voltage Overload*, *Sunburn Surf Patrol*, *Skate Ramp Riot*, *Checkerboard Chaos*, *Funky Fuzz Machine*; Headliner *Sakura Overdrive*, *Mosh Pit Meteor*, *Shred Tornado*; Encore *Stage Dive Finale*.
 - Katalog lagu bawaan punya `tier` (Warm-up / Main Set / Headliner / Encore) dan `stars` (1–3).
 - Layar **Rock & Goofy Set List** (`#setlistScreen`): daftar lagu per tier (judul, band, BPM, bintang) dan panel detail (durasi, jumlah not per difficulty, pilihan difficulty, Play/Back). Navigasi panah, D-pad, tombol A untuk main, tombol B / Esc untuk kembali.
 - Preview lagu: klip 20 detik bagian paling keras tiap lagu (`preview.ogg`) diputar loop saat lagu dipilih.
@@ -19,6 +23,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 - Gamepad: tombol B (indeks 1) mengirim `input:padBack` di luar gameplay.
 
 ### Changed
+- Versi `package.json` 0.1.0 → 0.2.0.
+- Tes e2e smoke memakai batas waktu 60 detik.
 - Tombol tunggal *Voltage Overload* di menu diganti tombol Set List yang membuka layar Set List.
 - Layar credits menyebut setlist original, bukan satu lagu.
 

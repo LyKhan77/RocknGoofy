@@ -138,6 +138,7 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   for (let i = 1; i < songCount - 1; i++) await page.keyboard.press('ArrowDown');
   await expect(songs.last()).toBeFocused();
   await expect(songs.last()).toBeInViewport();
+  await page.mouse.click(4, 4); // empty backdrop: focus drops to <body>, Esc must still go back
   await page.keyboard.press('Escape');
   await expect(page.locator('#menu')).toBeVisible();
 

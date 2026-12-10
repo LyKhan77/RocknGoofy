@@ -58,7 +58,9 @@ export class SetlistScreenView {
       void this.renderNotes();
     };
 
-    this.screen.addEventListener('keydown', (e) => {
+    // Window-level: a click on the backdrop drops focus to <body>, and Esc must still go back.
+    window.addEventListener('keydown', (e) => {
+      if (!this.visible()) return;
       if (e.code === 'Escape') this.back();
       else if ((e.code === 'ArrowDown' || e.code === 'ArrowUp') && this.moveFocus(e.code === 'ArrowDown' ? 1 : -1)) {
         e.preventDefault();
