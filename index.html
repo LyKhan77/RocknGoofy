@@ -501,15 +501,53 @@
 
   <!-- ============ CREDITS & AI DISCLOSURE ============ -->
   <div class="screen hidden" id="creditsScreen">
-    <div class="metal" style="font-size:clamp(26px,4.4vw,54px);color:var(--paper);text-shadow:5px 5px 0 #000,-3px 0 0 var(--magenta)">
-      Credits &amp; AI Disclosure
+    <div class="creditsWindow">
+      <div id="creditsRoll">
+        <h1 class="creditsTitle">ROCK &amp; GOOFY!!!</h1>
+        <p class="creditsSub">THE GOOFY SESSIONS</p>
+        <div class="cr"><span>PRODUCED, DIRECTED &amp; PLAY-TESTED BY</span><b>Lee Khan</b></div>
+        <div class="cr"><span>CODE CO-WRITTEN WITH</span><b>Claude (Anthropic) via Claude Code</b></div>
+
+        <h2 class="sec">THE MUSIC</h2>
+        <div class="cr"><span>COMPOSED WITH</span><b>ElevenLabs Music</b></div>
+        <div class="cr"><span>STEMS SEPARATED WITH</span><b>Demucs htdemucs_6s (Meta AI, MIT)</b></div>
+        <div class="cr"><span>MASTERED WITH</span><b>FFmpeg + libvorbis</b></div>
+        <div class="cr"><span>FESTIVAL ANNOUNCER</span><b>ElevenLabs TTS &ldquo;Charlie&rdquo;</b></div>
+        <div class="cr"><span>SOUND EFFECTS</span><b>ElevenLabs SFX</b></div>
+
+        <h2 class="sec">THE STAGE</h2>
+        <div class="cr"><span>3D PROP CONCEPTS</span><b>MaPic (Qwen-Image)</b></div>
+        <div class="cr"><span>3D PROP MESHES</span><b>Genex (Tripo)</b></div>
+        <div class="cr"><span>CLEANUP &amp; COMPRESSION</span><b>Blender, Draco (Google, Apache-2.0)</b></div>
+        <div class="cr"><span>ENGINE</span><b>three.js (MIT)</b></div>
+        <div class="cr"><span>LANGUAGE &amp; BUILD</span><b>TypeScript, Vite</b></div>
+
+        <h2 class="sec">THE CREW</h2>
+        <div class="cr"><span>UNIT &amp; BROWSER TESTS</span><b>Vitest, Playwright</b></div>
+        <div class="cr"><span>AUDIO LAB</span><b>Python, NumPy, SciPy</b></div>
+        <div class="cr"><span>TYPE</span><b>Anton by Vernon Adams, Barlow by Jeremy Tribby (SIL OFL)</b></div>
+        <div class="cr"><span>WORKFLOW</span><b>Superpowers, Impeccable, Claude artifacts</b></div>
+        <div class="cr"><span>HOSTED ON</span><b>GitHub, Vercel</b></div>
+
+        <h2 class="sec">IF THE TOOLS FORMED A BAND</h2>
+        <div class="cr"><span>LEAD GUITAR</span><b>three.js</b></div>
+        <div class="cr"><span>BASS</span><b>TypeScript (keeps everyone in type)</b></div>
+        <div class="cr"><span>DRUMS</span><b>Vite (never drags the tempo)</b></div>
+        <div class="cr"><span>VOCALS</span><b>ElevenLabs &ldquo;Charlie&rdquo;</b></div>
+        <div class="cr"><span>ROADIE</span><b>Playwright (checks every cable)</b></div>
+
+        <h2 class="sec">FEATURING (ALL FICTIONAL)</h2>
+        <p id="creditsBands"></p>
+
+        <h2 class="sec">AI DISCLOSURE (FROM MANIFEST.JSON)</h2>
+        <div id="creditsAiList" class="creditsList"></div>
+
+        <p class="creditsEnd">THANKS FOR TURNING IT UP TO 11</p>
+      </div>
     </div>
-    <div class="rule"></div>
-    <div class="panel accentMagenta">
-      <h2>Provenance &amp; Licensing (Manifest-Backed)</h2>
-      <div id="creditsAiList" class="creditsList"></div>
-    </div>
-    <div class="row">
+    <p class="creditsNow">NOW PLAYING &middot; STAGE DIVE FINALE</p>
+    <div class="creditsBar">
+      <span>HOLD SPACE &middot; FAST-FORWARD &middot; A &middot; TOGGLE 4&times; &middot; ESC / B &middot; BACK</span>
       <button class="primary" id="btnCreditsClose">Back to Stage</button>
     </div>
   </div>

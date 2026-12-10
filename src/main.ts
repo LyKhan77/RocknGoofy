@@ -624,7 +624,7 @@ function boot(): void {
   new SetlistScreenView(bus, store);
   new OptionsScreenView(bus);
   new MenuFenceView(bus);
-  new CreditsScreenView(bus, (): DisclosureSummary => {
+  new CreditsScreenView(bus, store, (): DisclosureSummary => {
     const entries = assetsManifest.assets;
     return {
       totalAssets: entries.length,

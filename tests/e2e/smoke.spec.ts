@@ -135,6 +135,15 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await expect(page.locator('#creditsScreen')).toBeVisible();
   await expect(page.locator('#creditsAiList')).toContainText('prop.amp-stack');
   await expect(page.locator('#creditsAiList')).toContainText('ElevenLabs');
+  // End Credits Roll (credits-roll spec): producer credit, fictional bands from the setlist, roll animating
+  await expect(page.locator('#creditsRoll')).toContainText('Lee Khan');
+  await expect(page.locator('#creditsBands')).toContainText('Arpeggio Overlord');
+  expect(await page.locator('#creditsRoll').evaluate((e) => e.getAnimations().length)).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible();
+  expect(await page.locator('#creditsRoll').evaluate((e) => e.getAnimations().length)).toBe(0); // roll cancelled on leave
+  await page.click('#btnCredits');
+  await expect(page.locator('#creditsScreen')).toBeVisible();
   await page.click('#btnCreditsClose');
   await expect(page.locator('#menu')).toBeVisible();
 

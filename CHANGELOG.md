@@ -23,6 +23,7 @@ Redesign UI (Fase 4, branch `feat/ui-redesign`). Menunggu review dan play-test u
 - Kamera menu memakai satu shot tetap ke panggung (truss, LED wall, lampu) di atas pagar.
 - Layar loading lagu memakai gaya Soundcheck: tiap langkah muat tampil sebagai checklist, meter LED bersegmen, dan tip.
 - Set List bergaya **Tape Rack**: tiap lagu jadi kaset dengan strip warna tier; kaset keluar dari rak saat di-hover/fokus dan saat dipilih; deck kaset di panel detail dengan gulungan yang berputar sesuai tempo lagu selama preview berbunyi. Bintang digambar SVG. Tombol main menjadi "INSERT TAPE & PLAY".
+- Layar **Credits** menjadi *End Credits Roll* gaya film konser: kredit bergulir di atas panggung sambil klip encore *Stage Dive Finale* diputar. Isinya apresiasi untuk tools, stack, dan AI yang membantu pengerjaan game (produser: Lee Khan; code co-written with Claude), daftar band fiktif dari setlist, dan disclosure AI dari `manifest.json`. Tahan Space/mouse = 4×, gamepad A men-toggle 4×, Esc/B kembali.
 - Versi `package.json` 0.2.0 → 0.3.0.
 - Tes unit instrumen diberi batas waktu 20 detik (build mesh penuh ±2.6 detik, tidak punya ruang di suite paralel).
 

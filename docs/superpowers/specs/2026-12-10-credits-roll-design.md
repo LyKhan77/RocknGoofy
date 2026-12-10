@@ -1,7 +1,7 @@
 # Credits "End Credits Roll" (desain singkat)
 
 - **Tanggal:** 2026-12-10
-- **Status:** menunggu persetujuan user
+- **Status:** disetujui user 2026-12-10; diimplementasikan (ikut v0.3.0)
 - **Branch:** `feat/ui-redesign` (ikut rilis 0.3.0 yang belum di-merge)
 - **Mockup:** kanvas "Rock & Goofy UI Redesign Concepts", artboard *Credits B · End Credits Roll* (dipilih user dari 4 konsep)
 

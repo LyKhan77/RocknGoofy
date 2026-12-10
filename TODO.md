@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–6 SELESAI ✅, menunggu review user 🔄 — branch `feat/ui-redesign`, versi 0.3.0)*
+# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–6 + Credits SELESAI ✅, menunggu review user 🔄 — branch `feat/ui-redesign`, versi 0.3.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -69,6 +69,12 @@
 - [x] **6.2** Reduced-motion (Playwright `reducedMotion: 'reduce'`): `#posterStage` tanpa animasi, poster tetap miring (2°) tanpa scale saat hover, kaset tanpa transform (terpilih = outline magenta), gulungan tanpa animasi. Screenshot `t6-rm-boot.png`, `t6-rm-menu.png`, `t6-rm-setlist.png`
 - [x] **6.3** Versi `package.json` 0.3.0; CHANGELOG `[0.3.0] - 2026-12-10`; status spec → diimplementasikan
 
+### Slice 6b — Credits End Roll *(SELESAI ✅ — permintaan user setelah review)*
+- [x] **6b.1** Mockup 4 konsep (Liner Notes, End Credits Roll, Cassette J-Card, Tour Tee) di kanvas artifact; user memilih **B · End Credits Roll**; desain singkat `docs/superpowers/specs/2026-12-10-credits-roll-design.md`, rencana `docs/superpowers/plans/2026-12-10-credits-roll.md`
+- [x] **6b.2** Unit RED → GREEN: `tests/unit/creditsScreen.test.ts` (`uniqueArtists`: 12 band fiktif, urutan setlist, tanpa duplikat)
+- [x] **6b.3** `#creditsScreen` = gulungan 70 s (produser Lee Khan, code co-written with Claude, THE MUSIC / THE STAGE / THE CREW, "If the tools formed a band", band fiktif, disclosure AI dari manifest, penutup); `CreditsScreenView`: preview encore *Stage Dive Finale* loop, tahan Space/mouse = 4×, pad A toggle 4×, Esc/B kembali, berhenti di kartu penutup
+- [x] **6b.4** Verifikasi: tsc 0, unit 99/99, build OK, e2e 1/1; cek manual: play/pause preview tercatat saat masuk/keluar, playbackRate 4 → 1 saat Space ditahan/dilepas; screenshot `c-no-preference-720.png`, `c-695.png`, `c-reduce-720.png`
+
 ### Slice 7 — Review user *(MENUNGGU 🔄)*
 - [ ] **7.1** Play-test user: menu pagar (keyboard / mouse / gamepad), Options, boot Soundcheck, loading lagu, Set List Tape Rack
 - [ ] **7.2** Keputusan merge `feat/ui-redesign` → `main` (lokal), lalu push (belum diminta)
@@ -85,6 +91,7 @@
 | 4 Loading lagu | ✅ | `index.html`, `src/ui/loadingSteps.ts`, `src/ui/screens.ts`, `src/styles/main.css`, `tests/unit/loadingSteps.test.ts` | tsc 0; unit 97/97; build OK; e2e 1/1 | Langkah tampil berurutan (contoh: chart & stems → decode stems) | Panggung 3D terlihat di balik overlay loading (sama seperti sebelumnya) |
 | 5 Tape Rack | ✅ | `index.html`, `src/ui/setlistScreen.ts`, `src/styles/main.css`, `tests/unit/setlistScreen.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 98/98; build OK; e2e 1/1; mutation check `.playing` RED→GREEN | Preview butuh ±1.8 s sampai event `playing` di headless | Meta detail kini "BPM · durasi" (bintang pindah ke SVG di sebelahnya) |
 | 6 QC 0.3.0 | ✅ | `package.json`, `package-lock.json`, `CHANGELOG.md`, `TODO.md`, spec | unit 98/98; build OK; e2e 2/2 berurutan; reduced-motion dicek | — | Gamepad belum punya tes otomatis; review akhir = self-review (tanpa subagent) |
+| 6b Credits Roll | ✅ | `index.html`, `src/ui/creditsScreen.ts`, `src/main.ts`, `src/styles/main.css`, `tests/unit/creditsScreen.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 99/99; build OK; e2e 1/1 | Preview berhenti saat keluar (dicek manual) | Mesh 3D dikredit Genex (Tripo) sesuai manifest; ADR-0008 menyebut Meshy (belum dikonfirmasi) |
 
 ## Catatan terbuka dari fase sebelumnya
 - Lisensi komersial ElevenLabs Music (paket Starter) belum dicek — sebelum rilis publik.
