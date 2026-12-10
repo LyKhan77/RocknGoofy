@@ -198,8 +198,25 @@ canvas {
   width: 100%;
 }
 
-.panel.menuWide {
-  width: min(980px, 94vw);
+/* Options screen (ui-redesign spec §7.1): one column of setting groups */
+.optionsCol {
+  width: min(760px, 94vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.optionsCol > .panel {
+  width: 100%;
+}
+
+#optionsScreen .row + .row,
+#optionsScreen .row + .hint {
+  margin-top: 10px;
+}
+
+#btnOptionsBack {
+  align-self: flex-start;
 }
 
 @media (max-width: 860px) {

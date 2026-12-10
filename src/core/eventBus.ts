@@ -8,6 +8,7 @@ export type ScreenId =
   | 'photo'
   | 'menu'
   | 'setlist'
+  | 'options'
   | 'loading'
   | 'result'
   | 'pad'

@@ -54,6 +54,10 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   });
   expect(clickCheck).toBe(true);
 
+  // Settings live on their own Options screen (ui-redesign spec §7.1)
+  await page.click('#btnOptions');
+  await expect(page.locator('#optionsScreen')).toBeVisible();
+
   // Test Accessibility toggles ("Reduce Flashing", "Reduce Shake", "Subtitles", "Locale")
   await page.click('#btnReduceFlash');
   await expect(page.locator('body')).toHaveClass(/\breduce-flashing\b/);
@@ -63,6 +67,29 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await expect(page.locator('#btnLocale')).toContainText('Lang: ID');
   await page.click('#btnLocale');
   await expect(page.locator('#btnLocale')).toContainText('Lang: EN');
+
+  // Switch quality tiers live without page reload
+  await page.evaluate(() => {
+    (window as unknown as { __noReload?: boolean }).__noReload = true;
+  });
+  for (const tier of ['low', 'medium', 'ultra', 'high', 'auto'] as const) {
+    await page.click(`#qualRow button[data-qual="${tier}"]`);
+    await expect(page.locator(`#qualRow button[data-qual="${tier}"]`)).toHaveClass(/\bsel\b/);
+    await page.waitForTimeout(60);
+  }
+  const stayedAlive = await page.evaluate(
+    () => (window as unknown as { __noReload?: boolean }).__noReload === true,
+  );
+  expect(stayedAlive).toBe(true);
+
+  // Verify Volume sliders persist cleanly
+  await page.locator('#volMusic').fill('65');
+  await page.locator('#volMusic').dispatchEvent('input');
+
+  // Empty backdrop click drops focus to <body>; Esc must still go back
+  await page.mouse.click(4, 4);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible();
 
   // Open Gear & Picks shop: unlock Single-Cut (40P from 50P starter), test NeckSkin & Profile export/import
   await page.click('#btnGear');
@@ -87,20 +114,6 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.click('#btnGearDone');
   await expect(page.locator('#menu')).toBeVisible();
 
-  // Switch quality tiers live without page reload
-  await page.evaluate(() => {
-    (window as unknown as { __noReload?: boolean }).__noReload = true;
-  });
-  for (const tier of ['low', 'medium', 'ultra', 'high', 'auto'] as const) {
-    await page.click(`#qualRow button[data-qual="${tier}"]`);
-    await expect(page.locator(`#qualRow button[data-qual="${tier}"]`)).toHaveClass(/\bsel\b/);
-    await page.waitForTimeout(60);
-  }
-  const stayedAlive = await page.evaluate(
-    () => (window as unknown as { __noReload?: boolean }).__noReload === true,
-  );
-  expect(stayedAlive).toBe(true);
-
   // Verify Credits & AI Disclosure screen reads from manifest.json cleanly
   await page.click('#btnCredits');
   await expect(page.locator('#creditsScreen')).toBeVisible();
@@ -116,10 +129,6 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await expect(page.locator('#btnCalTap')).toBeEnabled();
   await page.click('#btnCalClose');
   await expect(page.locator('#menu')).toBeVisible();
-
-  // Verify Volume sliders persist cleanly
-  await page.locator('#volMusic').fill('65');
-  await page.locator('#volMusic').dispatchEvent('input');
 
   // Set List screen (setlist spec §6.3): own page, tier labels, arrow walk updates detail + loops a preview clip
   await page.click('#btnSetlist');

@@ -9,6 +9,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+Redesign UI (Fase 4, branch `feat/ui-redesign`).
+
+### Added
+- Layar **Options** (`#optionsScreen`): grup Gameplay (difficulty, skema tombol, sync), Video (quality), Audio (volume), Aksesibilitas, Controls. Esc / tombol B / Back kembali ke menu; D-pad menelusuri kontrol dan menggeser slider.
+
+### Changed
+- Setting pindah dari menu utama ke layar Options. Layar Controllers kembali ke Options.
+
 ## [0.2.0] - 2026-12-10
 
 Setlist lagu bawaan (Fase 3, branch `feat/builtin-setlist`). Menunggu QC dengar dan play-test user sebelum merge.

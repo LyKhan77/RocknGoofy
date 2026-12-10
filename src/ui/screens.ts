@@ -26,6 +26,7 @@ export class ScreenManager {
       photo: el('photoScreen'),
       menu: el('menu'),
       setlist: el('setlistScreen'),
+      options: el('optionsScreen'),
       loading: el('loading'),
       result: el('result'),
       pad: el('padScreen'),

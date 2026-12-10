@@ -156,7 +156,7 @@ export class PadScreenView {
       clearInterval(this.timer);
       this.timer = null;
     }
-    this.bus.emit('screen:show', { screen: 'menu' });
+    this.bus.emit('screen:show', { screen: 'options' });
   }
 
   private refreshBinds(): void {

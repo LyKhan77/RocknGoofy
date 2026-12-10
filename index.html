@@ -59,55 +59,77 @@
         <div id="filename"></div>
         <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none">
       </div>
+      <div class="panel accentCyan">
+        <h2>2 &mdash; Band, Gear &amp; Options</h2>
+        <div class="row">
+          <button id="btnBand">Band Lineup</button>
+          <button id="btnGear">Gear &amp; Picks</button>
+          <button id="btnOptions">Options</button>
+          <button id="btnTutorial">Tutorial</button>
+          <button id="btnCalibrate">Calibrate</button>
+          <button id="btnCredits">Credits &amp; AI</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-      <div class="panel accentMagenta">
-        <h2>2 &mdash; Stage, Difficulty &amp; Quality</h2>
+  <!-- ============ OPTIONS ============ -->
+  <div class="screen hidden" id="optionsScreen">
+    <div class="metal" style="font-size:clamp(26px,4.4vw,54px);color:var(--paper);text-shadow:5px 5px 0 #000,-3px 0 0 var(--cyan)">Options</div>
+    <div class="rule"></div>
+    <div class="optionsCol">
+      <div class="panel">
+        <h2>Gameplay</h2>
         <div class="row" id="diffRow">
           <button data-diff="easy">Easy</button>
           <button data-diff="medium" class="sel">Medium</button>
           <button data-diff="hard">Hard</button>
         </div>
-        <div class="row" id="qualRow" style="margin-top:10px">
+        <div class="row" id="schemeRow">
+          <button data-scheme="ergo" class="sel">Two Hands &middot; D F J K L</button>
+          <button data-scheme="classic">One Hand &middot; A S D F Space</button>
+        </div>
+        <div class="row volRow">
+          <label class="volCtrl"><span class="label">Sync</span><input type="range" id="offset" min="-200" max="200" step="5" value="0"><span class="label" id="offsetVal">0 ms</span></label>
+        </div>
+      </div>
+      <div class="panel accentMagenta">
+        <h2>Video</h2>
+        <div class="row" id="qualRow">
           <button data-qual="auto">Auto</button>
           <button data-qual="low">Low</button>
           <button data-qual="medium">Med</button>
           <button data-qual="high">High</button>
           <button data-qual="ultra">Ultra</button>
         </div>
-        <div class="hint" id="qualHint" style="margin-top:8px">Auto adapts resolution and graphics tier cleanly without reloading.</div>
+        <div class="hint" id="qualHint">Auto adapts resolution and graphics tier cleanly without reloading.</div>
       </div>
-    </div>
-
-    <div class="panel accentCyan menuWide">
-      <h2>3 &mdash; Band, Controls &amp; Accessibility</h2>
-      <div class="row">
-        <button id="btnBand">Band Lineup</button>
-        <button id="btnGear">Gear &amp; Picks</button>
-        <button id="btnPad">Controllers</button>
-        <button id="btnTutorial">Tutorial</button>
-        <button id="btnCalibrate">Calibrate</button>
-        <button id="btnCredits">Credits &amp; AI</button>
+      <div class="panel accentCyan">
+        <h2>Audio</h2>
+        <div class="row volRow">
+          <label class="volCtrl"><span class="label">Music</span><input type="range" id="volMusic" min="0" max="100" step="5" value="78"></label>
+          <label class="volCtrl"><span class="label">SFX</span><input type="range" id="volSfx" min="0" max="100" step="5" value="75"></label>
+          <label class="volCtrl"><span class="label">Voice</span><input type="range" id="volVoice" min="0" max="100" step="5" value="88"></label>
+        </div>
       </div>
-      <div class="row" id="schemeRow" style="margin-top:10px">
-        <button data-scheme="ergo" class="sel">Two Hands &middot; D F J K L</button>
-        <button data-scheme="classic">One Hand &middot; A S D F Space</button>
+      <div class="panel">
+        <h2>Accessibility</h2>
+        <div class="row" id="a11yRow">
+          <button id="btnReduceFlash" aria-pressed="false">Reduce Flashing: Off</button>
+          <button id="btnReduceShake" aria-pressed="false">Reduce Shake: Off</button>
+          <button id="btnSubtitles">Subtitles: Normal</button>
+          <button id="btnLocale">Lang: EN</button>
+        </div>
       </div>
-      <div class="row" id="a11yRow" style="margin-top:10px">
-        <button id="btnReduceFlash" aria-pressed="false">Reduce Flashing: Off</button>
-        <button id="btnReduceShake" aria-pressed="false">Reduce Shake: Off</button>
-        <button id="btnSubtitles">Subtitles: Normal</button>
-        <button id="btnLocale">Lang: EN</button>
+      <div class="panel accentMagenta">
+        <h2>Controls</h2>
+        <div class="row"><button id="btnPad">Controllers</button></div>
+        <div class="hint">
+          Hold through glowing tails on sustain notes &middot; Push the Amp Dial to <b>10+</b> for <b>OVERDRIVE (2x Mult + Lightning)</b><br>
+          <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; 5 unique gem shapes per lane (<kbd>&#9679;</kbd> <kbd>&#9650;</kbd> <kbd>&#9632;</kbd> <kbd>&#9670;</kbd> <kbd>&#9733;</kbd>)
+        </div>
       </div>
-      <div class="row volRow" style="margin-top:8px">
-        <label class="volCtrl"><span class="label">Music</span><input type="range" id="volMusic" min="0" max="100" step="5" value="78"></label>
-        <label class="volCtrl"><span class="label">SFX</span><input type="range" id="volSfx" min="0" max="100" step="5" value="75"></label>
-        <label class="volCtrl"><span class="label">Voice</span><input type="range" id="volVoice" min="0" max="100" step="5" value="88"></label>
-        <label class="volCtrl"><span class="label">Sync</span><input type="range" id="offset" min="-200" max="200" step="5" value="0"><span class="label" id="offsetVal">0 ms</span></label>
-      </div>
-      <div class="hint" style="margin-top:8px">
-        Hold through glowing tails on sustain notes &middot; Push the Amp Dial to <b>10+</b> for <b>OVERDRIVE (2x Mult + Lightning)</b><br>
-        <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; 5 unique gem shapes per lane (<kbd>&#9679;</kbd> <kbd>&#9650;</kbd> <kbd>&#9632;</kbd> <kbd>&#9670;</kbd> <kbd>&#9733;</kbd>)
-      </div>
+      <button class="primary" id="btnOptionsBack">Back</button>
     </div>
   </div>
 
