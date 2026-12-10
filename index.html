@@ -329,9 +329,13 @@
 
   <!-- ============ LOADING ============ -->
   <div class="screen hidden" id="loading">
-    <div class="metal" style="font-size:clamp(28px,4.5vw,52px);color:var(--volt);text-shadow:5px 5px 0 #000">Charting the Riff</div>
-    <div id="barOuter"><div id="barFill"></div></div>
-    <div id="loadTxt">Decoding&hellip;</div>
+    <div class="bootCol">
+      <h1 class="bootTitle">CHARTING THE RIFF</h1>
+      <ul id="loadSteps" aria-hidden="true"></ul>
+      <div id="barOuter"><div id="barFill"></div></div>
+      <div id="loadTxt" class="srOnly" role="status">Decoding&hellip;</div>
+      <p class="bootTip"><b>TIP</b> <span id="loadTip"></span></p>
+    </div>
   </div>
 
   <!-- ============ HUD ============ -->

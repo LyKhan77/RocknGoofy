@@ -2,6 +2,8 @@ import type { DifficultyName, KeyScheme, QualityMode } from '../core/config';
 import type { EventBus, ScreenId } from '../core/eventBus';
 import { getLocale, t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
+import { pushLoadingStep } from './loadingSteps';
+import { randomTip } from './tips';
 
 function el(id: string): HTMLElement {
   const node = document.getElementById(id);
@@ -20,6 +22,7 @@ export class ScreenManager {
   private readonly barFill = el('barFill');
   private readonly loadTxt = el('loadTxt');
   private readonly fileNameEl = el('filename');
+  private loadSteps: string[] = [];
 
   constructor(private readonly store: GameState, private readonly bus: EventBus) {
     this.screens = {
@@ -43,13 +46,22 @@ export class ScreenManager {
     this.syncVolumeSliders();
     this.syncOffsetSlider();
 
-    bus.on('screen:show', ({ screen }) => this.show(screen));
+    bus.on('screen:show', ({ screen }) => {
+      if (screen === 'loading') {
+        this.loadSteps = [];
+        this.renderLoadSteps();
+        el('loadTip').textContent = randomTip();
+      }
+      this.show(screen);
+    });
     bus.on('accessibility:updated', () => this.syncAccessibilityButtons());
     bus.on('volumes:updated', () => this.syncVolumeSliders());
     bus.on('action:applyCalibration', () => this.syncOffsetSlider());
     bus.on('loading:progress', ({ text, pct }) => {
       this.loadTxt.textContent = text;
       this.barFill.style.width = `${pct.toFixed(1)}%`;
+      this.loadSteps = pushLoadingStep(this.loadSteps, text);
+      this.renderLoadSteps();
     });
     bus.on('result:show', ({ title, color, shadow, subtitle, grade, picksEarned, peakCrowdStage }) => {
       const resTitle = el('resTitle');
@@ -65,6 +77,19 @@ export class ScreenManager {
     blurActiveButton();
     for (const node of Object.values(this.screens)) node.classList.add('hidden');
     if (screen) this.screens[screen].classList.remove('hidden');
+  }
+
+  /** Previous steps read as done, the newest as active (same rows as the boot Soundcheck). */
+  private renderLoadSteps(): void {
+    const last = this.loadSteps.length - 1;
+    el('loadSteps').replaceChildren(
+      ...this.loadSteps.map((text, i) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        li.dataset.status = i === last ? 'active' : 'done';
+        return li;
+      }),
+    );
   }
 
   private fillResults(grade?: string, picksEarned?: number, peakCrowdStage?: 1 | 2 | 3 | 4 | 5): void {

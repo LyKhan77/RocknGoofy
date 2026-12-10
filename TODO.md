@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–3 SELESAI ✅, Slice 4 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
+# TODO.md — Rock-n-Goofy: Redesign UI *(FASE 4 — Slice 1–4 SELESAI ✅, Slice 5 berikutnya 🔄 — branch `feat/ui-redesign`, target versi 0.3.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -51,10 +51,13 @@
 - [x] **3.6** e2e: boot tampil, gate aktif, semua baris selesai, Space → Photosensitivity; `errors` tetap `[]`
 - [x] **3.7** Ukur (vite preview, headless Chromium): RTX 3050 gate 9.2 s (start halaman 6.8 s, props +2.3 s, shader 0.13 s); SwiftShader 11.8 s. Preload SFX dimulai sejak awal (sebelumnya berurutan, +5 s). Screenshot `t3-boot-early.png`, `t3-boot-ready.png`, `t3-boot-695.png`
 
-### Slice 4 — Loading lagu gaya Soundcheck *(BERIKUTNYA 🔄)*
-- [ ] `pushLoadingStep` (+ unit), `#loadSteps`, meter LED, tips
+### Slice 4 — Loading lagu gaya Soundcheck *(SELESAI ✅)*
+- [x] **4.1** Unit RED → GREEN: `tests/unit/loadingSteps.test.ts` (`pushLoadingStep`)
+- [x] **4.2** `src/ui/loadingSteps.ts`; `#loading` = judul "CHARTING THE RIFF", `#loadSteps`, meter LED bersegmen (`#barFill`), `#loadTxt` jadi `.srOnly` + `role="status"`, tip `randomTip()`
+- [x] **4.3** `ScreenManager`: daftar langkah di-reset tiap layar loading tampil; teks baru → baris sebelumnya selesai, baris terbaru aktif. `session.ts` tidak diubah
+- [x] **4.4** Verifikasi: tsc 0, unit 97/97, build OK, e2e 1/1 (37.4 s); screenshot `t4-loading.png`
 
-### Slice 5 — Set List Tape Rack *(BELUM)*
+### Slice 5 — Set List Tape Rack *(BERIKUTNYA 🔄)*
 - [ ] `reelDuration` (+ unit), kaset per tier, eject hover, deck + gulungan BPM, e2e `.playing` berhenti saat keluar
 
 ### Slice 6 — QC + rilis 0.3.0 *(BELUM)*
@@ -69,8 +72,8 @@
 | 1 Options | ✅ | `index.html`, `src/ui/optionsScreen.ts`, `src/core/eventBus.ts`, `src/ui/screens.ts`, `src/ui/padScreen.ts`, `src/main.ts`, `src/styles/main.css`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 88/88; build OK; e2e 1/1 | Options di 1036×695 perlu scroll ke grup Controls/Back (Esc/B tetap jalan) | Menu lama masih tampil sampai Slice 2 |
 | 2 Menu Fence | ✅ | `index.html`, `src/ui/menuFence.ts`, `src/styles/menuFence.css`, `src/styles/main.css`, `src/render/director.ts`, `src/ui/screens.ts`, `src/ui/setlistScreen.ts`, `src/main.ts`, `tests/unit/{menuFence,director,instruments}.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 92/92; build OK; e2e 1/1 (35.8 s) | Pagar di 32% tinggi layar (16:9); 43% di 1036×695 | Layar Band ikut memakai shot menu; `instruments.test` diberi timeout 20 s (flaky lama) |
 | 3 Boot | ✅ | `index.html`, `src/ui/bootTasks.ts`, `src/ui/bootScreen.ts`, `src/ui/tips.ts`, `src/venue/props.ts`, `src/venue/stage.ts`, `src/audio/context.ts`, `src/core/eventBus.ts`, `src/ui/screens.ts`, `src/main.ts`, `src/styles/main.css`, `tests/unit/bootTasks.test.ts`, `tests/e2e/smoke.spec.ts` | tsc 0; unit 96/96; build OK; e2e 1/1 (39.1 s), console error 0 | Gate 9.2 s di RTX 3050 (6.8 s di antaranya start JS halaman) | Start JS 6.8 s belum dioptimasi (di luar scope); gate muncul tiap muat halaman |
-| 4 Loading lagu | 🔄 | — | — | — | — |
-| 5 Tape Rack | ⏳ | — | — | — | — |
+| 4 Loading lagu | ✅ | `index.html`, `src/ui/loadingSteps.ts`, `src/ui/screens.ts`, `src/styles/main.css`, `tests/unit/loadingSteps.test.ts` | tsc 0; unit 97/97; build OK; e2e 1/1 | Langkah tampil berurutan (contoh: chart & stems → decode stems) | Panggung 3D terlihat di balik overlay loading (sama seperti sebelumnya) |
+| 5 Tape Rack | 🔄 | — | — | — | — |
 | 6 QC 0.3.0 | ⏳ | — | — | — | — |
 
 ## Catatan terbuka dari fase sebelumnya

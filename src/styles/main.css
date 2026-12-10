@@ -708,6 +708,10 @@ kbd {
   }
 }
 
+#loading .bootTitle {
+  font-size: clamp(40px, 8vh, 64px);
+}
+
 #barOuter {
   width: min(520px, 82vw);
   height: 24px;
@@ -720,16 +724,18 @@ kbd {
 #barFill {
   height: 100%;
   width: 0%;
-  background: repeating-linear-gradient(-45deg, var(--volt) 0 12px, var(--magenta) 12px 24px);
+  /* LED meter segments, same language as the boot Soundcheck meter */
+  background: repeating-linear-gradient(90deg, var(--volt) 0 22px, transparent 22px 27px);
   transition: width 90ms linear;
 }
 
-#loadTxt {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.24em;
-  color: var(--cyan);
-  text-transform: uppercase;
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- HUD (Corners & Edges Only — Never Covers Highway) ---------- */
