@@ -1,0 +1,43 @@
+# Changelog
+
+Semua perubahan penting pada Rock-n-Goofy dicatat di sini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan versi mengikuti [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `MAJOR.MINOR.PATCH`.
+- **PATCH** (`0.x.Y`): perbaikan bug, penyetelan, aset diganti tanpa fitur baru.
+- **MINOR** (`0.X.0`): fitur atau konten baru yang kompatibel dengan save lama.
+- **MAJOR** (`X.0.0`): perubahan yang memutus kompatibilitas save atau rilis 1.0.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-10
+
+Setlist lagu bawaan (Fase 3, branch `feat/builtin-setlist`). Menunggu QC dengar dan play-test user sebelum merge.
+
+### Added
+- Setlist lagu bawaan: konfigurasi 12 lagu original baru (`scripts/audio/setlist.json`) dan pipeline offline `scripts/audio/build_song.py` (ElevenLabs Music → Demucs → OGG → chart grid-snap).
+- 12 lagu original baru (total 13 dengan *Voltage Overload*), masing-masing dengan stem backing/guitar, chart Easy/Medium/Hard, dan klip preview: Warm-up *Garage Day Parade*, *Fuzzbeard Lullaby*, *Stompbox Boogie*, *Neon Highway*; Main *Voltage Overload*, *Sunburn Surf Patrol*, *Skate Ramp Riot*, *Checkerboard Chaos*, *Funky Fuzz Machine*; Headliner *Sakura Overdrive*, *Mosh Pit Meteor*, *Shred Tornado*; Encore *Stage Dive Finale*.
+- Katalog lagu bawaan punya `tier` (Warm-up / Main Set / Headliner / Encore) dan `stars` (1–3).
+- Layar **Rock & Goofy Set List** (`#setlistScreen`): daftar lagu per tier (judul, band, BPM, bintang) dan panel detail (durasi, jumlah not per difficulty, pilihan difficulty, Play/Back). Navigasi panah, D-pad, tombol A untuk main, tombol B / Esc untuk kembali.
+- Preview lagu: klip 20 detik bagian paling keras tiap lagu (`preview.ogg`) diputar loop saat lagu dipilih.
+- Pipeline: perintah `preview <id>`, cek kebocoran vokal (`check_vocals`, override `--allow-vocals`), dan `scripts/audio/register_songs.py` (manifest + katalog dari `setlist.json`).
+- Gamepad: tombol B (indeks 1) mengirim `input:padBack` di luar gameplay.
+
+### Changed
+- Versi `package.json` 0.1.0 → 0.2.0.
+- Tes e2e smoke memakai batas waktu 60 detik.
+- Tombol tunggal *Voltage Overload* di menu diganti tombol Set List yang membuka layar Set List.
+- Layar credits menyebut setlist original, bukan satu lagu.
+
+## [0.1.0] - 2026-12-03
+
+Baseline sebelum changelog dibuat (Fase 1 + Fase 2, merge `a961ff6`).
+
+### Added
+- Gameplay rhythm 5 lane dengan Easy/Medium/Hard, hold, chord, Overdrive, AMP-TO-11 dial 3D.
+- Lagu original *Voltage Overload* (ElevenLabs + Demucs, chart tulis tangan), Demo Riff, Custom Song dengan auto-chart lokal.
+- Venue festival, crowd, lighting Anime PBR/Cel + IBL, 7 instrumen procedural.
+- Karakter Hybrid PBR: body loft procedural 5 body type, outfit 3 segmen (10 TOP, 8 BOTTOM, 7 FEET), Character Creator Layout A dengan navigasi keyboard/gamepad.
+- Kalibrasi latency, rebinding tombol, dukungan gamepad, shop gear, layar credits dengan disclosure AI.
+
+### Fixed
+- Ukuran gitar tidak lagi berubah mengikuti Body Type.

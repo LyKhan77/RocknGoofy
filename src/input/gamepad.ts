@@ -138,6 +138,7 @@ export class GamepadManager {
         this.bus.emit('input:padNav', { dx: i === 14 ? -1 : i === 15 ? 1 : 0, dy: i === 12 ? -1 : i === 13 ? 1 : 0 });
       }
       if (now[i] && i === 0 && this.store.phase !== 'play') this.bus.emit('input:padConfirm');
+      if (now[i] && i === 1 && this.store.phase !== 'play') this.bus.emit('input:padBack');
       const lane = this.binds.padMap[i];
       if (lane === undefined) continue;
       if (now[i]) {

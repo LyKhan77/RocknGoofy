@@ -25,6 +25,7 @@ export class ScreenManager {
     this.screens = {
       photo: el('photoScreen'),
       menu: el('menu'),
+      setlist: el('setlistScreen'),
       loading: el('loading'),
       result: el('result'),
       pad: el('padScreen'),
@@ -143,11 +144,6 @@ export class ScreenManager {
       this.bus.emit('action:loadFile', { file });
     };
 
-    el('btnSongMain').onclick = () => {
-      blurActiveButton();
-      this.bus.emit('audio:uiClick');
-      this.bus.emit('action:startBuiltinSong', { songId: 'voltage-overload' });
-    };
     el('btnDemo').onclick = () => {
       blurActiveButton();
       this.bus.emit('audio:uiClick');
