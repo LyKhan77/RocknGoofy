@@ -1,12 +1,16 @@
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import chartRaw from '../../public/assets/songs/voltage-overload/chart.json';
 import { BUILTIN_SONGS, hydrateChartNotes, validateSongChart } from '../../src/audio/songCatalog';
+
+const chartFiles = import.meta.glob('../../public/assets/songs/*/chart.json', { eager: true, import: 'default' });
+const stemFiles = new Set(Object.keys(import.meta.glob('../../public/assets/songs/*/*.ogg')));
 
 describe('Built-in Song Catalog & Hand-Authored Chart', () => {
   it('validates voltage-overload chart.json on disk with sorted notes across Easy/Medium/Hard', () => {
     const chart = validateSongChart(chartRaw);
     expect(chart).not.toBeNull();
-    expect(chart!.id).toBe(BUILTIN_SONGS[0].id);
+    expect(chart!.id).toBe('voltage-overload');
     expect(chart!.bpm).toBe(148);
     expect(chart!.tracks.backing).toBe('/assets/songs/voltage-overload/backing.ogg');
     expect(chart!.tracks.guitar).toBe('/assets/songs/voltage-overload/guitar.ogg');
@@ -24,6 +28,40 @@ describe('Built-in Song Catalog & Hand-Authored Chart', () => {
     }
     expect(chart!.difficulties.medium.length).toBeGreaterThan(chart!.difficulties.easy.length);
     expect(chart!.difficulties.hard.length).toBeGreaterThan(chart!.difficulties.medium.length);
+  });
+
+  it('every builtin song has a valid chart and stems on disk', () => {
+    for (const meta of BUILTIN_SONGS) {
+      const chartPath = '../../public/' + meta.chartUrl.replace(/^\.\//, '');
+      expect(chartFiles[chartPath], chartPath).toBeDefined();
+      const chart = validateSongChart(chartFiles[chartPath]);
+      expect(chart, meta.id).not.toBeNull();
+      expect(chart!.id).toBe(meta.id);
+      expect(chart!.bpm).toBe(meta.bpm);
+      for (const track of [chart!.tracks.backing, chart!.tracks.guitar]) {
+        expect(stemFiles.has('../../public' + track), track).toBe(true);
+      }
+      for (const diff of ['easy', 'medium', 'hard'] as const) {
+        const notes = chart!.difficulties[diff];
+        expect(notes.length, `${meta.id} ${diff}`).toBeGreaterThan(0);
+        notes.forEach((n, i) => {
+          expect(n.l).toBeGreaterThanOrEqual(0);
+          expect(n.l).toBeLessThanOrEqual(4);
+          expect(n.t).toBeGreaterThanOrEqual(1.5);
+          expect(n.t + (n.d ?? 0)).toBeLessThanOrEqual(chart!.durationSec);
+          if (i > 0) expect(n.t).toBeGreaterThanOrEqual(notes[i - 1].t);
+        });
+      }
+    }
+  });
+
+  it('setlist order follows tiers', () => {
+    const order = ['warmup', 'main', 'headliner', 'encore'];
+    const ranks = BUILTIN_SONGS.map((s) => order.indexOf(s.tier));
+    expect(ranks.every((r) => r >= 0)).toBe(true);
+    ranks.forEach((r, i) => {
+      if (i > 0) expect(r).toBeGreaterThanOrEqual(ranks[i - 1]);
+    });
   });
 
   it('rejects malformed song chart payloads at trust boundary', () => {

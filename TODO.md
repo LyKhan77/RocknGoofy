@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Setlist Lagu Bawaan *(FASE 3 — Slice 1 berjalan 🔄 — branch `feat/builtin-setlist`)*
+# TODO.md — Rock-n-Goofy: Setlist Lagu Bawaan *(FASE 3 — Slice 1–2 SELESAI ✅, Slice 3 berjalan 🔄 — branch `feat/builtin-setlist`)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -35,16 +35,16 @@
 
 ## Task List (5 Slice)
 
-### Slice 1 — Pipeline script + konfigurasi setlist *(BERJALAN 🔄)*
-- [ ] **1.1** `scripts/audio/setlist.json` (12 lagu)
-- [ ] **1.2** `scripts/audio/build_song.py` self-test RED → GREEN (7 tes)
-- [ ] **1.3** Subcommand `generate` / `build`, `TARGET_LUFS` dari *Voltage Overload*
-- [ ] **1.4** `docs/audio/prompts/setlist-v1.md`
+### Slice 1 — Pipeline script + konfigurasi setlist *(SELESAI ✅ — commit `2d388f0`)*
+- [x] **1.1** `scripts/audio/setlist.json` (12 lagu)
+- [x] **1.2** `scripts/audio/build_song.py` self-test RED → GREEN (kini 8 tes)
+- [x] **1.3** Subcommand `generate` / `build`; `TARGET_LUFS = -12.2` (terukur dari *Voltage Overload*). Validasi 0 kredit pada mix *Voltage Overload*: 147.999 BPM, serangan drum vs grid median −0.6 ms.
+- [x] **1.4** `docs/audio/prompts/setlist-v1.md`
 
-### Slice 2 — Lagu #1 *Garage Day Parade* + katalog
-- [ ] **2.1** Unit test katalog semua lagu (RED)
-- [ ] **2.2** Generate + QC dengar user + build
-- [ ] **2.3** `BUILTIN_SONGS` (`tier`, `stars`), manifest, credit-ledger
+### Slice 2 — Lagu #1 *Garage Day Parade* + katalog *(SELESAI ✅, QC dengar user digabung ke checkpoint 3.4)*
+- [x] **2.1** Unit test katalog semua lagu (RED: `tier` belum ada → GREEN). Mutasi: stem dihapus → test gagal.
+- [x] **2.2** Generate (1.350 kredit, 1:48) + build: 119.999 BPM; Easy 202 / Medium 403 / Hard 458 not. Bug ditemukan: gap `DIFF` membuat Medium < Easy → gap chart sendiri 0.42/0.19/0.12 s (tes `test_difficulty_density_order` RED → GREEN).
+- [x] **2.3** `BUILTIN_SONGS` (`tier`, `stars`), manifest (34 aset OK), credit-ledger
 
 ### Slice 3 — Daftar setlist di menu
 - [ ] **3.1** E2E RED → `#setlist` + navigasi keyboard/gamepad GREEN
@@ -67,9 +67,9 @@
 
 | Slice | Fokus | Status | File Utama | Bukti Verifikasi | Metrik / Catatan |
 |---|---|---|---|---|---|
-| **Slice 1** | Pipeline + setlist.json | `IN PROGRESS 🔄` | `scripts/audio/*` | — | — |
-| **Slice 2** | Lagu #1 + katalog | `TODO` | `songCatalog.ts`, `manifest.json` | — | — |
-| **Slice 3** | Menu setlist | `TODO` | `index.html`, `screens.ts`, `main.css` | — | — |
+| **Slice 1** | Pipeline + setlist.json | `DONE ✅` | `scripts/audio/*` | Commit `2d388f0`; self-test 7/7 | Demucs ±1 menit/lagu (CPU) |
+| **Slice 2** | Lagu #1 + katalog | `DONE ✅` | `songCatalog.ts`, `manifest.json`, `build_song.py` | `vitest songCatalog` 4/4, `npm run build` OK, self-test 8/8 | 1.350 kredit untuk 1:48 (±750/menit). Counter kredit ElevenLabs telat beberapa menit. |
+| **Slice 3** | Menu setlist | `IN PROGRESS 🔄` | `index.html`, `screens.ts`, `main.css` | — | — |
 | **Slice 4** | Batch 11 lagu | `BLOCKED (user)` | `public/assets/songs/*` | — | — |
 | **Slice 5** | Verifikasi + rilis | `TODO` | `CHANGELOG.md`, `package.json` | — | — |
 

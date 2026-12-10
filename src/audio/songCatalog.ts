@@ -31,9 +31,24 @@ export interface BuiltinSongMeta {
   bpm: number;
   chartUrl: string;
   isHandAuthored: boolean;
+  /** Setlist section; BUILTIN_SONGS is ordered warmup → main → headliner → encore. */
+  tier: 'warmup' | 'main' | 'headliner' | 'encore';
+  stars: 1 | 2 | 3;
 }
 
+export type SongTier = BuiltinSongMeta['tier'];
+
 export const BUILTIN_SONGS: readonly BuiltinSongMeta[] = [
+  {
+    id: 'garage-day-parade',
+    title: 'Garage Day Parade',
+    artist: 'The Tin Can Kids',
+    bpm: 120,
+    chartUrl: './assets/songs/garage-day-parade/chart.json',
+    isHandAuthored: true,
+    tier: 'warmup',
+    stars: 1,
+  },
   {
     id: 'voltage-overload',
     title: 'Voltage Overload',
@@ -41,6 +56,8 @@ export const BUILTIN_SONGS: readonly BuiltinSongMeta[] = [
     bpm: 148,
     chartUrl: './assets/songs/voltage-overload/chart.json',
     isHandAuthored: true,
+    tier: 'main',
+    stars: 2,
   },
 ];
 

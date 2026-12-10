@@ -33,11 +33,13 @@ SR = 22050
 ONSET_WIN = 512
 ONSET_HOP = 64
 CHART_START = 1.5
-# Copied from src/core/config.ts DIFF: (gap, sustain, chords, maxSus)
+# (min gap s, sustain, chords, maxSus). sustain/chords/maxSus copied from src/core/config.ts DIFF.
+# Gaps differ from DIFF.gap (runtime auto-chart): with 0.32 s, medium cannot use 8ths at 120 BPM and
+# ends up sparser than easy. 0.19 s allows 8ths up to ~157 BPM, like the Voltage Overload hand chart.
 DIFF = {
     'easy': (0.42, False, False, 0.0),
-    'medium': (0.32, True, False, 1.4),
-    'hard': (0.17, True, True, 2.2),
+    'medium': (0.19, True, False, 1.4),
+    'hard': (0.12, True, True, 2.2),
 }
 
 
@@ -273,14 +275,14 @@ def generate(song_id: str) -> int:
     except urllib.error.HTTPError as e:
         print(f'ElevenLabs HTTP {e.code}: {e.read()[:500].decode(errors="replace")}')
         return 1
-    used = _credits(key) - before
     out = work / 'raw.mp3'
     n = 2
     while out.exists():
         out = work / f'raw-try{n}.mp3'
         n += 1
     out.write_bytes(audio)
-    print(f'saved {out.relative_to(ROOT)} ({len(audio) / 1e6:.2f} MB), credits used: {used}')
+    # The usage counter lags minutes behind music generation: log the start value, diff it later.
+    print(f'saved {out.relative_to(ROOT)} ({len(audio) / 1e6:.2f} MB); credit counter before: {before}')
     return 0
 
 
@@ -454,6 +456,14 @@ def test_gaps() -> None:
         if not sustain:
             assert all('d' not in n for n in notes), diff
         assert all(n.get('d', 0) <= max_sus for n in notes), diff
+
+
+def test_difficulty_density_order() -> None:
+    rng = np.random.default_rng(5)
+    onsets = [Onset(t=2 + k * 0.25, strength=float(rng.uniform(0.1, 1)), pitch_hz=float(rng.uniform(80, 900)),
+                    sustain=0.0, beat=k / 2) for k in range(240)]
+    counts = [len(build_difficulty(onsets, d, 120)) for d in ('easy', 'medium', 'hard')]
+    assert counts[0] < counts[1] < counts[2], counts
 
 
 def test_stem_balance() -> None:

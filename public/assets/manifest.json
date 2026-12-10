@@ -130,6 +130,57 @@
       }
     },
     {
+      "id": "song.garage-day-parade.backing",
+      "file": "songs/garage-day-parade/backing.ogg",
+      "kind": "audio",
+      "bytes": 2115583,
+      "provenance": {
+        "source": "elevenlabs-music+demucs-htdemucs_6s",
+        "prompt": "scripts/audio/setlist.json",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "song.garage-day-parade.guitar",
+      "file": "songs/garage-day-parade/guitar.ogg",
+      "kind": "audio",
+      "bytes": 2045353,
+      "provenance": {
+        "source": "elevenlabs-music+demucs-htdemucs_6s",
+        "prompt": "scripts/audio/setlist.json",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Starter",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "song.garage-day-parade.chart",
+      "file": "songs/garage-day-parade/chart.json",
+      "kind": "chart",
+      "bytes": 20457,
+      "provenance": {
+        "source": "build_song.py-grid-snap",
+        "prompt": "scripts/audio/setlist.json",
+        "date": "2026-12-10",
+        "license": "Project original",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-10"
+      }
+    },
+    {
       "id": "audio.sfx.amp-blown",
       "file": "audio/sfx/amp-blown.ogg",
       "kind": "audio",

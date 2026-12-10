@@ -11,6 +11,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ### Added
 - Setlist lagu bawaan: konfigurasi 12 lagu original baru (`scripts/audio/setlist.json`) dan pipeline offline `scripts/audio/build_song.py` (ElevenLabs Music → Demucs → OGG → chart grid-snap).
+- Lagu *Garage Day Parade* (The Tin Can Kids, 120 BPM, Warm-up) dengan stem backing/guitar dan chart Easy/Medium/Hard.
+- Katalog lagu bawaan punya `tier` (Warm-up / Main Set / Headliner / Encore) dan `stars` (1–3).
 
 ## [0.1.0] - 2026-12-03
 
