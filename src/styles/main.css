@@ -1,4 +1,5 @@
 @import '../ui/tokens.css';
+@import './menuFence.css';
 
 * {
   box-sizing: border-box;
@@ -89,80 +90,6 @@ canvas {
   }
 }
 
-/* ---------- Heavy-Metal Band Header & Animated Chrome Logo ---------- */
-.brandHeader {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-#title {
-  position: relative;
-  font-size: clamp(36px, 6.2vw, 82px);
-  letter-spacing: 0.04em;
-  color: var(--paper);
-  text-shadow:
-    5px 5px 0 #000000,
-    -3px -2px 0 var(--magenta),
-    0 0 26px rgba(255, 46, 147, 0.45);
-  padding: 2px 12px;
-}
-
-#title span {
-  color: var(--volt);
-  text-shadow:
-    5px 5px 0 #000000,
-    3px 0 0 var(--danger),
-    0 0 22px rgba(255, 230, 0, 0.55);
-}
-
-.subtitleStrip {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 14px;
-  background: #000000;
-  border: 2px solid var(--volt);
-  box-shadow: var(--shadow-sm);
-  transform: skewX(-7deg);
-}
-
-#subtitle {
-  font-size: clamp(11px, 1.35vw, 14px);
-  font-weight: 800;
-  letter-spacing: 0.28em;
-  color: var(--paper);
-  text-transform: uppercase;
-}
-
-/* Animated 5-bar metallic band equalizer */
-.eqBars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 15px;
-}
-
-.eqBars i {
-  display: block;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg, var(--volt), var(--magenta));
-  transform-origin: bottom;
-  animation: eqBounce 0.72s ease-in-out infinite alternate;
-}
-
-.eqBars i:nth-child(2) { animation-delay: 0.14s; animation-duration: 0.56s; }
-.eqBars i:nth-child(3) { animation-delay: 0.28s; animation-duration: 0.84s; }
-.eqBars i:nth-child(4) { animation-delay: 0.08s; animation-duration: 0.62s; }
-.eqBars i:nth-child(5) { animation-delay: 0.22s; animation-duration: 0.76s; }
-
-@keyframes eqBounce {
-  0% { transform: scaleY(0.22); }
-  100% { transform: scaleY(1); }
-}
-
 /* Diagonal heavy-metal hazard tape divider */
 .rule {
   width: min(980px, 92vw);
@@ -176,36 +103,25 @@ canvas {
   box-shadow: var(--shadow-sm);
 }
 
-#menu {
-  gap: 9px;
-  padding-top: 10px;
-  padding-bottom: 14px;
+/* Options screen (ui-redesign spec §7.1): one column of setting groups */
+.optionsCol {
+  width: min(760px, 94vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-#menu .panel {
-  padding: 10px 18px;
-}
-
-.menuGrid {
-  width: min(980px, 94vw);
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 14px;
-  align-items: stretch;
-}
-
-.menuGrid > .panel {
+.optionsCol > .panel {
   width: 100%;
 }
 
-.panel.menuWide {
-  width: min(980px, 94vw);
+#optionsScreen .row + .row,
+#optionsScreen .row + .hint {
+  margin-top: 10px;
 }
 
-@media (max-width: 860px) {
-  .menuGrid {
-    grid-template-columns: 1fr;
-  }
+#btnOptionsBack {
+  align-self: flex-start;
 }
 
 /* ---------- Neobrutalist Amp-Chassis Panels ---------- */
@@ -360,18 +276,6 @@ button:disabled {
 }
 
 /* ---------- Set List screen (setlist spec §6.3) ---------- */
-#btnSetlist {
-  width: 100%;
-  min-height: 52px;
-  font-size: 20px;
-  margin-bottom: 10px;
-}
-
-#setlistCount {
-  font-size: 14px;
-  opacity: 0.75;
-}
-
 .setlistGrid {
   width: min(1040px, 94vw);
   display: grid;
@@ -390,16 +294,170 @@ button:disabled {
   }
 }
 
+/* ---------- Set List "Tape Rack" (ui-redesign spec §7.5) ---------- */
+#setlistScreen [data-tier='warmup'] {
+  --tier: var(--cyan);
+}
+
+#setlistScreen [data-tier='main'] {
+  --tier: var(--volt);
+}
+
+#setlistScreen [data-tier='headliner'] {
+  --tier: var(--magenta);
+}
+
+#setlistScreen [data-tier='encore'] {
+  --tier: var(--danger);
+}
+
+/* The rack: dark slots with a wood edge; right padding leaves room for an ejected tape */
 #setlist {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   max-height: min(560px, 60vh);
   overflow-y: auto;
-  padding: 4px 10px 8px 4px;
+  overflow-x: hidden;
+  padding: 8px 64px 10px 0;
+  background: var(--ink);
+  border-left: 8px solid #3a2a1c;
+  box-shadow: inset 0 0 0 3px #000;
   scrollbar-color: var(--chrome-dark) transparent;
 }
 
+.setTier {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0 10px;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--tier, var(--volt));
+}
+
+.setTier::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--tier, var(--volt));
+  opacity: 0.4;
+}
+
+.setTier:first-child {
+  margin-top: 0;
+}
+
+#setlist .setSong,
+#setlist .setSong:hover,
+#setlist .setSong:active {
+  color: var(--ink);
+  border: 3px solid #000;
+  border-radius: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+#setlist .setSong {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  align-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 12px 4px 24px;
+  text-align: left;
+  background: var(--paper);
+  box-shadow: none;
+  transform: none;
+  transition:
+    transform 240ms cubic-bezier(0.2, 1.5, 0.4, 1),
+    box-shadow 240ms ease;
+}
+
+/* Tier stripe on the tape spine, square-cornered with its own ink edge */
+#setlist .setSong::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: var(--tier);
+  border-right: 3px solid #000;
+}
+
+#setlist .setSong:hover,
+#setlist .setSong:focus-visible,
+#setlist .setSong:active {
+  transform: translateX(28px) rotate(-1.2deg);
+  box-shadow: var(--shadow-md);
+}
+
+#setlist .setSong:focus {
+  outline: none;
+}
+
+#setlist .setSong:focus-visible {
+  outline: 3px solid var(--volt);
+  outline-offset: 2px;
+}
+
+#setlist .setSong[aria-current='true'] {
+  transform: translateX(56px);
+  box-shadow: var(--shadow-md);
+  outline: 3px solid var(--magenta);
+  outline-offset: 2px;
+}
+
+.setTitle {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.setBand {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #4a3f55;
+}
+
+.setBpm {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.setStars {
+  display: inline-flex;
+  gap: 2px;
+  justify-content: flex-end;
+}
+
+.setStars svg {
+  width: 12px;
+  height: 12px;
+}
+
+.setStars svg path {
+  fill: currentColor;
+}
+
+.setStars svg.off {
+  opacity: 0.25;
+}
+
+/* The deck: the selected tape sits in a steel window, reels spin at the song's tempo while the preview plays */
 #setDetail {
   display: flex;
   flex-direction: column;
@@ -409,6 +467,124 @@ button:disabled {
 
 #setDetail .row {
   justify-content: flex-start;
+}
+
+#setCassette {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  box-sizing: border-box;
+  background: var(--metal-bevel);
+  border: 3px solid #000;
+  box-shadow: var(--shadow-md);
+}
+
+#setCassette .tapeBody {
+  position: relative;
+  width: 300px;
+  height: 124px;
+  box-sizing: border-box;
+  background: var(--ink-2);
+  border: 3px solid #000;
+  border-radius: 10px;
+}
+
+#setCassette .tapeLabel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 12px 10px 6px;
+  background: var(--paper);
+  border: 2px solid #000;
+  color: var(--ink);
+}
+
+#setCassette .tapeLabel::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  background: var(--tier, var(--volt));
+}
+
+#setCassetteTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#setCassetteBand {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#setCassette .tapeReels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  width: 100%;
+  height: 52px;
+}
+
+#setCassette .reel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reelSpin var(--reel-dur, 2s) linear infinite;
+  animation-play-state: paused;
+}
+
+@keyframes reelSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#setPreviewEq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+#setPreviewEq i {
+  display: block;
+  width: 4px;
+  height: 100%;
+  background: var(--cyan);
+  transform-origin: bottom;
+  scale: 1 0.3;
+  animation: eqPulse 700ms ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+#setPreviewEq i:nth-child(2) { animation-delay: -200ms; }
+#setPreviewEq i:nth-child(3) { animation-delay: -400ms; }
+#setPreviewEq i:nth-child(4) { animation-delay: -100ms; }
+
+@keyframes eqPulse {
+  50% {
+    scale: 1 1;
+  }
+}
+
+#setDetail.playing .reel,
+#setDetail.playing #setPreviewEq i {
+  animation-play-state: running;
 }
 
 #setDetailTitle {
@@ -423,6 +599,21 @@ button:disabled {
   color: var(--chrome);
 }
 
+.setMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#setDetailStars {
+  color: var(--volt);
+}
+
+#setDetailStars svg {
+  width: 16px;
+  height: 16px;
+}
+
 #setDetailMeta,
 #setDetailNotes {
   font-family: var(--font-display);
@@ -434,115 +625,20 @@ button:disabled {
   color: var(--volt);
 }
 
-.setTier {
-  font-family: var(--font-display);
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: var(--volt);
-  margin-top: 6px;
-}
+@media (prefers-reduced-motion: reduce) {
+  #setlist .setSong,
+  #setlist .setSong:hover,
+  #setlist .setSong:focus-visible,
+  #setlist .setSong:active,
+  #setlist .setSong[aria-current='true'] {
+    transform: none;
+    transition: none;
+  }
 
-.setTier:first-child {
-  margin-top: 0;
-}
-
-#setlist .setSong {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: 12px;
-  align-items: baseline;
-  flex-shrink: 0;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 12px;
-  text-align: left;
-  transform: none;
-  box-shadow: var(--shadow-sm);
-}
-
-#setlist .setSong:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--cyan);
-}
-
-#setlist .setSong:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #000000;
-}
-
-#setlist .setSong:focus {
-  outline: 3px solid var(--volt);
-  outline-offset: 1px;
-}
-
-#setlist .setSong[aria-current='true'] {
-  background: linear-gradient(180deg, #ff4ca4 0%, var(--magenta) 100%);
-  color: #ffffff;
-}
-
-#setlist .setSong[aria-current='true'] .setBand,
-#setlist .setSong[aria-current='true'] .setBpm {
-  color: #ffffff;
-}
-
-.setTitle {
-  font-size: 16px;
-}
-
-.setBpm,
-.setStars {
-  font-size: 13px;
-  justify-self: end;
-}
-
-.setBpm {
-  color: var(--chrome);
-}
-
-.setBand {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  color: var(--chrome);
-}
-
-.setStars {
-  color: var(--volt);
-  letter-spacing: 0.1em;
-}
-
-#drop {
-  width: 100%;
-  padding: clamp(10px, 1.8vh, 16px) 14px;
-  margin-top: 8px;
-  text-align: center;
-  border: 3px dashed var(--chrome-dark);
-  background: rgba(14, 10, 20, 0.65);
-  color: var(--chrome);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
-}
-
-#drop:hover,
-#drop.over {
-  border-color: var(--volt);
-  color: var(--volt);
-  background: rgba(255, 230, 0, 0.09);
-}
-
-#filename {
-  color: var(--volt);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  margin-top: 6px;
-  min-height: 14px;
+  #setCassette .reel,
+  #setPreviewEq i {
+    animation: none;
+  }
 }
 
 input[type='range'] {
@@ -642,6 +738,204 @@ kbd {
   justify-content: center;
 }
 
+/* ---------- Boot "Soundcheck" screen (ui-redesign spec §7.3) ---------- */
+#bootScreen {
+  justify-content: center;
+  align-items: flex-start;
+  padding-left: clamp(24px, 8vw, 120px);
+  background: radial-gradient(ellipse at 78% 60%, rgba(255, 246, 200, 0.08), transparent 45%), #0a0710;
+  z-index: 50;
+}
+
+#bootScreen .bootStage {
+  position: absolute;
+  right: 6%;
+  bottom: 0;
+  height: 92%;
+  pointer-events: none;
+}
+
+.bootCol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(640px, 90vw);
+}
+
+.bootTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(56px, 12vh, 92px);
+  line-height: 0.9;
+  color: var(--volt);
+  text-shadow: 5px 5px 0 #000;
+}
+
+.bootSub {
+  margin: 0;
+  font-size: 18px;
+  color: rgba(244, 239, 230, 0.82);
+}
+
+#bootRows,
+#loadSteps {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+#bootRows li,
+#loadSteps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 38px;
+  min-height: 26px;
+}
+
+#bootRows li::before,
+#loadSteps li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  border: 3px solid rgba(244, 239, 230, 0.5);
+}
+
+#bootRows li[data-status='pending'],
+#loadSteps li[data-status='pending'] {
+  color: rgba(244, 239, 230, 0.5);
+}
+
+#bootRows li[data-status='active'],
+#loadSteps li[data-status='active'] {
+  color: var(--volt);
+}
+
+#bootRows li[data-status='active']::before,
+#loadSteps li[data-status='active']::before {
+  border-color: #000;
+  background: var(--volt);
+  animation: bootPulse 900ms ease-in-out infinite;
+}
+
+#bootRows li[data-status='done']::before,
+#loadSteps li[data-status='done']::before {
+  border-color: #000;
+  background: var(--cyan);
+}
+
+/* Check mark drawn as a rotated L, not a glyph */
+#bootRows li[data-status='done']::after,
+#loadSteps li[data-status='done']::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  translate: 0 -62%;
+  rotate: 45deg;
+  border-right: 3px solid #000;
+  border-bottom: 3px solid #000;
+}
+
+#bootRows li[data-status='skipped'] {
+  color: rgba(244, 239, 230, 0.45);
+  text-decoration: line-through;
+}
+
+.bootTag {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 2px 7px;
+  border: 1px solid rgba(244, 239, 230, 0.3);
+  color: rgba(244, 239, 230, 0.55);
+}
+
+@keyframes bootPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+#bootMeter {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+#bootMeter i {
+  display: block;
+  width: 22px;
+  height: 34px;
+  border: 2px solid #000;
+  background: #2a2236;
+}
+
+#bootMeter i.lit {
+  background: var(--cyan);
+}
+
+#bootMeter i.lit:nth-child(n + 9) {
+  background: var(--volt);
+}
+
+#bootMeter i.lit:nth-child(n + 14) {
+  background: var(--magenta);
+}
+
+#btnBootGate {
+  align-self: flex-start;
+  margin-top: 10px;
+  font-size: clamp(20px, 3.4vh, 28px);
+}
+
+#btnBootGate:disabled {
+  opacity: 0.35;
+}
+
+.bootTip {
+  margin: 0;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(244, 239, 230, 0.75);
+}
+
+.bootTip b {
+  color: var(--magenta);
+}
+
+@media (max-width: 900px) {
+  #bootScreen .bootStage {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bootRows li[data-status='active']::before,
+  #loadSteps li[data-status='active']::before {
+    animation: none;
+  }
+}
+
+#loading .bootTitle {
+  font-size: clamp(40px, 8vh, 64px);
+}
+
 #barOuter {
   width: min(520px, 82vw);
   height: 24px;
@@ -654,16 +948,18 @@ kbd {
 #barFill {
   height: 100%;
   width: 0%;
-  background: repeating-linear-gradient(-45deg, var(--volt) 0 12px, var(--magenta) 12px 24px);
+  /* LED meter segments, same language as the boot Soundcheck meter */
+  background: repeating-linear-gradient(90deg, var(--volt) 0 22px, transparent 22px 27px);
   transition: width 90ms linear;
 }
 
-#loadTxt {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.24em;
-  color: var(--cyan);
-  text-transform: uppercase;
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- HUD (Corners & Edges Only — Never Covers Highway) ---------- */
@@ -1908,8 +2204,159 @@ button.lockedItem {
   color: var(--cyan);
 }
 
+/* ---------- Credits "End Credits Roll" (credits-roll spec) ---------- */
+#creditsScreen {
+  padding: 0;
+  overflow: hidden;
+  /* stage stays visible up top; the gameplay highway at the bottom sinks into the dark */
+  background: linear-gradient(180deg, rgba(11, 7, 16, 0.45) 0%, rgba(11, 7, 16, 0.6) 55%, rgba(11, 7, 16, 0.94) 100%);
+}
+
+.creditsWindow {
+  position: absolute;
+  top: 0;
+  bottom: 72px;
+  left: 50%;
+  translate: -50% 0;
+  width: min(700px, 92vw);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 86%, transparent 100%);
+}
+
+#creditsRoll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 38vh;
+  animation: creditsRoll 70s linear both;
+}
+
+@keyframes creditsRoll {
+  from {
+    transform: translateY(100vh);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+.creditsTitle {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(48px, 9vh, 72px);
+  line-height: 1;
+  color: var(--volt);
+  text-shadow: 5px 5px 0 #000;
+}
+
+.creditsSub {
+  margin: 0 0 20px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  color: var(--cyan);
+}
+
+#creditsRoll .cr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: baseline;
+  line-height: 1.3;
+}
+
+#creditsRoll .cr span {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: rgba(244, 239, 230, 0.72);
+}
+
+#creditsRoll .cr b {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+#creditsRoll .sec {
+  margin: 34px 0 14px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0.06em;
+  color: var(--magenta);
+}
+
+#creditsBands {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--paper);
+}
+
+#creditsRoll .creditsList {
+  text-align: center;
+  color: rgba(244, 239, 230, 0.88);
+}
+
+.creditsEnd {
+  margin: 60px 0 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 6vh, 46px);
+  line-height: 1.05;
+  color: var(--volt);
+  text-shadow: 4px 4px 0 #000;
+}
+
+.creditsNow {
+  position: absolute;
+  top: 24px;
+  right: 30px;
+  margin: 0;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(244, 239, 230, 0.6);
+}
+
+.creditsBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(244, 239, 230, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #creditsRoll {
+    animation: none;
+    padding: 24px 0 120px;
+  }
+
+  .creditsWindow {
+    overflow-y: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 /* ---------- Accessibility Mode Overrides (WCAG 2.3.1 & Reduced Motion) ---------- */
-body.reduce-flashing .eqBars i,
 body.reduce-flashing button.primary::after,
 body.reduce-flashing #rage.overdrive,
 body.reduce-flashing #ampDialWrap.hot #dialNeedleGroup,
@@ -1928,7 +2375,6 @@ body.reduce-shake .screen:not(.hidden) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eqBars i,
   button.primary::after,
   #rage.overdrive,
   #ampDialWrap.hot #dialNeedleGroup,

@@ -31,6 +31,13 @@ const SHOT_FOCUS: Record<string, readonly [number, number, number]> = {
   reverse: [0, -4, 10],
 };
 
+/** Fixed menu framing (ui-redesign spec §7.2): truss, LED wall and lights in the top third, above the poster fence. */
+export const MENU_SHOT: {
+  fov: number;
+  pos: readonly [number, number, number];
+  look: readonly [number, number, number];
+} = { fov: 50, pos: [0, 4.0, 70.0], look: [0, -16.0, -30.0] };
+
 export class Director {
   private i = -1;
   private t = 0;
@@ -81,6 +88,16 @@ export class Director {
   }
 
   update(dt: number, camera: THREE.PerspectiveCamera, store: GameState): void {
+    if (store.phase === 'menu') {
+      if (camera.fov !== MENU_SHOT.fov) {
+        camera.fov = MENU_SHOT.fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.position.set(...MENU_SHOT.pos);
+      camera.lookAt(...MENU_SHOT.look);
+      this.i = -1; // leaving the menu cuts straight to a fresh shot (restores its fov)
+      return;
+    }
     if (this.pendingRole && store.phase === 'play') {
       const idx = SHOTS.findIndex((s) => s.n === this.pendingRole);
       const dur = this.pendingDur;

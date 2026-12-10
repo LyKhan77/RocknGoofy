@@ -161,7 +161,7 @@ export class AudioEngine {
   }
 
   /** Preload core SFX so hit/miss/UI audio triggers with zero latency. */
-  preloadCoreSfx(): void {
+  preloadCoreSfx(): Promise<void> {
     const ids: SfxId[] = [
       'miss-twang',
       'overdrive-lightning',
@@ -172,9 +172,7 @@ export class AudioEngine {
       'ui-click',
       'ui-buy',
     ];
-    for (const id of ids) {
-      void this.fetchAndDecode(`./assets/audio/sfx/${id}.ogg`);
-    }
+    return Promise.all(ids.map((id) => this.fetchAndDecode(`./assets/audio/sfx/${id}.ogg`))).then(() => {});
   }
 
   /** Single stereo mix playback (Demo Synth Riff or Custom Song). */

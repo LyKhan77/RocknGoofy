@@ -24,7 +24,8 @@ function assertValidGroup(group: THREE.Group, minMeshes: number): void {
   }
 }
 
-describe('Procedural Instrument Builders (Slice 2)', () => {
+// Full mesh builds take ~2.6 s alone; the 5 s default has no headroom when the suite runs files in parallel.
+describe('Procedural Instrument Builders (Slice 2)', { timeout: 20_000 }, () => {
   it('builds all 4 lead guitar silhouettes with detailed semantic sub-meshes', () => {
     for (const body of GUITAR_BODIES) {
       const grp = buildStandaloneGuitarMesh({ ...DEFAULT_GUITAR_SPEC, body, finish: { kind: 'solid', primary: 0 } });

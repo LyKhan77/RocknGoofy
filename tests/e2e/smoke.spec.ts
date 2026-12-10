@@ -10,6 +10,12 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
 
   await page.goto('/?debug=perf');
 
+  // Boot Soundcheck (ui-redesign spec §7.3): real load tasks, then PRESS ANY KEY unlocks audio
+  await expect(page.locator('#bootScreen')).toBeVisible();
+  await expect(page.locator('#btnBootGate')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.locator('#bootRows li[data-status="pending"], #bootRows li[data-status="active"]')).toHaveCount(0);
+  await page.keyboard.press('Space');
+
   // First run lands on unskippable Photosensitivity Warning (GDD §10, ui-ux-spec §3)
   await expect(page.locator('#photoScreen')).toBeVisible();
   await page.click('#btnPhotoOk');
@@ -46,13 +52,27 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.click('#btnBandStart');
   await expect(page.locator('#menu')).toBeVisible();
 
-  const clickCheck = await page.evaluate(() => {
-    const btn = document.getElementById('btnDemo')!;
-    const r = btn.getBoundingClientRect();
-    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return Boolean(top && btn.contains(top));
+  // Festival Fence (ui-redesign spec §7.2): every poster takes its own click at its centre and the menu never scrolls
+  await page.locator('#posterStage').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));
+  const fence = await page.evaluate(() => {
+    const ids = ['btnSetlist', 'btnDemo', 'btnPick', 'btnBand', 'btnGear', 'btnOptions', 'btnTutorial', 'btnCalibrate', 'btnCredits'];
+    const blocked = ids.filter((id) => {
+      const btn = document.getElementById(id)!;
+      const r = btn.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !(top && btn.contains(top));
+    });
+    const menu = document.getElementById('menu')!;
+    return { blocked, scrolls: menu.scrollHeight > menu.clientHeight };
   });
-  expect(clickCheck).toBe(true);
+  expect(fence).toEqual({ blocked: [], scrolls: false });
+  await expect(page.locator('#btnSetlist')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#btnDemo')).toBeFocused();
+
+  // Settings live on their own Options screen (ui-redesign spec §7.1)
+  await page.click('#btnOptions');
+  await expect(page.locator('#optionsScreen')).toBeVisible();
 
   // Test Accessibility toggles ("Reduce Flashing", "Reduce Shake", "Subtitles", "Locale")
   await page.click('#btnReduceFlash');
@@ -63,6 +83,29 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await expect(page.locator('#btnLocale')).toContainText('Lang: ID');
   await page.click('#btnLocale');
   await expect(page.locator('#btnLocale')).toContainText('Lang: EN');
+
+  // Switch quality tiers live without page reload
+  await page.evaluate(() => {
+    (window as unknown as { __noReload?: boolean }).__noReload = true;
+  });
+  for (const tier of ['low', 'medium', 'ultra', 'high', 'auto'] as const) {
+    await page.click(`#qualRow button[data-qual="${tier}"]`);
+    await expect(page.locator(`#qualRow button[data-qual="${tier}"]`)).toHaveClass(/\bsel\b/);
+    await page.waitForTimeout(60);
+  }
+  const stayedAlive = await page.evaluate(
+    () => (window as unknown as { __noReload?: boolean }).__noReload === true,
+  );
+  expect(stayedAlive).toBe(true);
+
+  // Verify Volume sliders persist cleanly
+  await page.locator('#volMusic').fill('65');
+  await page.locator('#volMusic').dispatchEvent('input');
+
+  // Empty backdrop click drops focus to <body>; Esc must still go back
+  await page.mouse.click(4, 4);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible();
 
   // Open Gear & Picks shop: unlock Single-Cut (40P from 50P starter), test NeckSkin & Profile export/import
   await page.click('#btnGear');
@@ -87,25 +130,20 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.click('#btnGearDone');
   await expect(page.locator('#menu')).toBeVisible();
 
-  // Switch quality tiers live without page reload
-  await page.evaluate(() => {
-    (window as unknown as { __noReload?: boolean }).__noReload = true;
-  });
-  for (const tier of ['low', 'medium', 'ultra', 'high', 'auto'] as const) {
-    await page.click(`#qualRow button[data-qual="${tier}"]`);
-    await expect(page.locator(`#qualRow button[data-qual="${tier}"]`)).toHaveClass(/\bsel\b/);
-    await page.waitForTimeout(60);
-  }
-  const stayedAlive = await page.evaluate(
-    () => (window as unknown as { __noReload?: boolean }).__noReload === true,
-  );
-  expect(stayedAlive).toBe(true);
-
   // Verify Credits & AI Disclosure screen reads from manifest.json cleanly
   await page.click('#btnCredits');
   await expect(page.locator('#creditsScreen')).toBeVisible();
   await expect(page.locator('#creditsAiList')).toContainText('prop.amp-stack');
   await expect(page.locator('#creditsAiList')).toContainText('ElevenLabs');
+  // End Credits Roll (credits-roll spec): producer credit, fictional bands from the setlist, roll animating
+  await expect(page.locator('#creditsRoll')).toContainText('Lee Khan');
+  await expect(page.locator('#creditsBands')).toContainText('Arpeggio Overlord');
+  expect(await page.locator('#creditsRoll').evaluate((e) => e.getAnimations().length)).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible();
+  expect(await page.locator('#creditsRoll').evaluate((e) => e.getAnimations().length)).toBe(0); // roll cancelled on leave
+  await page.click('#btnCredits');
+  await expect(page.locator('#creditsScreen')).toBeVisible();
   await page.click('#btnCreditsClose');
   await expect(page.locator('#menu')).toBeVisible();
 
@@ -117,10 +155,6 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.click('#btnCalClose');
   await expect(page.locator('#menu')).toBeVisible();
 
-  // Verify Volume sliders persist cleanly
-  await page.locator('#volMusic').fill('65');
-  await page.locator('#volMusic').dispatchEvent('input');
-
   // Set List screen (setlist spec §6.3): own page, tier labels, arrow walk updates detail + loops a preview clip
   await page.click('#btnSetlist');
   await expect(page.locator('#setlistScreen')).toBeVisible();
@@ -129,6 +163,8 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   expect(songCount).toBeGreaterThanOrEqual(2);
   await expect(page.locator('#setlist .setTier').first()).toHaveText('WARM-UP');
   await expect(songs.first()).toBeFocused();
+  await expect(songs.first()).toHaveAttribute('data-tier', 'warmup'); // tape rack: tier stripe per cassette (spec §7.5)
+  await expect(page.locator('#btnSetPlay')).toHaveText('INSERT TAPE & PLAY');
   const previewReq = page.waitForRequest(/\/preview\.ogg$/);
   await page.keyboard.press('ArrowDown');
   await expect(songs.nth(1)).toBeFocused();
@@ -138,9 +174,11 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   for (let i = 1; i < songCount - 1; i++) await page.keyboard.press('ArrowDown');
   await expect(songs.last()).toBeFocused();
   await expect(songs.last()).toBeInViewport();
+  await expect(page.locator('#setDetail')).toHaveClass(/playing/); // preview audible: deck reels spin
   await page.mouse.click(4, 4); // empty backdrop: focus drops to <body>, Esc must still go back
   await page.keyboard.press('Escape');
   await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#setDetail')).not.toHaveClass(/playing/); // reels stop with the preview
 
   // Start original dual-stem song (Voltage Overload) and verify HAND-CHARTED HUD, Amp-to-11 Dial, unique lane glyphs, & Pause card
   await page.click('#btnSetlist');

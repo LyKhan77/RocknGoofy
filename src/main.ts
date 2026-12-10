@@ -80,6 +80,10 @@ import { BandScreenView, type BandUiSnapshot } from './ui/bandScreen';
 import { CalibrationScreenView } from './ui/calibrationScreen';
 import { CreditsScreenView, type DisclosureSummary } from './ui/creditsScreen';
 import { SetlistScreenView } from './ui/setlistScreen';
+import { OptionsScreenView } from './ui/optionsScreen';
+import { MenuFenceView } from './ui/menuFence';
+import { BootScreenView } from './ui/bootScreen';
+import { runBootTasks } from './ui/bootTasks';
 import { GearScreenView, type GearUiSnapshot, type ShopOption } from './ui/gearScreen';
 import { HudView } from './ui/hud';
 import { PadScreenView } from './ui/padScreen';
@@ -618,7 +622,9 @@ function boot(): void {
     computeCalibrationOffset,
   );
   new SetlistScreenView(bus, store);
-  new CreditsScreenView(bus, (): DisclosureSummary => {
+  new OptionsScreenView(bus);
+  new MenuFenceView(bus);
+  new CreditsScreenView(bus, store, (): DisclosureSummary => {
     const entries = assetsManifest.assets;
     return {
       totalAssets: entries.length,
@@ -636,13 +642,16 @@ function boot(): void {
   applyVolumes();
   applyNeckSkinLive();
 
-  if (!profile.photosensitivityAck) {
-    bus.emit('screen:show', { screen: 'photo' });
-  } else if (!profile.firstRunDone) {
-    bus.emit('screen:show', { screen: 'band' });
-  } else {
-    bus.emit('screen:show', { screen: 'menu' });
-  }
+  const route = (): void => {
+    if (!profile.photosensitivityAck) {
+      bus.emit('screen:show', { screen: 'photo' });
+    } else if (!profile.firstRunDone) {
+      bus.emit('screen:show', { screen: 'band' });
+    } else {
+      bus.emit('screen:show', { screen: 'menu' });
+    }
+  };
+  bus.emit('screen:show', { screen: 'boot' });
 
   startMainLoop(store, {
     onFrame: (dt, clock, rawFrameMs) => {
@@ -679,6 +688,32 @@ function boot(): void {
     },
     perf: sceneHost.perfHooks,
   });
+
+  // Boot "Soundcheck" (ui-redesign spec §7.3): finish real work behind the boot screen, then gate on a gesture so audio can start.
+  const bootView = new BootScreenView(bus);
+  // Independent downloads start now; rows only report them in order (GLB props are already loading since SceneHost).
+  const sfxReady = audio.preloadCoreSfx();
+  void runBootTasks(
+    [
+      { id: 'fonts', run: () => document.fonts.ready },
+      { id: 'props', run: () => sceneHost.stage.propsReady },
+      {
+        id: 'shaders',
+        run: async () => {
+          await sceneHost.renderer.compileAsync(sceneHost.venueScene, sceneHost.cineCam);
+          await sceneHost.renderer.compileAsync(sceneHost.playScene, sceneHost.playCam);
+        },
+      },
+      { id: 'sfx', run: () => sfxReady },
+    ],
+    (statuses, progress) => bootView.render(statuses, progress),
+  )
+    .then(() => bootView.waitForGate())
+    .then(() => {
+      void audio.init().resume();
+      bus.emit('audio:uiClick');
+      route();
+    });
 }
 
 boot();

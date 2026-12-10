@@ -9,6 +9,24 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+Redesign UI (Fase 4, branch `feat/ui-redesign`). Menunggu review dan play-test user sebelum merge.
+
+### Added
+- Layar **Options** (`#optionsScreen`): grup Gameplay (difficulty, skema tombol, sync), Video (quality), Audio (volume), Aksesibilitas, Controls. Esc / tombol B / Back kembali ke menu; D-pad menelusuri kontrol dan menggeser slider.
+- Layar boot **Soundcheck**: menunggu font, model 3D props (GLB), kompilasi shader, dan efek suara sebelum menu tampil, tanpa waktu tunggu palsu. Tugas yang gagal atau lewat 10 detik ditandai dilewati. Diakhiri **PRESS ANY KEY TO PLUG IN** yang sekaligus menyalakan audio.
+
+### Changed
+- Setting pindah dari menu utama ke layar Options. Layar Controllers kembali ke Options.
+- Menu utama didesain ulang menjadi **Festival Fence**: poster di pagar plywood (Set List, Quick Riff, Open Mic untuk lagu sendiri, Band Lineup, Gear & Picks), stensil OPTIONS, stiker Tutorial/Calibrate/Credits. Navigasi panah dan D-pad antar poster, papan poster diskalakan agar muat tanpa scroll. Drop MP3/WAV ke poster Open Mic.
+- Kamera menu memakai satu shot tetap ke panggung (truss, LED wall, lampu) di atas pagar.
+- Layar loading lagu memakai gaya Soundcheck: tiap langkah muat tampil sebagai checklist, meter LED bersegmen, dan tip.
+- Set List bergaya **Tape Rack**: tiap lagu jadi kaset dengan strip warna tier; kaset keluar dari rak saat di-hover/fokus dan saat dipilih; deck kaset di panel detail dengan gulungan yang berputar sesuai tempo lagu selama preview berbunyi. Bintang digambar SVG. Tombol main menjadi "INSERT TAPE & PLAY".
+- Layar **Credits** menjadi *End Credits Roll* gaya film konser: kredit bergulir di atas panggung sambil klip encore *Stage Dive Finale* diputar. Isinya apresiasi untuk tools, stack, dan AI yang membantu pengerjaan game (produser: Lee Khan; code co-written with Claude), daftar band fiktif dari setlist, dan disclosure AI dari `manifest.json`. Tahan Space/mouse = 4×, gamepad A men-toggle 4×, Esc/B kembali.
+- Versi `package.json` 0.2.0 → 0.3.0.
+- Tes unit instrumen diberi batas waktu 20 detik (build mesh penuh ±2.6 detik, tidak punya ruang di suite paralel).
+
 ## [0.2.0] - 2026-12-10
 
 Setlist lagu bawaan (Fase 3, branch `feat/builtin-setlist`). Menunggu QC dengar dan play-test user sebelum merge.
