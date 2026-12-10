@@ -1,7 +1,7 @@
 # Adrenaline Flow, Fondasi Scoring, dan Perbaikan Rig Band
 
 - **Tanggal:** 2026-12-10
-- **Status:** draft, menunggu persetujuan user
+- **Status:** disetujui user 2026-12-11; diimplementasikan (v0.4.0, branch `feat/adrenaline-flow`), menunggu review user
 - **Branch:** `feat/adrenaline-flow` (dari `main` @ `97d4499`, v0.3.0)
 - **Target versi:** 0.4.0
 - **Mockup:** kanvas "Rock & Goofy UI Redesign Concepts", bagian *Adrenaline Flow — Band Relay*: https://claude.ai/artifact/UfF5MiaoUCPeNWJkDsbqbi

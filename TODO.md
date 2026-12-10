@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–8 SELESAI ✅, Slice 9 (rilis 0.4.0 + review) BELUM — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–8 SELESAI ✅, Slice 9 rilis 0.4.0 + review BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -70,10 +70,12 @@
 - [x] **8.2** Spotlight per elemen (Peak tanpa spotlight), SFX per elemen + voice saat mulai, pyro saat cash-out, `amp-blown` + flash terbatas saat break, gitaris `flinch` saat break
 - [x] **8.3** Verifikasi: tsc 0, unit 158/158 (29 file), build OK, e2e 1/1 (23.8 s); screenshot `t8-blaze-drummer.png`, `t8-quake-bass.png`, `t8-peak-wide.png` (scratchpad sesi, belum direview)
 
-### Slice 9 — Rilis 0.4.0 + review user *(BELUM — berikutnya)*
-- [ ] **9.1** Versi 0.4.0, CHANGELOG, status spec
-- [ ] **9.2** Verifikasi penuh, review akhir (self-review)
-- [ ] **9.3** Play-test user
+### Slice 9 — Rilis 0.4.0 + review user *(BERJALAN 🔄)*
+- [x] **9.1** Versi `package.json` / `package-lock.json` 0.4.0; CHANGELOG `[0.4.0] - 2026-12-11`; status spec → diimplementasikan
+- [x] **9.2** Verifikasi penuh: tsc 0, unit 158/158 (29 file), build OK, e2e `--repeat-each 2 --workers 1` → 2/2 (44.7 s); screenshot atraksi `t8-*.png` sudah dicek (Peak: keempat member melompat; BLAZE: drummer berdiri, stik terangkat)
+- [ ] **9.3** Review akhir whole-branch (self-review, tanpa subagent)
+- [ ] **9.4** Play-test user: Flow (Enter / pad Back), grip gitar di 5 body type (Band Lineup), drummer, mic, layar hasil
+- [ ] **9.5** Keputusan merge `feat/adrenaline-flow` → `main` lalu push (belum diminta)
 
 ---
 
@@ -89,7 +91,7 @@
 | 6 Flow | ✅ | `src/gameplay/{scoring,session}.ts`, `src/core/{flowElements,config,eventBus}.ts`, `src/input/{keyboard,gamepad}.ts`, `src/ui/{flowHud,hud}.ts`, `src/styles/{flowHud,main}.css`, `index.html`, `tests/unit/{flow,flowHud}.test.ts`, `tests/e2e/smoke.spec.ts`, `CHANGELOG.md` | tsc 0; unit 150/150; build OK; e2e 2/2 | Satu run e2e sempat gagal (lagu kedua > 25 s saat CPU sibuk), lalu lulus 2/2 berurutan | Angka keseimbangan belum diuji main; callout Flow masih teks Inggris (belum i18n); screenshot HUD memakai emulasi DOM (logika diuji unit) |
 | 7 Highway FX | ✅ | `src/gameplay/{flowFx,highway}.ts`, `tests/unit/flowFx.test.ts`, `CHANGELOG.md` | tsc 0; unit 155/155; build OK; e2e 1/1; 7 screenshot | Maks 4 draw call (Peak), 1 di tier low | Api berbentuk paku kristal (stilisasi), perlu review user; FPS di GPU lemah belum diukur |
 | 8 Atraksi | ✅ | `src/characters/{animation,band}.ts`, `src/gameplay/session.ts`, `tests/unit/bandRig.test.ts`, `CHANGELOG.md` | tsc 0; unit 158/158; build OK; e2e 1/1 | Drummer naik 0.45 dari throne saat BLAZE; semua member melompat > 0.15 saat Peak | Screenshot atraksi belum dilihat; kaki drummer tetap ditekuk saat berdiri (hanya pelvis yang naik) |
-| 9 Rilis | ⏳ | — | — | — | — |
+| 9 Rilis | 🔄 | `package.json`, `package-lock.json`, `CHANGELOG.md`, spec, `TODO.md` | tsc 0; unit 158/158; build OK; e2e 2/2 berurutan | — | Menunggu review akhir dan play-test user |
 
 ## Catatan terbuka dari fase sebelumnya
 - Lisensi komersial ElevenLabs Music (paket Starter) belum dicek — sebelum rilis publik.
