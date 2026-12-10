@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–5 SELESAI ✅, Slice 6 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–6 SELESAI ✅, Slice 7 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -55,12 +55,12 @@
 - [x] **5.2** `src/ui/resultRows.ts` + `tests/unit/resultRows.test.ts`; 5 baris baru di `#result` (`rNotesPts`, `rHoldPts`, `rFlowCash`, `rFlowLost`, `rPeaks`); `song:ended` membawa `chartId`, `rulesetVersion`, `breakdown`, `rankable`; tanggal lokal `YYYY-MM-DD`
 - [x] **5.3** Verifikasi: tsc 0, unit 133/133 (26 file), build OK, e2e 1/1 (36.0 s; import/export profil tetap hijau)
 
-### Slice 6 — Aturan Flow, SPECIAL, HUD *(BERJALAN 🔄)*
-- [ ] **6.1** `FLOW_RULES`, signal Flow, `flowSnapshot`
-- [ ] **6.2** Input Enter / pad tombol 8, HUD gauge + panel
-- [ ] **6.3** e2e: Enter sebelum READY = no-op, panel tersembunyi setelah ganti lagu
+### Slice 6 — Aturan Flow, SPECIAL, HUD *(SELESAI ✅)*
+- [x] **6.1** Unit RED → GREEN: `tests/unit/flow.test.ts` (15: isi gauge hanya saat Overdrive, SPECIAL diabaikan sebelum READY / saat aktif, 32 ketukan @100 BPM = 19.2 s, tanpa BPM 16 s, bank + cash-out tepat di akhir window, hold tick setelah window, break di 7/6/5, relay 1→5→1 + Peak ×3, cash-out saat lagu selesai, bank hangus saat AMP habis, Tutorial mati, SPECIAL tidak bentrok dengan lane), `tests/unit/flowHud.test.ts` (3). `FLOW_RULES`, `FlowState`, signal Flow, `flowSnapshot` di `scoring.ts`; `src/core/flowElements.ts`
+- [x] **6.2** SPECIAL: Enter (`keyboard.ts`), pad tombol 8 (`gamepad.ts`), event `input:special`; session memancarkan `flow:state` / `flow:start` / `flow:cash` / `flow:break` + callout; HUD: gauge 16 sel di panel AMP + prompt READY, banner elemen, Flow Bank, pip salah, relay (`src/ui/flowHud.ts`, `src/styles/flowHud.css`)
+- [x] **6.3** e2e: Enter sebelum READY = no-op, `#flowPanel` tersembunyi dan gauge kosong setelah ganti lagu. Verifikasi: tsc 0, unit 150/150 (28 file), build OK, e2e 2/2 berturut (`--repeat-each 2`); screenshot layout `t6-hud-ready.png`, `t6-hud-blaze.png`, `t6-hud-peak.png` (scratchpad sesi)
 
-### Slice 7 — Skin & overlay highway *(BELUM)*
+### Slice 7 — Skin & overlay highway *(BERJALAN 🔄)*
 - [ ] **7.1** `FlowFx` (≤ 4 draw call, tier low 1 overlay, reduce flashing)
 - [ ] **7.2** `applyFlowSkin`, bentuk gem tetap, neck skin dipulihkan
 
@@ -84,8 +84,8 @@
 | 3 Mic | ✅ | `src/instruments/micBuilder.ts`, `src/characters/{animation,band,builder}.ts`, `tests/unit/{bandRig,instruments}.test.ts`, `scripts/glbExportClient.ts`, `CHANGELOG.md` | tsc 0; unit 121/121; 6 screenshot | Penyebab "terbalik": boom miring ke −Z (menjauhi vokalis) dan taper badan mic terbalik terhadap grille | Saat `micGrab`, tangan baru setinggi kepala (belum menjulur jauh ke penonton); perlu review user |
 | 4 Reducer | ✅ | `src/gameplay/{scoring,runLog,judgement,session}.ts`, `src/core/store.ts`, `tests/unit/{scoring,runLog}.test.ts`, `tests/unit/helpers/score.ts` | tsc 0; unit 130/130; build OK; e2e 1/1 | Perilaku skor tidak berubah (golden). `hud:rage` kini hanya dipancarkan saat nilainya berubah | Reducer menyalin state tiap event (aman untuk replay; biaya kecil per hit) |
 | 5 Profil v4 | ✅ | `src/profile/profileStore.ts`, `src/ui/{resultRows,screens}.ts`, `src/core/eventBus.ts`, `src/gameplay/session.ts`, `src/main.ts`, `index.html`, `tests/unit/{profile,resultRows}.test.ts`, `CHANGELOG.md` | tsc 0; unit 133/133; build OK; e2e 1/1 | Migrasi v3 → v4 lossless (tes); kunci lama `nama file:diff` tetap terbaca lewat `bestFor` | Rincian layar hasil belum dilihat langsung (e2e tidak sampai layar hasil) — dicek saat review |
-| 6 Flow | 🔄 | — | — | — | Angka keseimbangan belum diuji main |
-| 7 Highway FX | ⏳ | — | — | — | Performa GPU lemah |
+| 6 Flow | ✅ | `src/gameplay/{scoring,session}.ts`, `src/core/{flowElements,config,eventBus}.ts`, `src/input/{keyboard,gamepad}.ts`, `src/ui/{flowHud,hud}.ts`, `src/styles/{flowHud,main}.css`, `index.html`, `tests/unit/{flow,flowHud}.test.ts`, `tests/e2e/smoke.spec.ts`, `CHANGELOG.md` | tsc 0; unit 150/150; build OK; e2e 2/2 | Satu run e2e sempat gagal (lagu kedua > 25 s saat CPU sibuk), lalu lulus 2/2 berurutan | Angka keseimbangan belum diuji main; callout Flow masih teks Inggris (belum i18n); screenshot HUD memakai emulasi DOM (logika diuji unit) |
+| 7 Highway FX | 🔄 | — | — | — | Performa GPU lemah |
 | 8 Atraksi | ⏳ | — | — | — | — |
 | 9 Rilis | ⏳ | — | — | — | — |
 

@@ -87,6 +87,10 @@ export const PAD_PRESETS: Record<PadPreset, readonly number[]> = {
   bumpers: [4, 6, 0, 7, 5],
 };
 
+/** SPECIAL (start Adrenaline Flow): a key and a pad button no lane preset uses. */
+export const SPECIAL_KEY = 'Enter';
+export const SPECIAL_PAD_BUTTON = 8; // Back / View
+
 export type GamePhase = 'menu' | 'loading' | 'play' | 'paused' | 'over';
 
 export interface JudgeCounts {

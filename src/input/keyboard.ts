@@ -1,3 +1,4 @@
+import { SPECIAL_KEY } from '../core/config';
 import type { EventBus } from '../core/eventBus';
 import type { GameState } from '../core/store';
 import type { BindingsManager } from './binds';
@@ -64,6 +65,9 @@ export class InputRouter {
           if (e.code === 'Escape') {
             if (this.store.padScreenVisible) this.bus.emit('action:hidePadScreen');
             else this.bus.emit('action:togglePause');
+          } else if (e.code === SPECIAL_KEY && this.store.phase === 'play') {
+            e.preventDefault();
+            if (!e.repeat) this.bus.emit('input:special');
           } else if (
             e.code === 'KeyR' &&
             (this.store.phase === 'play' || this.store.phase === 'paused' || this.store.phase === 'over')

@@ -1,4 +1,4 @@
-import { PAD_AXIS, PAD_SLOTS } from '../core/config';
+import { PAD_AXIS, PAD_SLOTS, SPECIAL_PAD_BUTTON } from '../core/config';
 import type { EventBus } from '../core/eventBus';
 import type { GameState } from '../core/store';
 import type { BindingsManager } from './binds';
@@ -139,6 +139,7 @@ export class GamepadManager {
       }
       if (now[i] && i === 0 && this.store.phase !== 'play') this.bus.emit('input:padConfirm');
       if (now[i] && i === 1 && this.store.phase !== 'play') this.bus.emit('input:padBack');
+      if (now[i] && i === SPECIAL_PAD_BUTTON && this.store.phase === 'play') this.bus.emit('input:special');
       const lane = this.binds.padMap[i];
       if (lane === undefined) continue;
       if (now[i]) {

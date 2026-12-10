@@ -15,11 +15,13 @@ import { t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
 import { DIAL_MAX, FlashRateLimiter } from './dial';
 import { computeAccuracyRatio, findBestNote, isHoldBroken, judgeOffset } from './judgement';
+import { FLOW_ELEMENTS } from '../core/flowElements';
 import { chartId } from './runLog';
 import {
   advance,
   applyScoreEvent,
   breakdownOf,
+  flowSnapshot,
   initScoreState,
   RULESET_VERSION,
   type ScoreBreakdown,
@@ -50,6 +52,7 @@ export class GameSession {
   private runEvents: ScoreEvent[] = [];
   private noteIndex = new Map<ChartNote, number>();
   private rageOn = false;
+  private lastFlowKey = '';
 
   constructor(
     private readonly store: GameState,
@@ -75,6 +78,9 @@ export class GameSession {
     this.bus.on('input:laneUp', ({ lane }) => {
       if (this.store.phase === 'play') this.onRelease(lane);
     });
+    this.bus.on('input:special', () => {
+      if (this.store.phase === 'play') this.apply({ k: 'special', t: this.now() });
+    });
   }
 
   setInputClearHook(fn: () => void): void {
@@ -95,6 +101,7 @@ export class GameSession {
     this.bus.emit('hud:overdrive', { on: false });
     this.bus.emit('hud:ampBlown', { on: false });
     this.bus.emit('hud:pause', { paused: false });
+    this.bus.emit('flow:state', flowSnapshot(initScoreState(this.scoreCtx), 0, this.scoreCtx));
     this.bus.emit('screen:show', { screen: 'menu' });
   }
 
@@ -286,7 +293,7 @@ export class GameSession {
     this.missSubCooldown = 0;
     this.surfAnnounced = false;
     this.nextCueIdx = 0;
-    this.scoreCtx = { diff: S.diff, bpm: S.bpm, flowEnabled: false };
+    this.scoreCtx = { diff: S.diff, bpm: S.bpm, flowEnabled: S.songId !== 'tutorial' };
     this.score = initScoreState(this.scoreCtx);
     this.runEvents = [];
     this.noteIndex = new Map(S.chart.map((n, i) => [n, i]));
@@ -297,6 +304,7 @@ export class GameSession {
     S.peakCrowdStage = 1;
     this.syncStore();
     S.peakCrowdStage = S.crowdStage;
+    this.emitFlow(true);
     S.windowStart = 0;
     S.totalNotes = S.chart.length;
     for (let i = 0; i < 5; i++) {
@@ -372,6 +380,16 @@ export class GameSession {
     this.runEvents.push(e);
     this.syncStore();
     this.present(r.signals);
+    this.emitFlow();
+  }
+
+  /** Publish the Flow snapshot when anything the HUD shows has changed (or always when forced). */
+  private emitFlow(force = false): void {
+    const f = flowSnapshot(this.score, this.store.songTime, this.scoreCtx);
+    const key = `${f.phase}|${f.cells}|${f.step}|${f.bank}|${f.errors}|${Math.ceil(f.progress * 8)}`;
+    if (!force && key === this.lastFlowKey) return;
+    this.lastFlowKey = key;
+    this.bus.emit('flow:state', f);
   }
 
   private syncStore(): void {
@@ -404,6 +422,17 @@ export class GameSession {
       if (x.k === 'overdriveOn') this.onOverdrive(true);
       else if (x.k === 'overdriveOff') this.onOverdrive(false);
       else if (x.k === 'blown' && S.phase === 'play') this.fail();
+      else if (x.k === 'flowReady') this.bus.emit('hud:judge', { text: 'FLOW READY', color: FLOW_ELEMENTS[this.score.flow.step].acc });
+      else if (x.k === 'flowStart') {
+        this.bus.emit('flow:start', { step: x.step });
+        this.bus.emit('hud:judge', { text: `${FLOW_ELEMENTS[x.step].name}!`, color: FLOW_ELEMENTS[x.step].acc });
+      } else if (x.k === 'flowCash') {
+        this.bus.emit('flow:cash', { amount: x.amount, next: x.next });
+        this.bus.emit('hud:judge', { text: `CASH-OUT +${x.amount.toLocaleString('en-US')}`, color: '#ffe600' });
+      } else if (x.k === 'flowBreak') {
+        this.bus.emit('flow:break', { lost: x.lost });
+        this.bus.emit('hud:judge', { text: 'AMP SHORTED', color: '#ff3b3b' });
+      }
     }
     if (S.crowdStage === 4 && !this.surfAnnounced) {
       this.surfAnnounced = true;
@@ -571,6 +600,7 @@ export class GameSession {
       this.syncStore();
     }
     this.present(adv.signals);
+    this.emitFlow();
     const chart = S.chart;
     const D = DIFF[S.diff];
     const missAfter = now - WIN_OK * D.window;

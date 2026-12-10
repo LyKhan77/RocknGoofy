@@ -30,6 +30,14 @@ Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbai
   - aturan skor 0.3.0 tidak berubah.
 - Profil v4: high score disimpan per chart dan ruleset (akurasi, combo, full combo, Flow), lengkap dengan tanggal. High score lama tetap tersimpan di `legacyBests`. Skor Open Mic dan Tutorial ditandai tidak rankable.
 - Layar hasil kini menampilkan rincian skor: Notes, Holds, Flow Cashed, Flow Lost, Peaks.
+- **Adrenaline Flow (Band Relay):**
+  - **Mengisi:** setiap Perfect/Great saat Overdrive mengisi satu sel gauge; 16 sel = READY.
+  - **Memicu:** tombol SPECIAL (Enter / tombol Back di gamepad) memulai Flow selama 32 ketukan (16 s kalau BPM tidak diketahui).
+  - **Bonus:** selama Flow, bonus ×2 (Full Band Peak ×3) masuk Flow Bank. Bank dicairkan kalau Flow selesai tanpa melewati batas salah.
+  - **Gagal:** batas salah easy 7 / medium 6 / hard 5. Kalau terlewati, bank hangus, AMP kembali ke 5.5, dan relay kembali ke drummer.
+  - **Relay:** BLAZE (drummer) → QUAKE (bassist) → SIREN (vokalis) → VOLT (gitaris) → FULL BAND PEAK.
+  - **HUD:** gauge di panel AMP, banner elemen, Flow Bank, sisa salah, dan jalur relay.
+  - Flow dimatikan di Tutorial.
 
 ### Fixed
 - Mic stand terbalik. Boom dulu mengarah menjauhi vokalis (ke penonton), dan badan mic meruncing ke arah grille. Sekarang stand menghadap vokalis, kapsul berada tepat di depan mulut, dan tingginya mengikuti body type vokalis. Mic kini bagian terpisah yang bisa dipegang.

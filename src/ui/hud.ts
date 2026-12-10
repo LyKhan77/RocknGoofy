@@ -1,5 +1,8 @@
 import { LANE_COLORS } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import { FLOW_ELEMENTS } from '../core/flowElements';
+import type { FlowSnapshot } from '../gameplay/scoring';
+import { flowHudModel } from './flowHud';
 import { t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
 
@@ -38,6 +41,15 @@ export class HudView {
   private readonly keyRow = el('keyRow');
   private readonly pauseTag = el('pauseTag');
   private readonly padTag = el('padTag');
+  private readonly ampWrap = el('ampDialWrap');
+  private readonly flowGauge = el('flowGauge');
+  private readonly flowPanel = el('flowPanel');
+  private readonly flowTitle = el('flowTitle');
+  private readonly flowSub = el('flowSub');
+  private readonly flowBars = el('flowBars');
+  private readonly flowBank = el('flowBank');
+  private readonly flowPips = el('flowPips');
+  private readonly flowRelay = el('flowRelay');
 
   private caps: HTMLDivElement[] = [];
   private activeLaneHex: string[] = LANE_COLORS.map((c) => '#' + c.toString(16).padStart(6, '0'));
@@ -78,6 +90,7 @@ export class HudView {
     });
     bus.on('hud:pause', ({ paused }) => this.pauseTag.classList.toggle('hidden', !paused));
     bus.on('hud:rage', ({ on }) => this.rage.classList.toggle('on', on));
+    bus.on('flow:state', (f) => this.renderFlow(f));
     bus.on('hud:overdrive', ({ on }) => {
       this.rage.classList.toggle('overdrive', on);
       this.comboBox.classList.toggle('overdrive', on);
@@ -243,5 +256,38 @@ export class HudView {
       : 100;
     this.acc.textContent = acc + '%';
     this.notesLeft.textContent = `${hits} / ${S.totalNotes} notes`;
+  }
+
+  /** Adrenaline Flow: gauge under the Amp dial, banner + bank / misses / relay while a Flow is active. */
+  private renderFlow(f: FlowSnapshot): void {
+    const m = flowHudModel(f);
+    const e = FLOW_ELEMENTS[f.step];
+    for (const node of [this.ampWrap, this.flowPanel]) {
+      node.style.setProperty('--flow-acc', e.acc);
+      node.style.setProperty('--flow-core', e.core);
+      node.style.setProperty('--flow-hot', e.hot);
+    }
+    this.flowGauge.querySelectorAll('i').forEach((c, i) => c.classList.toggle('on', i < m.cellsLit));
+    this.ampWrap.classList.toggle('flowReady', m.ready);
+    this.flowPanel.classList.toggle('hidden', !m.visible);
+    if (!m.visible) return;
+    this.flowPanel.classList.toggle('peak', f.step === 5);
+    this.flowTitle.textContent = m.title;
+    this.flowSub.textContent = m.sub;
+    this.flowBars.querySelectorAll('i').forEach((c, i) => c.classList.toggle('on', i < m.barsLit));
+    this.flowBank.textContent = m.bank;
+    if (this.flowPips.childElementCount !== m.pipsTotal) {
+      this.flowPips.replaceChildren(...Array.from({ length: m.pipsTotal }, () => document.createElement('b')));
+    }
+    Array.from(this.flowPips.children).forEach((c, i) => c.classList.toggle('x', i >= m.pipsLeft));
+    if (this.flowRelay.childElementCount !== m.relay.length) {
+      this.flowRelay.replaceChildren(...m.relay.map(() => document.createElement('span')));
+    }
+    m.relay.forEach((r, i) => {
+      const node = this.flowRelay.children[i] as HTMLElement;
+      node.textContent = r.short;
+      node.className = r.state;
+      node.style.setProperty('--relay-acc', FLOW_ELEMENTS[(i + 1) as 1 | 2 | 3 | 4].acc);
+    });
   }
 }

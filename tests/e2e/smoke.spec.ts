@@ -194,6 +194,9 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await expect(page.locator('#ampDialWrap')).toBeVisible();
   await expect(page.locator('#dialVal')).toHaveText('5.5');
   await expect(page.locator('#keyRow .shapeGlyph')).toHaveCount(5);
+  await expect(page.locator('#flowGauge i')).toHaveCount(16);
+  await page.keyboard.press('Enter'); // SPECIAL before the Flow gauge is full: no-op
+  await expect(page.locator('#flowPanel')).toBeHidden();
 
   await page.keyboard.down('KeyD');
   await page.waitForTimeout(100);
@@ -212,6 +215,8 @@ test('first-run Photosensitivity, Band Lineup, Character Creator, Gear Shop + Pi
   await page.keyboard.press('Enter'); // Enter / A on the selected row starts it
   await expect(page.locator('#hud')).toHaveClass(/\bon\b/, { timeout: 25_000 });
   await expect(page.locator('#hudSub')).toContainText('Garage Day Parade');
+  await expect(page.locator('#flowPanel')).toBeHidden();
+  await expect(page.locator('#flowGauge i.on')).toHaveCount(0); // gauge reset for the new song
 
   expect(errors).toEqual([]);
 });
