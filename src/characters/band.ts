@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { C_BONE } from '../core/config';
 import type { EventBus } from '../core/eventBus';
 import type { GameState } from '../core/store';
-import { buildDrumKitMesh } from '../instruments/drumKitBuilder';
+import { buildDrumKitMesh, type DrumTarget } from '../instruments/drumKitBuilder';
 import type { GuitarSpec } from '../instruments/guitarSpec';
 import type { GarmentMaterialTier } from '../core/config';
 import { buildMicStandMesh } from '../instruments/micBuilder';
@@ -53,6 +53,7 @@ export class BandRig {
   private readonly vocAnim: MemberActionState<VocalistAction> = createMemberActionState('sing');
   private readonly bassAnim: MemberActionState<BassistAction> = createMemberActionState('groove');
   private readonly gtrGrip = createGripState();
+  private readonly kitTargets: Record<DrumTarget, THREE.Object3D>;
   private readonly bassGrip = createGripState();
   private readonly drumAnim: MemberActionState<DrummerAction> = createMemberActionState('beat');
   private readonly cymbals: THREE.Mesh[] = [];
@@ -77,6 +78,7 @@ export class BandRig {
     scene.add(mic);
 
     const kit = buildDrumKitMesh();
+    this.kitTargets = kit.targets;
     kit.group.position.set(0, RISER_Y, -37.2);
     kit.group.rotation.y = Math.PI;
     scene.add(kit.group);
@@ -154,7 +156,7 @@ export class BandRig {
     this.bassist.baseY = DECK_Y;
 
     this.drummer = buildCharacterRig(lineup.drummer, { seated: true, garmentTier, lod: this.lod() });
-    this.drummer.root.position.set(0, RISER_Y, -38.4);
+    this.drummer.root.position.set(0, RISER_Y, -37.95); // close enough for arm + stick to reach the kit
     this.drummer.baseY = RISER_Y;
 
     this.membersGroup.add(this.singer.root, this.gtr.root, this.bassist.root, this.drummer.root);
@@ -249,7 +251,7 @@ export class BandRig {
     updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim, undefined, this.gtrGrip);
     updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim, this.bassGrip);
     updateVocalist(this.singer, t, store, dt, this.vocAnim);
-    updateDrummer(this.drummer, t, store, dt, this.drumAnim);
+    updateDrummer(this.drummer, t, store, dt, this.drumAnim, this.kitTargets);
 
     const hat = Math.max(0, Math.sin(t * 9.5));
     const crashBoost = this.drumAnim.action === 'doubleCrash' ? 0.24 : 0;

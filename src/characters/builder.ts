@@ -4,6 +4,7 @@ import {
   SKIN_PALETTE,
   type CharacterSpec,
 } from './characterSpec';
+import { buildDrumStickMesh } from '../instruments/drumKitBuilder';
 import { buildGuitarMesh } from '../instruments/guitarBuilder';
 import { DEFAULT_GUITAR_SPEC, type GuitarSpec } from '../instruments/guitarSpec';
 import {
@@ -273,6 +274,11 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
     hand.name = 'Hand';
     hand.position.set(0, -HAND_CENTER, 0);
     el.add(hand);
+    if (spec.role === 'drummer' && isHero) {
+      const stick = buildDrumStickMesh();
+      stick.rotation.x = 0.34; // rest: out of the fist, forward and a little down
+      hand.add(stick);
+    }
     arms.push({ sh, el });
   }
   emitGarmentMeshes();

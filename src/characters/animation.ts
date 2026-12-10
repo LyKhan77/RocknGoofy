@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GameState } from '../core/store';
+import { STICK_LEN, type DrumTarget } from '../instruments/drumKitBuilder';
 import { setFretPos } from '../instruments/gripSockets';
 import type { ArmJoint, CharacterRig } from './builder';
 import { reachFor, restShoulder } from './ik';
@@ -352,7 +353,10 @@ export function updateDrummer(
   store: GameState,
   dt = 0.016,
   actionState?: MemberActionState<DrummerAction>,
+  targets?: Record<DrumTarget, THREE.Object3D>,
 ): void {
+  restShoulder(rig.arms[0]);
+  restShoulder(rig.arms[1]);
   const mid = store.midLevel;
   const snare = store.snare;
   const hat = Math.max(0, Math.sin(t * 9.5));
@@ -396,4 +400,49 @@ export function updateDrummer(
     rig.legs[0].knee.rotation.x = Math.abs(Math.sin(t * 22)) * 0.28;
     rig.legs[1].knee.rotation.x = Math.abs(Math.cos(t * 22)) * 0.28;
   }
+
+  // Sticks land on the kit without crossing arms: right hand keeps time on the ride, left hand plays the snare
+  if (targets) {
+    let leftT: DrumTarget = 'snare';
+    let rightT: DrumTarget = 'ride';
+    let leftEnv = snare;
+    let rightEnv = hat;
+    if (act === 'doubleCrash') {
+      leftT = 'crashL';
+      rightT = 'crashR';
+      leftEnv = rightEnv = Math.sin(progress * Math.PI);
+    } else if (act === 'rapidFill') {
+      const toms: DrumTarget[] = ['tom1', 'tom2', 'floorTom'];
+      rightT = toms[Math.floor(progress * 12) % 3];
+      const roll = Math.sin(t * 34);
+      rightEnv = Math.max(0, roll);
+      leftEnv = Math.max(0, -roll);
+    }
+    strike(rig, rig.arms[0], targets[rightT], rightEnv, -1);
+    strike(rig, rig.arms[1], targets[leftT], leftEnv, 1);
+  }
+}
+
+const _tip = new THREE.Vector3();
+const _shoulder = new THREE.Vector3();
+const _stickDir = new THREE.Vector3();
+const _grip = new THREE.Vector3();
+const _flat = new THREE.Vector3();
+
+/** Stick tip travels from 0.25 above the strike point (env 0) onto it (env 1); the wrist aims the stick at the tip goal. */
+function strike(rig: CharacterRig, arm: ArmJoint, target: THREE.Object3D, env: number, side: number): void {
+  const stick = arm.el.getObjectByName('DrumStick');
+  if (!stick) return;
+  target.getWorldPosition(_tip);
+  _tip.y += 0.25 * (1 - Math.max(0, Math.min(1, env)));
+  arm.sh.getWorldPosition(_shoulder);
+  // Aim between the shoulder-to-tip line (max reach) and a forward, slightly downward stick (natural grip)
+  _stickDir.subVectors(_tip, _shoulder).normalize();
+  _flat.set(_stickDir.x, 0, _stickDir.z).normalize();
+  _flat.y = -0.35;
+  _stickDir.add(_flat.normalize()).normalize();
+  _grip.copy(_tip).addScaledVector(_stickDir, -STICK_LEN);
+  rig.torso.localToWorld(_pole.set(side * 0.9 + arm.sh.position.x, arm.sh.position.y - 0.7, -0.35));
+  reachFor(arm, _grip, _pole);
+  stick.lookAt(_tip);
 }

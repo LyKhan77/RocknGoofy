@@ -16,6 +16,10 @@ import {
 } from '../../src/characters/animation';
 import { createStore } from '../../src/core/store';
 import { QUALITY_PROFILES } from '../../src/quality/qualityProfile';
+import { BandRig } from '../../src/characters/band';
+import { generateBandLineup } from '../../src/characters/lineup';
+import { DEFAULT_GUITAR_SPEC } from '../../src/instruments/guitarSpec';
+import { EventBus } from '../../src/core/eventBus';
 
 const wp = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
 const store = () => {
@@ -70,5 +74,50 @@ describe('instrument grip (IK)', () => {
 
   it('mounts the strap further forward on a heavy belly', () => {
     expect(strapOffset(BODY_FRAMES.heavy).z - strapOffset(BODY_FRAMES.regular).z).toBeGreaterThan(0.09);
+  });
+});
+
+function stage() {
+  const scene = new THREE.Scene();
+  const bus = new EventBus();
+  const band = new BandRig(scene, generateBandLineup(DEFAULT_KIKI_SPEC, { vocalist: 1, bassist: 2, drummer: 3 }), DEFAULT_GUITAR_SPEC, bus);
+  return { scene, bus, band, s: store() };
+}
+const named = (root: THREE.Object3D, name: string) => {
+  const out: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    if (o.name === name) out.push(o);
+  });
+  return out;
+};
+const member = (scene: THREE.Scene, role: string) => {
+  let r: THREE.Object3D | undefined;
+  scene.traverse((o) => {
+    if (o.name.startsWith(`char_${role}_`)) r = o;
+  });
+  return r!;
+};
+
+describe('drummer sticks', () => {
+  it('gives the drummer a stick in each hand', () => {
+    const { scene } = stage();
+    expect(named(member(scene, 'drummer'), 'StickTip')).toHaveLength(2);
+  });
+
+  it('lands the left stick on the snare at a snare hit', () => {
+    const { scene, band, s } = stage();
+    s.snare = 1;
+    band.update(1, 0.016, new THREE.Vector3(), s);
+    scene.updateMatrixWorld(true);
+    const [, left] = named(member(scene, 'drummer'), 'StickTip');
+    expect(wp(left).distanceTo(wp(scene.getObjectByName('DrumTarget_snare')!))).toBeLessThan(0.05);
+  });
+
+  it('lands the right stick on the ride at a beat pulse', () => {
+    const { scene, band, s } = stage();
+    band.update(Math.PI / 19, 0.016, new THREE.Vector3(), s); // sin(t * 9.5) = 1
+    scene.updateMatrixWorld(true);
+    const [right] = named(member(scene, 'drummer'), 'StickTip');
+    expect(wp(right).distanceTo(wp(scene.getObjectByName('DrumTarget_ride')!))).toBeLessThan(0.05);
   });
 });

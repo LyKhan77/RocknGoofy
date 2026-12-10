@@ -16,6 +16,12 @@ Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbai
 - Strap mengikuti kedalaman dada dan perut. Neck dimiringkan ±40° (sebelumnya hampir tegak) sehingga tangan fret bekerja setinggi bahu.
 - Tangan fret gitaris bergeser mengikuti lane yang dipukul pemain (lane 0 dekat nut, lane 4 dekat badan gitar), dan setiap hit memicu satu ayunan strum.
 
+### Added
+- Drummer kini memegang stik di kedua tangan, dan ujung stik benar-benar mendarat di drum:
+  - tangan kanan menjaga tempo di ride, tangan kiri memukul snare mengikuti ketukan lagu;
+  - `doubleCrash` memukul dua crash, `rapidFill` berkeliling tom.
+- Drummer duduk 0.45 m lebih dekat ke kit supaya lengan dan stik sampai.
+
 ## [0.3.0] - 2026-12-10
 
 Redesign UI (Fase 4, branch `feat/ui-redesign`). Menunggu review dan play-test user sebelum merge.

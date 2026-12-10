@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1 SELESAI ✅, Slice 2 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–2 SELESAI ✅, Slice 3 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -35,12 +35,12 @@
 - [x] **1.5** IK di `updateGuitaristOrBassist` (windmill: lengan strum FK; flinch: FK), `ARM_POSE_OFFSET` dihapus, `GripState` dari hit pemain (`fx:burst`), tilt instrumen 0.95 / 1.0 rad
 - [x] **1.6** Verifikasi: tsc 0, unit 115/115 (23 file); screenshot `t1-grip-gtr-front.png`, `t1-grip-gtr-34.png`, `t1-close.png`, `t1-grip-bass-front.png`, `t1-grip-windmill.png` (scratchpad sesi)
 
-### Slice 2 — Stik drummer dan pukulan IK *(BERJALAN 🔄)*
-- [ ] **2.1** Target kit `DrumTarget_*`, `buildDrumStickMesh`, stik di tangan drummer
-- [ ] **2.2** Pukulan IK ke ujung stik (hi-hat kiri, snare kanan, crash, fill)
-- [ ] **2.3** Verifikasi + screenshot
+### Slice 2 — Stik drummer dan pukulan IK *(SELESAI ✅)*
+- [x] **2.1** Unit RED → GREEN (`tests/unit/bandRig.test.ts` "drummer sticks", 3 tes; RED: 0 `StickTip`): target kit `DrumTarget_*` (8 titik), `buildDrumStickMesh` + `StickTip`, stik di tangan drummer hero
+- [x] **2.2** Pukulan IK ke ujung stik: kanan = ride (pulsa ketukan), kiri = snare (`store.snare`), `doubleCrash` = crashL/R, `rapidFill` = tom1/tom2/floorTom. Pergelangan mengarahkan stik ke titik pukul
+- [x] **2.3** Verifikasi: tsc 0, unit 118/118; screenshot `t2-drum-snare.png`, `t2-drum-ride.png`, `t2-drum-side.png` (scratchpad sesi)
 
-### Slice 3 — Mic stand + `micGrab` *(BELUM)*
+### Slice 3 — Mic stand + `micGrab` *(BERJALAN 🔄)*
 - [ ] **3.1** `buildMicStandMesh({ capsuleY })` → `{ stand, mic }`, menghadap vokalis, tinggi = mulut
 - [ ] **3.2** IK tangan ke mic, aksi `micGrab`, `BandRig.perform`
 - [ ] **3.3** Verifikasi + screenshot
@@ -79,8 +79,8 @@
 | Slice | Status | File Diubah | Bukti Verifikasi | Metrik/Temuan | Catatan/Risiko |
 |---|---|---|---|---|---|
 | 1 IK grip | ✅ | `src/characters/{ik,animation,band,builder}.ts`, `src/instruments/{gripSockets,guitarBuilder,bassBuilder}.ts`, `tests/unit/{ik,bandRig}.test.ts`, `CHANGELOG.md` | tsc 0; unit 115/115; 5 screenshot | Sebelum: bahu → socket di heavy 0.94–1.03 m (jangkauan 0.84) → bahu boleh maju; neck lama hampir tegak → tangan fret di depan wajah → tilt dinaikkan | Tampilan semua pose gitar berubah (perlu review user); sambungan bahu bisa tampak bergeser di heavy |
-| 2 Stik | 🔄 | — | — | — | Open-handed (hi-hat di sisi kiri drummer) |
-| 3 Mic | ⏳ | — | — | Stand diasumsikan vokalis di +Z, padahal vokalis di −Z (penyebab "terbalik") | — |
+| 2 Stik | ✅ | `src/instruments/drumKitBuilder.ts`, `src/characters/{animation,band,builder}.ts`, `tests/unit/bandRig.test.ts`, `CHANGELOG.md` | tsc 0; unit 118/118; 3 screenshot | Jarak bahu → target 1.0–1.5 m > lengan + stik 1.26 m → drummer digeser 0.45 m ke kit; pola ride/snare (tanpa lengan menyilang) | Target hi-hat belum dipakai; drummer tampak lebih rapat ke kit |
+| 3 Mic | 🔄 | — | — | Stand diasumsikan vokalis di +Z, padahal vokalis di −Z (penyebab "terbalik") | — |
 | 4 Reducer | ⏳ | — | — | — | Refactor jalur inti; tes golden dulu |
 | 5 Profil v4 | ⏳ | — | — | — | Migrasi profil wajib tanpa kehilangan data |
 | 6 Flow | ⏳ | — | — | — | Angka keseimbangan belum diuji main |
