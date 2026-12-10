@@ -73,7 +73,7 @@
 ### Slice 9 — Rilis 0.4.0 + review user *(BERJALAN 🔄)*
 - [x] **9.1** Versi `package.json` / `package-lock.json` 0.4.0; CHANGELOG `[0.4.0] - 2026-12-11`; status spec → diimplementasikan
 - [x] **9.2** Verifikasi penuh: tsc 0, unit 158/158 (29 file), build OK, e2e `--repeat-each 2 --workers 1` → 2/2 (44.7 s); screenshot atraksi `t8-*.png` sudah dicek (Peak: keempat member melompat; BLAZE: drummer berdiri, stik terangkat)
-- [ ] **9.3** Review akhir whole-branch (self-review, tanpa subagent)
+- [x] **9.3** Review akhir whole-branch (self-review, tanpa subagent): tidak ada temuan Critical/Important; 3 minor dicatat di bawah
 - [ ] **9.4** Play-test user: Flow (Enter / pad Back), grip gitar di 5 body type (Band Lineup), drummer, mic, layar hasil
 - [ ] **9.5** Keputusan merge `feat/adrenaline-flow` → `main` lalu push (belum diminta)
 
@@ -92,6 +92,13 @@
 | 7 Highway FX | ✅ | `src/gameplay/{flowFx,highway}.ts`, `tests/unit/flowFx.test.ts`, `CHANGELOG.md` | tsc 0; unit 155/155; build OK; e2e 1/1; 7 screenshot | Maks 4 draw call (Peak), 1 di tier low | Api berbentuk paku kristal (stilisasi), perlu review user; FPS di GPU lemah belum diukur |
 | 8 Atraksi | ✅ | `src/characters/{animation,band}.ts`, `src/gameplay/session.ts`, `tests/unit/bandRig.test.ts`, `CHANGELOG.md` | tsc 0; unit 158/158; build OK; e2e 1/1 | Drummer naik 0.45 dari throne saat BLAZE; semua member melompat > 0.15 saat Peak | Screenshot atraksi belum dilihat; kaki drummer tetap ditekuk saat berdiri (hanya pelvis yang naik) |
 | 9 Rilis | 🔄 | `package.json`, `package-lock.json`, `CHANGELOG.md`, spec, `TODO.md` | tsc 0; unit 158/158; build OK; e2e 2/2 berurutan | — | Menunggu review akhir dan play-test user |
+
+## Minor ditunda (review akhir Fase 5)
+- AMP habis di tengah Flow: callout "AMP SHORTED" menimpa "AMP BLOWN" dan SFX `amp-blown` terdengar dua kali.
+- Callout Flow (FLOW READY, CASH-OUT, AMP SHORTED, nama elemen) masih teks Inggris, belum i18n.
+- Lookup `getObjectByName` per frame (Hand, FretSocket, DrumStick) dan string kunci snapshot Flow per frame; bisa di-cache.
+- Overlay api highway berbentuk paku kristal (stilisasi); kaki drummer tetap ditekuk saat berdiri.
+- Satu run e2e sempat timeout (lagu kedua > 25 s saat CPU sibuk); ulangan 2/2 lulus.
 
 ## Catatan terbuka dari fase sebelumnya
 - Lisensi komersial ElevenLabs Music (paket Starter) belum dicek — sebelum rilis publik.
