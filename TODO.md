@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–3 SELESAI ✅, Slice 4 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–4 SELESAI ✅, Slice 5 BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -45,12 +45,12 @@
 - [x] **3.2** Stand dibangun ulang per vokalis di depan mulut (`mouthPoint`), menghadap vokalis. IK tangan ke mic (frasa ganjil), aksi `micGrab` (ambil → mulut → penonton → kembali), `BandRig.perform(role, action, sec)`. Tes instrumen dan skrip ekspor GLB disesuaikan dengan signature baru
 - [x] **3.3** Verifikasi: tsc 0, unit 121/121; screenshot `t3-mic-sing.png`, `t3-mic-side.png`, `t3-micgrab-mouth.png`, `t3-micgrab-crowd.png`, `t3-mic-tall.png`, `t3-mic-short.png` (scratchpad sesi)
 
-### Slice 4 — Reducer skor, run log, `chartId` *(BERJALAN 🔄)*
-- [ ] **4.1** Tes golden aturan 0.3.0, `replayRun`, `chartId`
-- [ ] **4.2** Refactor `session.ts` ke reducer (perilaku sama)
-- [ ] **4.3** Verifikasi: unit, build, e2e
+### Slice 4 — Reducer skor, run log, `chartId` *(SELESAI ✅)*
+- [x] **4.1** Unit RED → GREEN: `tests/unit/scoring.test.ts` (7 golden 0.3.0: 11 Perfect = 1300 + Overdrive, ke-12 = 1700, miss, hold tick, hold putus, great/ok, AMP habis), `tests/unit/runLog.test.ts` (replay = live, `chartId` 16 hex stabil dan sensitif 1 ms). RED: modul belum ada. Helper bersama `tests/unit/helpers/score.ts`
+- [x] **4.2** `src/gameplay/scoring.ts` (reducer murni, `RULESET_VERSION 'rg-score-2'`), `src/gameplay/runLog.ts` (FNV-1a 64, `replayRun`), `GRADE_SCORE` dipakai bersama `judgeOffset`. `session.ts`: `apply` → `syncStore` → `present`, `addDial`/`setMult` dihapus, `advance` tiap frame, `store.songId` / `bpm` / `lastRun` / `scoreBreakdown`
+- [x] **4.3** Verifikasi: tsc 0, unit 130/130 (25 file), build OK, e2e 1/1 (35.4 s)
 
-### Slice 5 — Profil v4 + rincian hasil *(BELUM)*
+### Slice 5 — Profil v4 + rincian hasil *(BERJALAN 🔄)*
 - [ ] **5.1** Migrasi v3 → v4 (`legacyBests`), `recordRunResult`, `bestFor`
 - [ ] **5.2** Baris hasil: Notes, Holds, Flow Cashed, Flow Lost, Peaks
 
@@ -81,8 +81,8 @@
 | 1 IK grip | ✅ | `src/characters/{ik,animation,band,builder}.ts`, `src/instruments/{gripSockets,guitarBuilder,bassBuilder}.ts`, `tests/unit/{ik,bandRig}.test.ts`, `CHANGELOG.md` | tsc 0; unit 115/115; 5 screenshot | Sebelum: bahu → socket di heavy 0.94–1.03 m (jangkauan 0.84) → bahu boleh maju; neck lama hampir tegak → tangan fret di depan wajah → tilt dinaikkan | Tampilan semua pose gitar berubah (perlu review user); sambungan bahu bisa tampak bergeser di heavy |
 | 2 Stik | ✅ | `src/instruments/drumKitBuilder.ts`, `src/characters/{animation,band,builder}.ts`, `tests/unit/bandRig.test.ts`, `CHANGELOG.md` | tsc 0; unit 118/118; 3 screenshot | Jarak bahu → target 1.0–1.5 m > lengan + stik 1.26 m → drummer digeser 0.45 m ke kit; pola ride/snare (tanpa lengan menyilang) | Target hi-hat belum dipakai; drummer tampak lebih rapat ke kit |
 | 3 Mic | ✅ | `src/instruments/micBuilder.ts`, `src/characters/{animation,band,builder}.ts`, `tests/unit/{bandRig,instruments}.test.ts`, `scripts/glbExportClient.ts`, `CHANGELOG.md` | tsc 0; unit 121/121; 6 screenshot | Penyebab "terbalik": boom miring ke −Z (menjauhi vokalis) dan taper badan mic terbalik terhadap grille | Saat `micGrab`, tangan baru setinggi kepala (belum menjulur jauh ke penonton); perlu review user |
-| 4 Reducer | 🔄 | — | — | — | Refactor jalur inti; tes golden dulu |
-| 5 Profil v4 | ⏳ | — | — | — | Migrasi profil wajib tanpa kehilangan data |
+| 4 Reducer | ✅ | `src/gameplay/{scoring,runLog,judgement,session}.ts`, `src/core/store.ts`, `tests/unit/{scoring,runLog}.test.ts`, `tests/unit/helpers/score.ts` | tsc 0; unit 130/130; build OK; e2e 1/1 | Perilaku skor tidak berubah (golden). `hud:rage` kini hanya dipancarkan saat nilainya berubah | Reducer menyalin state tiap event (aman untuk replay; biaya kecil per hit) |
+| 5 Profil v4 | 🔄 | — | — | — | Migrasi profil wajib tanpa kehilangan data |
 | 6 Flow | ⏳ | — | — | — | Angka keseimbangan belum diuji main |
 | 7 Highway FX | ⏳ | — | — | — | Performa GPU lemah |
 | 8 Atraksi | ⏳ | — | — | — | — |

@@ -1,3 +1,5 @@
+import type { RunLog } from '../gameplay/runLog';
+import type { ScoreBreakdown } from '../gameplay/scoring';
 import type {
   ChartNote,
   DifficultyName,
@@ -66,6 +68,12 @@ export interface GameState {
   blind: number;
   pyroFired: boolean;
   fileName: string;
+  /** Song identity for scoring: built-in id, "demo", "tutorial" or "file:<name>". */
+  songId: string;
+  bpm: number | null;
+  /** Last finished or failed run (kept in memory for a future upload). */
+  lastRun: RunLog | null;
+  scoreBreakdown: ScoreBreakdown | null;
   flashAlpha: number;
   padScreenVisible: boolean;
   dt: number;
@@ -130,6 +138,10 @@ export function createStore(initialMode: QualityMode, initialProfile: QualityPro
     blind: 0,
     pyroFired: false,
     fileName: '',
+    songId: 'demo',
+    bpm: null,
+    lastRun: null,
+    scoreBreakdown: null,
     flashAlpha: 0,
     padScreenVisible: false,
     dt: 0,

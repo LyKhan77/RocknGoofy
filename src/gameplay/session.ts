@@ -13,21 +13,20 @@ import {
 import type { EventBus } from '../core/eventBus';
 import { t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
+import { DIAL_MAX, FlashRateLimiter } from './dial';
+import { computeAccuracyRatio, findBestNote, isHoldBroken, judgeOffset } from './judgement';
+import { chartId } from './runLog';
 import {
-  crowdStageForDial,
-  DIAL_MAX,
-  DIAL_START,
-  effectiveMultiplier,
-  FlashRateLimiter,
-  stepDial,
-} from './dial';
-import {
-  computeAccuracyRatio,
-  findBestNote,
-  isHoldBroken,
-  judgeOffset,
-  multiplierForCombo,
-} from './judgement';
+  advance,
+  applyScoreEvent,
+  breakdownOf,
+  initScoreState,
+  RULESET_VERSION,
+  type ScoreContext,
+  type ScoreEvent,
+  type ScoreSignal,
+  type ScoreState,
+} from './scoring';
 
 const GRADE_LABEL_KEY: Record<'perfect' | 'great' | 'ok', I18nKey> = {
   perfect: 'judge.perfect',
@@ -45,6 +44,11 @@ export class GameSession {
   private voiceToggle = 0;
   private tutorialCues: TutorialCue[] = [];
   private nextCueIdx = 0;
+  private scoreCtx: ScoreContext = { diff: 'medium', bpm: null, flowEnabled: false };
+  private score: ScoreState = initScoreState(this.scoreCtx);
+  private runEvents: ScoreEvent[] = [];
+  private noteIndex = new Map<ChartNote, number>();
+  private rageOn = false;
 
   constructor(
     private readonly store: GameState,
@@ -99,6 +103,8 @@ export class GameSession {
     const meta = BUILTIN_SONGS.find((s) => s.id === songId) ?? BUILTIN_SONGS[0];
     this.store.phase = 'loading';
     this.store.fileName = meta.title;
+    this.store.songId = meta.id;
+    this.store.bpm = meta.bpm;
     this.store.chartSource = 'hand-authored';
     this.store.songSubtitle = `${meta.title} · HAND-CHARTED · ${meta.bpm} BPM`;
     this.bus.emit('screen:show', { screen: 'loading' });
@@ -150,6 +156,8 @@ export class GameSession {
     this.tutorialCues = [];
     this.nextCueIdx = 0;
     this.store.fileName = file.name;
+    this.store.songId = `file:${file.name}`;
+    this.store.bpm = null;
     this.store.chartSource = 'auto-generated';
     this.store.songSubtitle = 'AUTO-GENERATED CHART · LOCAL ONLY';
     this.store.backingBuffer = null;
@@ -172,6 +180,8 @@ export class GameSession {
   async startTutorial(): Promise<void> {
     this.store.phase = 'loading';
     this.store.fileName = 'Quick Tutorial';
+    this.store.songId = 'tutorial';
+    this.store.bpm = null;
     this.store.chartSource = 'hand-authored';
     this.store.songSubtitle = 'INTERACTIVE TUTORIAL · 5 LANES · HOLDS · AMP-TO-11';
     this.store.backingBuffer = null;
@@ -202,6 +212,8 @@ export class GameSession {
     this.tutorialCues = [];
     this.nextCueIdx = 0;
     this.store.phase = 'loading';
+    this.store.songId = 'demo';
+    this.store.bpm = null;
     this.store.chartSource = 'auto-generated';
     this.store.songSubtitle = 'DEMO SYNTH RIFF · AUTO-CHARTED';
     this.store.backingBuffer = null;
@@ -273,18 +285,17 @@ export class GameSession {
     this.missSubCooldown = 0;
     this.surfAnnounced = false;
     this.nextCueIdx = 0;
-    S.score = 0;
-    S.combo = 0;
-    S.best = 0;
-    S.mult = 1;
-    S.dial = DIAL_START;
-    S.meter = (DIAL_START / DIAL_MAX) * 100;
-    S.overdrive = false;
+    this.scoreCtx = { diff: S.diff, bpm: S.bpm, flowEnabled: false };
+    this.score = initScoreState(this.scoreCtx);
+    this.runEvents = [];
+    this.noteIndex = new Map(S.chart.map((n, i) => [n, i]));
+    this.rageOn = false;
     S.ampBlown = false;
-    S.crowdStage = crowdStageForDial(S.dial, false);
+    S.lastRun = null;
+    S.scoreBreakdown = null;
+    S.peakCrowdStage = 1;
+    this.syncStore();
     S.peakCrowdStage = S.crowdStage;
-    S.counts.perfect = S.counts.great = S.counts.ok = S.counts.miss = 0;
-    S.judged = 0;
     S.windowStart = 0;
     S.totalNotes = S.chart.length;
     for (let i = 0; i < 5; i++) {
@@ -353,25 +364,54 @@ export class GameSession {
     return this.audio.currentTime() - this.store.startAt + this.store.syncOffset;
   }
 
-  private setMult(): void {
-    const base = multiplierForCombo(this.store.combo);
-    this.store.mult = effectiveMultiplier(base, this.store.overdrive);
-    this.bus.emit('hud:rage', { on: this.store.mult >= 4 });
+  /** Feed one scoring event to the reducer, log it, mirror the numbers into the store and present the signals. */
+  private apply(e: ScoreEvent): void {
+    const r = applyScoreEvent(this.score, e, this.scoreCtx);
+    this.score = r.state;
+    this.runEvents.push(e);
+    this.syncStore();
+    this.present(r.signals);
   }
 
-  /** Apply delta on the 0..11 Amp-to-11 Dial (scaled from 0..100 meter units). */
-  private addDial(meterUnits: number): void {
+  private syncStore(): void {
     const S = this.store;
-    const dialDelta = (meterUnits / 100) * DIAL_MAX;
-    const res = stepDial(S.dial, S.overdrive, dialDelta);
-    S.dial = res.dial;
-    S.meter = (res.dial / DIAL_MAX) * 100;
-    S.overdrive = res.overdrive;
-    S.crowdStage = res.crowdStage;
-    if (res.crowdStage > S.peakCrowdStage) S.peakCrowdStage = res.crowdStage;
+    const s = this.score;
+    S.score = s.score;
+    S.combo = s.combo;
+    S.best = s.maxCombo;
+    S.mult = s.mult;
+    S.counts.perfect = s.counts.perfect;
+    S.counts.great = s.counts.great;
+    S.counts.ok = s.counts.ok;
+    S.counts.miss = s.counts.miss;
+    S.judged = s.judged;
+    S.dial = s.dial;
+    S.meter = (s.dial / DIAL_MAX) * 100;
+    S.overdrive = s.overdrive;
+    S.crowdStage = s.crowdStage;
+    if (s.crowdStage > S.peakCrowdStage) S.peakCrowdStage = s.crowdStage;
+    const rage = s.mult >= 4;
+    if (rage !== this.rageOn) {
+      this.rageOn = rage;
+      this.bus.emit('hud:rage', { on: rage });
+    }
+  }
 
-    if (res.enteredOverdrive) {
-      this.setMult();
+  private present(signals: ScoreSignal[]): void {
+    const S = this.store;
+    for (const x of signals) {
+      if (x.k === 'overdriveOn') this.onOverdrive(true);
+      else if (x.k === 'overdriveOff') this.onOverdrive(false);
+      else if (x.k === 'blown' && S.phase === 'play') this.fail();
+    }
+    if (S.crowdStage === 4 && !this.surfAnnounced) {
+      this.surfAnnounced = true;
+      this.audio.playVoice('surf-1');
+    }
+  }
+
+  private onOverdrive(on: boolean): void {
+    if (on) {
       this.bus.emit('hud:overdrive', { on: true });
       this.bus.emit('hud:judge', { text: t('callout.overdrive'), color: '#ffe600' });
       this.bus.emit('hud:subtitle', { text: t('sub.overdrive') });
@@ -380,17 +420,28 @@ export class GameSession {
       this.audio.playSfx('overdrive-lightning');
       this.audio.playSfx('pyro-blast', 0.7);
       this.audio.playVoice(this.voiceToggle++ % 2 === 0 ? 'overdrive-1' : 'overdrive-2');
-    } else if (res.exitedOverdrive) {
-      this.setMult();
+    } else {
       this.bus.emit('hud:overdrive', { on: false });
     }
+  }
 
-    if (res.crowdStage === 4 && !this.surfAnnounced) {
-      this.surfAnnounced = true;
-      this.audio.playVoice('surf-1');
-    }
-
-    if (res.blown && S.phase === 'play') this.fail();
+  /** Snapshot the run for later verification / upload and for the result breakdown. */
+  private recordRun(): void {
+    const S = this.store;
+    const final = breakdownOf(this.score);
+    S.scoreBreakdown = final;
+    S.lastRun = {
+      schema: 1,
+      rulesetVersion: RULESET_VERSION,
+      chartId: chartId(S.songId, S.diff, S.chart),
+      songId: S.songId,
+      diff: S.diff,
+      bpm: S.bpm,
+      flowEnabled: this.scoreCtx.flowEnabled,
+      rankable: S.chartSource === 'hand-authored' && S.songId !== 'tutorial',
+      events: this.runEvents,
+      final,
+    };
   }
 
   private requestStrobe(intensity: number): void {
@@ -427,13 +478,7 @@ export class GameSession {
 
     n.hit = true;
     this.audio.setGuitarMuted(false);
-    S.judged++;
-    S.counts[outcome.grade]++;
-    S.combo++;
-    if (S.combo > S.best) S.best = S.combo;
-    this.setMult();
-    S.score += outcome.pts * S.mult;
-    this.addDial(outcome.meter);
+    this.apply({ k: 'hit', t: now, note: hit.index, lane, offsetMs: Math.round((now - n.time) * 1000), grade: outcome.grade });
     this.bus.emit('hud:judge', { text: t(GRADE_LABEL_KEY[outcome.grade]), color: outcome.color });
 
     if (S.combo === 15) this.audio.playVoice('streak-1');
@@ -470,11 +515,9 @@ export class GameSession {
     n.holding = false;
     if (isHoldBroken(now, n.time, n.duration)) {
       n.broken = true;
-      S.combo = 0;
-      this.setMult();
       this.audio.setGuitarMuted(true);
       this.audio.playSfx('miss-twang', 0.8);
-      this.addDial(-1 * DIFF[S.diff].drain);
+      this.apply({ k: 'holdBreak', t: now, note: this.noteIndex.get(n) ?? -1 });
       this.bus.emit('hud:judge', { text: t('judge.holdBroken'), color: '#ff3d2e' });
     }
     S.activeSustain[lane] = null;
@@ -511,6 +554,12 @@ export class GameSession {
   private tickPlay(): void {
     const S = this.store;
     const now = S.songTime;
+    const adv = advance(this.score, now, this.scoreCtx);
+    if (adv.state !== this.score) {
+      this.score = adv.state;
+      this.syncStore();
+    }
+    this.present(adv.signals);
     const chart = S.chart;
     const D = DIFF[S.diff];
     const missAfter = now - WIN_OK * D.window;
@@ -525,13 +574,9 @@ export class GameSession {
       if (n.time > missAfter) break;
       if (n.hit || n.missed) continue;
       n.missed = true;
-      S.judged++;
-      S.counts.miss++;
-      S.combo = 0;
-      this.setMult();
       this.audio.setGuitarMuted(true);
       this.audio.playSfx('miss-twang', 0.85);
-      this.addDial(-6 * D.drain);
+      this.apply({ k: 'miss', t: now, note: i });
       this.bus.emit('hud:judge', { text: t('judge.miss'), color: '#ff3d2e' });
       if (this.missSubCooldown <= 0 && S.phase === 'play') {
         this.missSubCooldown = 8;
@@ -558,8 +603,8 @@ export class GameSession {
       }
       const ticks = Math.floor((now - n.time) / 0.05);
       if (ticks > n.holdScored) {
-        S.score += (ticks - n.holdScored) * 5 * S.mult;
         n.holdScored = ticks;
+        this.apply({ k: 'holdTicks', t: now, note: this.noteIndex.get(n) ?? -1, ticks });
         if (ticks % 4 === 0) this.bus.emit('fx:burst', { lane: l, count: 2, color: LANE_COLORS[l] });
         this.bus.emit('hud:dirty');
       }
@@ -595,6 +640,7 @@ export class GameSession {
 
   private fail(): void {
     const S = this.store;
+    this.recordRun();
     S.phase = 'over';
     S.overdrive = false;
     S.ampBlown = true;
@@ -635,6 +681,8 @@ export class GameSession {
 
   private finish(): void {
     const S = this.store;
+    this.apply({ k: 'end', t: S.songTime });
+    this.recordRun();
     S.phase = 'over';
     S.overdrive = false;
     this.audio.stop();
