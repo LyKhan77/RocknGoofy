@@ -1,20 +1,12 @@
 import * as THREE from 'three';
 import type { GameState } from '../core/store';
-import type { CharacterRig } from './builder';
-import type { BodyType } from './characterSpec';
+import { setFretPos } from '../instruments/gripSockets';
+import type { ArmJoint, CharacterRig } from './builder';
+import { reachFor, restShoulder } from './ik';
 
-/**
- * Per-body [shoulder.x, elbow.x] offsets for the base fret/strum pose so hands land on the
- * constant-size instrument (spec §5.4). Solved by grid search against the neck centre line
- * and guitar/bass body centre (tests/unit/body.test.ts); choreography actions are unchanged.
- */
-const ARM_POSE_OFFSET: Record<BodyType, { fret: [number, number]; strum: [number, number] }> = {
-  skinny: { fret: [0.5, -0.6], strum: [0.55, -0.3] },
-  regular: { fret: [-0.3, -0.6], strum: [0.35, -0.05] },
-  heavy: { fret: [-0.8, -0.05], strum: [-0.25, 0.9] },
-  tall: { fret: [0.4, -0.6], strum: [0.35, 0.2] },
-  short: { fret: [-0.45, -0.6], strum: [0.4, -0.35] },
-};
+/** Instrument roll on the strap: neck about 35-40 degrees above horizontal so the fret hand works at shoulder height. */
+const GUITAR_TILT = 0.95;
+const BASS_TILT = 1.0;
 
 export type GuitaristAction = 'strum' | 'windmill' | 'kneelSolo' | 'flinch' | 'overdrive';
 export type VocalistAction = 'sing' | 'micLean' | 'crowdPoint' | 'jumpKick';
@@ -117,6 +109,7 @@ export function updateGuitaristOrBassist(
   store: GameState,
   anim?: GuitaristAnimState,
   bassAnim?: MemberActionState<BassistAction>,
+  grip?: GripState,
 ): void {
   const bass = store.bassLevel;
   const mid = store.midLevel;
@@ -137,6 +130,8 @@ export function updateGuitaristOrBassist(
   }
 
   const bProgress = bassAnim ? advanceAction(bassAnim, 'groove', dt) : 0;
+  restShoulder(rig.arms[0]);
+  restShoulder(rig.arms[1]);
 
   // Base energetic rock stance with articulated knee bounce & spine twist
   const grooveBounce = Math.max(0, Math.sin(t * 6.0 + ph)) * (0.08 + bass * 0.12) * energy;
@@ -149,17 +144,9 @@ export function updateGuitaristOrBassist(
 
   // Default instrument angle
   if (rig.instrument) {
-    rig.instrument.rotation.z = rig.spec.role === 'bassist' ? 0.52 : 0.44;
+    rig.instrument.rotation.z = rig.spec.role === 'bassist' ? BASS_TILT : GUITAR_TILT;
   }
 
-  // Fret-hand IK (left arm) + strum arm (right arm)
-  const fretWalk = Math.sin(t * 2.8 + ph) * 0.16;
-  const po = ARM_POSE_OFFSET[rig.spec.body];
-  rig.arms[0].sh.rotation.set(-0.84 + po.fret[0], 0, 0.24 + fretWalk * 0.45);
-  rig.arms[0].el.rotation.set(-0.88 + po.fret[1], 0, 0.48 + fretWalk);
-
-  rig.arms[1].sh.rotation.set(-0.58 + po.strum[0] + Math.sin(t * sp * 4.4 + ph) * (0.18 + mid * 0.28), 0, -0.26);
-  rig.arms[1].el.rotation.set(-0.92 + po.strum[1], 0, -0.58);
 
   // ---- KIKI (GUITARIST) EXPLOSIVE ACTION SCENES ----
   if (action === 'windmill') {
@@ -170,8 +157,8 @@ export function updateGuitaristOrBassist(
     rig.legs[0].knee.rotation.set(0.55 + hop * 0.8, 0, 0);
     rig.legs[1].hip.rotation.set(0.25, 0, 0.28);
     rig.legs[1].knee.rotation.set(0.42, 0, 0);
-    rig.arms[1].sh.rotation.x = -(t * 17.5) % (Math.PI * 2);
-    rig.arms[1].el.rotation.x = -0.14;
+    rig.arms[1].sh.rotation.set(-(t * 17.5) % (Math.PI * 2), 0, -0.26);
+    rig.arms[1].el.rotation.set(-0.14, 0, 0);
     rig.torso.rotation.x = 0.22;
     rig.torso.rotation.y = Math.sin(t * 8) * 0.32;
     rig.head.rotation.x = Math.sin(t * 14) * 0.38;
@@ -187,7 +174,7 @@ export function updateGuitaristOrBassist(
     rig.torso.rotation.x = -0.34 * env;
     rig.torso.rotation.z = 0.16 * env;
     rig.head.rotation.x = -0.32 * env + Math.sin(t * 13) * 0.18;
-    if (rig.instrument) rig.instrument.rotation.z = 0.44 + 0.34 * env;
+    if (rig.instrument) rig.instrument.rotation.z = GUITAR_TILT + 0.34 * env;
   } else if (action === 'flinch') {
     // Amp-Shock Recoil
     rig.pelvis.position.z = -0.18;
@@ -196,6 +183,10 @@ export function updateGuitaristOrBassist(
     rig.head.rotation.z = Math.sin(t * 56) * 0.30;
     rig.legs[0].hip.rotation.x = -0.26;
     rig.legs[1].hip.rotation.x = -0.26;
+    rig.arms[0].sh.rotation.set(-0.84, 0, 0.24);
+    rig.arms[0].el.rotation.set(-0.88, 0, 0.48);
+    rig.arms[1].sh.rotation.set(-0.58, 0, -0.26);
+    rig.arms[1].el.rotation.set(-0.92, 0, -0.58);
   } else if (action === 'overdrive') {
     // Explosive Overdrive Jump-Split + Lightning Guitar Lift!
     const jumpArc = Math.abs(Math.sin(t * 5.2)) * 0.62;
@@ -207,8 +198,7 @@ export function updateGuitaristOrBassist(
     rig.torso.rotation.x = -0.22 + Math.sin(t * 9) * 0.12;
     rig.torso.rotation.y = Math.sin(t * 6.5) * 0.38;
     rig.head.rotation.x = -0.24 + Math.sin(t * 11) * 0.26;
-    rig.arms[1].sh.rotation.x = -0.72 + Math.sin(t * 18) * 0.55;
-    if (rig.instrument) rig.instrument.rotation.z = 0.44 + 0.28 + Math.sin(t * 10) * 0.12;
+    if (rig.instrument) rig.instrument.rotation.z = GUITAR_TILT + 0.28 + Math.sin(t * 10) * 0.12;
   }
 
   // ---- BASSIST EXPLOSIVE ACTION SCENES ----
@@ -229,10 +219,59 @@ export function updateGuitaristOrBassist(
     rig.torso.rotation.z = -0.24 * env;
     rig.legs[0].hip.rotation.set(-0.30 * env, 0, -0.28);
     rig.legs[1].hip.rotation.set(0.24 * env, 0, 0.28);
-    if (rig.instrument) rig.instrument.rotation.z = 0.52 + 0.55 * env;
+    if (rig.instrument) rig.instrument.rotation.z = BASS_TILT + 0.55 * env;
   }
 
   if (anim) anim.mixer.update(dt);
+
+  // Hands lock onto the instrument (FK only for the windmill strum arm and the flinch recoil)
+  if (rig.instrument && action !== 'flinch') {
+    const g = grip ?? defaultGrip(rig);
+    g.fretPos += (g.fretTarget - g.fretPos) * (1 - Math.exp(-dt / 0.12));
+    g.strumKick *= Math.exp(-dt / 0.08);
+    setFretPos(rig.instrument, g.fretPos);
+    const fret = rig.instrument.getObjectByName('FretSocket');
+    const strum = rig.instrument.getObjectByName('StrumSocket');
+    if (fret) lockHand(rig, rig.arms[0], fret.getWorldPosition(_target), -1);
+    if (strum && action !== 'windmill') {
+      const swing = Math.sin(t * sp * 4.4 + ph) * (0.02 + mid * 0.03) * (action === 'overdrive' ? 2 : 1) + g.strumKick * 0.05;
+      lockHand(rig, rig.arms[1], strum.getWorldPosition(_target).add(_up.set(0, swing, 0)), 1);
+    }
+  }
+}
+
+/** Palm-on-instrument state driven by the player's hits: fret hand slides with the lane, strum hand kicks. */
+export interface GripState {
+  fretPos: number;
+  fretTarget: number;
+  strumKick: number;
+}
+
+export function createGripState(): GripState {
+  return { fretPos: 0.45, fretTarget: 0.45, strumKick: 0 };
+}
+
+/** Lane 0 frets by the nut, lane 4 up by the body; every hit also kicks one strum. */
+export function onPlayerHit(grip: GripState, lane: number): void {
+  grip.fretTarget = 0.15 + Math.max(0, Math.min(4, lane)) * 0.15;
+  grip.strumKick = 1;
+}
+
+const _target = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _pole = new THREE.Vector3();
+const fallbackGrips = new WeakMap<CharacterRig, GripState>();
+
+function defaultGrip(rig: CharacterRig): GripState {
+  let g = fallbackGrips.get(rig);
+  if (!g) fallbackGrips.set(rig, (g = createGripState()));
+  return g;
+}
+
+/** IK one arm onto a world target; the elbow points down, back and out to its own side (side = -1 / +1). */
+function lockHand(rig: CharacterRig, arm: ArmJoint, target: THREE.Vector3, side: number): void {
+  rig.torso.localToWorld(_pole.set(side * 0.9 + arm.sh.position.x, arm.sh.position.y - 0.7, -0.35));
+  reachFor(arm, target, _pole);
 }
 
 /**

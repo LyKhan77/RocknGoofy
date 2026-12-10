@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { ART_PALETTE_TINTS } from '../characters/characterSpec';
 import { mergeParts, type MergePart } from '../render/utils';
 import { buildBassMesh } from './bassBuilder';
+import { addGripSockets } from './gripSockets';
+export { setFretPos } from './gripSockets';
 import type { GuitarSpec } from './guitarSpec';
 import {
   createGuitarFinishMaterial,
@@ -403,6 +405,7 @@ export function buildStandaloneGuitarMesh(spec: GuitarSpec): THREE.Group {
   const neckMesh = new THREE.Mesh(mergeParts(neckParts), mapleMat);
   neckMesh.name = 'GuitarNeck';
   root.add(neckMesh);
+  addGripSockets(root, neckEndY - 0.06, neckStartY + 0.1, (layout.pickupsY[0] + layout.pickupsY[1]) / 2);
 
   // Matching painted headstock (or dark face on single-cut)
   const hsMesh = new THREE.Mesh(

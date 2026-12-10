@@ -9,6 +9,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbaikan rig band.
+
+### Changed
+- Gitaris dan bassist kini memegang instrumen dengan IK: tangan fret menggenggam neck dan tangan strum berada di atas pickup, untuk kelima body type. Bahu bisa maju sedikit supaya badan heavy tetap sampai.
+- Strap mengikuti kedalaman dada dan perut. Neck dimiringkan ±40° (sebelumnya hampir tegak) sehingga tangan fret bekerja setinggi bahu.
+- Tangan fret gitaris bergeser mengikuti lane yang dipukul pemain (lane 0 dekat nut, lane 4 dekat badan gitar), dan setiap hit memicu satu ayunan strum.
+
 ## [0.3.0] - 2026-12-10
 
 Redesign UI (Fase 4, branch `feat/ui-redesign`). Menunggu review dan play-test user sebelum merge.

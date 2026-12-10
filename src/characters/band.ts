@@ -7,7 +7,9 @@ import type { GuitarSpec } from '../instruments/guitarSpec';
 import type { GarmentMaterialTier } from '../core/config';
 import { buildMicStandMesh } from '../instruments/micBuilder';
 import {
+  createGripState,
   createGuitaristAnimState,
+  onPlayerHit,
   createMemberActionState,
   triggerGuitaristAction,
   triggerMemberAction,
@@ -50,6 +52,8 @@ export class BandRig {
   private gtrAnim!: GuitaristAnimState;
   private readonly vocAnim: MemberActionState<VocalistAction> = createMemberActionState('sing');
   private readonly bassAnim: MemberActionState<BassistAction> = createMemberActionState('groove');
+  private readonly gtrGrip = createGripState();
+  private readonly bassGrip = createGripState();
   private readonly drumAnim: MemberActionState<DrummerAction> = createMemberActionState('beat');
   private readonly cymbals: THREE.Mesh[] = [];
   private kitGroup: THREE.Group | null = null;
@@ -90,6 +94,13 @@ export class BandRig {
     this.wash.position.set(0, 9, -6);
     this.wash.target.position.set(0, -1.5, -30);
     scene.add(this.wash, this.wash.target);
+
+    // The guitarist frets the lane the player just hit; the bassist follows a lane behind
+    bus.on('fx:burst', ({ lane, count }) => {
+      if (count < 7) return; // hold sparkles are not new hits
+      onPlayerHit(this.gtrGrip, lane);
+      onPlayerHit(this.bassGrip, Math.max(0, lane - 1));
+    });
 
     // Wire gameplay reactions to explosive band choreography
     bus.on('hud:judge', ({ text }) => {
@@ -235,8 +246,8 @@ export class BandRig {
       }
     }
 
-    updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim);
-    updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim);
+    updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim, undefined, this.gtrGrip);
+    updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim, this.bassGrip);
     updateVocalist(this.singer, t, store, dt, this.vocAnim);
     updateDrummer(this.drummer, t, store, dt, this.drumAnim);
 

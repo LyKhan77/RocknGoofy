@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ART_PALETTE_TINTS } from '../characters/characterSpec';
 import { mergeParts, type MergePart } from '../render/utils';
+import { addGripSockets } from './gripSockets';
 import { DEFAULT_GUITAR_SPEC, type GuitarSpec } from './guitarSpec';
 import {
   createGuitarFinishMaterial,
@@ -180,6 +181,7 @@ export function buildStandaloneBassMesh(specInput?: GuitarSpec): THREE.Group {
   fbMesh.position.set(0, neckStartY, 0.042);
   fbMesh.name = 'BassFretboard';
   root.add(fbMesh);
+  addGripSockets(root, neckEndY - 0.06, neckStartY + 0.1, -0.06);
 
   // 4. 20 nickel fretwires + pearl dot inlays + bone nut
   const fretParts: MergePart[] = [];
