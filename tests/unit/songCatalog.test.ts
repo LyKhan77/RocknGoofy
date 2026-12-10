@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import chartRaw from '../../public/assets/songs/voltage-overload/chart.json';
-import { BUILTIN_SONGS, hydrateChartNotes, validateSongChart } from '../../src/audio/songCatalog';
+import { BUILTIN_SONGS, hydrateChartNotes, previewUrl, validateSongChart } from '../../src/audio/songCatalog';
 
 const chartFiles = import.meta.glob('../../public/assets/songs/*/chart.json', { eager: true, import: 'default' });
 const stemFiles = new Set(Object.keys(import.meta.glob('../../public/assets/songs/*/*.ogg')));
@@ -41,16 +41,17 @@ describe('Built-in Song Catalog & Hand-Authored Chart', () => {
       for (const track of [chart!.tracks.backing, chart!.tracks.guitar]) {
         expect(stemFiles.has('../../public' + track), track).toBe(true);
       }
+      const preview = '../../public/' + previewUrl(meta).replace(/^\.\//, '');
+      expect(stemFiles.has(preview), preview).toBe(true);
       for (const diff of ['easy', 'medium', 'hard'] as const) {
         const notes = chart!.difficulties[diff];
         expect(notes.length, `${meta.id} ${diff}`).toBeGreaterThan(0);
-        notes.forEach((n, i) => {
-          expect(n.l).toBeGreaterThanOrEqual(0);
-          expect(n.l).toBeLessThanOrEqual(4);
-          expect(n.t).toBeGreaterThanOrEqual(1.5);
-          expect(n.t + (n.d ?? 0)).toBeLessThanOrEqual(chart!.durationSec);
-          if (i > 0) expect(n.t).toBeGreaterThanOrEqual(notes[i - 1].t);
-        });
+        // One assertion per difficulty: per-note expects (~100k for 13 songs) starve parallel suites.
+        const bad = notes.filter(
+          (n, i) =>
+            n.l < 0 || n.l > 4 || n.t < 1.5 || n.t + (n.d ?? 0) > chart!.durationSec || (i > 0 && n.t < notes[i - 1].t),
+        );
+        expect(bad, `${meta.id} ${diff}`).toEqual([]);
       }
     }
   });

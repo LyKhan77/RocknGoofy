@@ -1,7 +1,8 @@
 """Offline pipeline for builtin setlist songs.
 
   py scripts/audio/build_song.py generate <id>   # ElevenLabs Music -> exports/audio/<id>/raw.mp3
-  py scripts/audio/build_song.py build <id>      # Demucs split -> OGG stems -> chart.json
+  py scripts/audio/build_song.py build <id> [--raw <mp3>] [--allow-vocals]   # Demucs -> OGG stems -> chart.json
+  py scripts/audio/build_song.py preview <id>    # 20 s menu clip from the shipped stems -> preview.ogg
   py scripts/audio/build_song.py --self-test     # synthetic-signal tests, no ffmpeg/network
 
 Spec: docs/superpowers/specs/2026-12-10-builtin-setlist-design.md
@@ -27,6 +28,7 @@ API = 'https://api.elevenlabs.io'
 # Integrated loudness of the Voltage Overload backing+guitar mix (measured 2026-12-10).
 TARGET_LUFS = -12.2
 PEAK_CEILING_DB = -1.0
+PREVIEW_SEC = 20
 MIN_DENSITY = {'easy': 0.5, 'medium': 0.8, 'hard': 1.0}  # notes per second
 
 SR = 22050
@@ -234,6 +236,26 @@ def check_stem_balance(guitar: np.ndarray, backing: np.ndarray) -> None:
         raise ValueError(f'guitar stem too quiet: RMS {g:.4f} vs backing {b:.4f}')
 
 
+def check_vocals(vocals: np.ndarray, mix: np.ndarray, sr: int = SR) -> float:
+    """Reject a prompt that leaked vocals: 2+ one-second windows where the vocal stem is >20% of the mix."""
+    n = min(len(vocals), len(mix)) // sr * sr
+    v = np.sqrt(np.mean(np.square(vocals[:n].reshape(-1, sr), dtype=np.float64), axis=1))
+    m = np.sqrt(np.mean(np.square(mix[:n].reshape(-1, sr), dtype=np.float64), axis=1))
+    ratio = v / np.maximum(m, 1e-4)
+    if int(np.sum(ratio > 0.2)) >= 2:
+        raise ValueError(f'vocals detected: {int(np.sum(ratio > 0.2))} s above 20% of mix (max {ratio.max():.2f})')
+    return float(ratio.max())
+
+
+def pick_preview_start(rms_per_s: np.ndarray, note_times: list[float], length: int) -> float:
+    """Start of the loudest `length`-second window (usually the chorus), snapped to a chart note."""
+    if len(rms_per_s) <= length:
+        return note_times[0]
+    i = int(np.argmax(np.convolve(rms_per_s, np.ones(length), 'valid')))
+    fits = [t for t in note_times if t <= len(rms_per_s) - length] or note_times[:1]
+    return min(fits, key=lambda t: abs(t - i))
+
+
 # ---------------------------------------------------------------- pipeline
 def load_song(song_id: str) -> dict:
     for s in json.loads(SETLIST.read_text(encoding='utf-8')):
@@ -302,7 +324,7 @@ def _duration(path: Path) -> float:
                                  str(path)], check=True, capture_output=True, text=True).stdout)
 
 
-def build(song_id: str, raw: Path | None = None) -> int:
+def build(song_id: str, raw: Path | None = None, allow_vocals: bool = False) -> int:
     song = load_song(song_id)
     work = ROOT / 'exports' / 'audio' / song_id
     raw = raw or work / 'raw.mp3'
@@ -319,6 +341,15 @@ def build(song_id: str, raw: Path | None = None) -> int:
 
     guitar, backing = read_audio(guitar_wav), read_audio(backing_wav)
     check_stem_balance(guitar, backing)
+    n = min(len(guitar), len(backing))
+    try:
+        vocal_max = check_vocals(read_audio(stems / 'vocals.wav'), guitar[:n] + backing[:n])
+    except ValueError as e:
+        if not allow_vocals:
+            raise
+        # Demucs puts pads/synth leads in the vocal stem too; the user QC-listens before accepting.
+        print(f'warn (--allow-vocals): {e}')
+        vocal_max = float('nan')
 
     log = _ff('-i', str(backing_wav), '-i', str(guitar_wav), '-filter_complex',
               'amix=inputs=2:normalize=0,ebur128', '-f', 'null', '-')
@@ -360,9 +391,25 @@ def build(song_id: str, raw: Path | None = None) -> int:
 
     rms = lambda a: float(np.sqrt(np.mean(np.square(a, dtype=np.float64))))  # noqa: E731
     print(f'{song_id}: {duration:.2f}s, detected {bpm:.3f} BPM (target {song["bpm"]}), phase {phase * 1000:.1f} ms')
-    print(f'  loudness {lufs:.1f} LUFS -> gain {gain_db:+.2f} dB; RMS guitar {rms(guitar):.4f} backing {rms(backing):.4f}')
+    print(f'  loudness {lufs:.1f} LUFS -> gain {gain_db:+.2f} dB; RMS guitar {rms(guitar):.4f} backing {rms(backing):.4f}; '
+          f'vocal stem max {vocal_max:.3f} of mix')
     print('  notes ' + ', '.join(f'{d} {len(v)} ({len(v) / duration:.2f}/s, '
                                   f'{sum(1 for x in v if "d" in x)} holds)' for d, v in diffs.items()))
+    return preview(song_id)
+
+
+def preview(song_id: str) -> int:
+    dest = ROOT / 'public' / 'assets' / 'songs' / song_id
+    chart = json.loads((dest / 'chart.json').read_text(encoding='utf-8'))
+    backing, guitar = read_audio(dest / 'backing.ogg'), read_audio(dest / 'guitar.ogg')
+    n = min(len(backing), len(guitar)) // SR * SR
+    rms = np.sqrt(np.mean(np.square((backing[:n] + guitar[:n]).reshape(-1, SR), dtype=np.float64), axis=1))
+    start = pick_preview_start(rms, [x['t'] for x in chart['difficulties']['hard']], PREVIEW_SEC)
+    cut = ('-ss', f'{start:.3f}', '-t', str(PREVIEW_SEC))
+    _ff(*cut, '-i', str(dest / 'backing.ogg'), *cut, '-i', str(dest / 'guitar.ogg'), '-filter_complex',
+        f'amix=inputs=2:normalize=0,afade=t=in:d=0.4,afade=t=out:st={PREVIEW_SEC - 2}:d=2',
+        '-c:a', 'libvorbis', '-q:a', '3', str(dest / 'preview.ogg'))
+    print(f'{song_id}: preview {start:.2f}-{start + PREVIEW_SEC:.2f} s')
     return 0
 
 
@@ -477,6 +524,29 @@ def test_stem_balance() -> None:
     check_stem_balance(noise, noise)
 
 
+def test_vocals_flagged() -> None:
+    noise = np.random.default_rng(5).uniform(-0.5, 0.5, SR * 20).astype(np.float32)
+    bleed = noise * 0.002
+    check_vocals(bleed, noise)  # demucs bleed on an instrumental: ~0.001-0.002 of the mix
+    chant = bleed.copy()
+    chant[SR * 4:SR * 7] = noise[SR * 4:SR * 7] * 0.6  # one 3 s shouted hook
+    try:
+        check_vocals(chant, noise)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('3 s vocal hook accepted')
+
+
+def test_preview_start() -> None:
+    rms = np.full(120, 0.1)
+    rms[60:80] = 0.5  # loud chorus at 60-80 s
+    notes = [i * 0.5 + 0.25 for i in range(240)]
+    s = pick_preview_start(rms, notes, 20)
+    assert s in notes and abs(s - 60) <= 0.5, s
+    assert pick_preview_start(np.full(15, 0.1), [1.5, 2.0], 20) == 1.5  # shorter than the clip
+
+
 def self_test() -> None:
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     for fn in tests:
@@ -492,8 +562,10 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == 'generate':
         return generate(argv[1])
     if len(argv) >= 2 and argv[0] == 'build':
-        raw = Path(argv[3]) if len(argv) >= 4 and argv[2] == '--raw' else None
-        return build(argv[1], raw)
+        raw = Path(argv[argv.index('--raw') + 1]) if '--raw' in argv else None
+        return build(argv[1], raw, '--allow-vocals' in argv)
+    if len(argv) >= 2 and argv[0] == 'preview':
+        return preview(argv[1])
     print(__doc__)
     return 2
 
