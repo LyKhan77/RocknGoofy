@@ -74,7 +74,7 @@
 - [x] **9.1** Versi `package.json` / `package-lock.json` 0.4.0; CHANGELOG `[0.4.0] - 2026-12-11`; status spec → diimplementasikan
 - [x] **9.2** Verifikasi penuh: tsc 0, unit 158/158 (29 file), build OK, e2e `--repeat-each 2 --workers 1` → 2/2 (44.7 s); screenshot atraksi `t8-*.png` sudah dicek (Peak: keempat member melompat; BLAZE: drummer berdiri, stik terangkat)
 - [x] **9.3** Review akhir whole-branch (self-review, tanpa subagent): tidak ada temuan Critical/Important; 3 minor dicatat di bawah
-- [ ] **9.4** Play-test user: Flow (Enter / pad Back), grip gitar di 5 body type (Band Lineup), drummer, mic, layar hasil
+- [x] **9.4** Play-test user 2026-12-11: OKE (Flow, grip gitar 5 body type, drummer, mic, layar hasil)
 - [ ] **9.5** Keputusan merge `feat/adrenaline-flow` → `main` lalu push (belum diminta)
 
 ---
