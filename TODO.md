@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — Slice 1–8 SELESAI ✅, Slice 9 rilis 0.4.0 + review BERJALAN 🔄 — branch `feat/adrenaline-flow`, target versi 0.4.0)*
+# TODO.md — Rock-n-Goofy: Adrenaline Flow, Fondasi Scoring, Perbaikan Rig Band *(FASE 5 — SELESAI ✅, v0.4.0 di-merge ke `main` (`a351247`), push belum)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -70,12 +70,12 @@
 - [x] **8.2** Spotlight per elemen (Peak tanpa spotlight), SFX per elemen + voice saat mulai, pyro saat cash-out, `amp-blown` + flash terbatas saat break, gitaris `flinch` saat break
 - [x] **8.3** Verifikasi: tsc 0, unit 158/158 (29 file), build OK, e2e 1/1 (23.8 s); screenshot `t8-blaze-drummer.png`, `t8-quake-bass.png`, `t8-peak-wide.png` (scratchpad sesi, belum direview)
 
-### Slice 9 — Rilis 0.4.0 + review user *(BERJALAN 🔄)*
+### Slice 9 — Rilis 0.4.0 + review user *(SELESAI ✅)*
 - [x] **9.1** Versi `package.json` / `package-lock.json` 0.4.0; CHANGELOG `[0.4.0] - 2026-12-11`; status spec → diimplementasikan
 - [x] **9.2** Verifikasi penuh: tsc 0, unit 158/158 (29 file), build OK, e2e `--repeat-each 2 --workers 1` → 2/2 (44.7 s); screenshot atraksi `t8-*.png` sudah dicek (Peak: keempat member melompat; BLAZE: drummer berdiri, stik terangkat)
 - [x] **9.3** Review akhir whole-branch (self-review, tanpa subagent): tidak ada temuan Critical/Important; 3 minor dicatat di bawah
 - [x] **9.4** Play-test user 2026-12-11: OKE (Flow, grip gitar 5 body type, drummer, mic, layar hasil)
-- [ ] **9.5** Keputusan merge `feat/adrenaline-flow` → `main` lalu push (belum diminta)
+- [x] **9.5** Merge `feat/adrenaline-flow` → `main` lokal 2026-12-11 (`a351247`, --no-ff); unit 158/158 + build OK di hasil merge; branch dihapus. Push ke origin belum (menunggu user)
 
 ---
 
