@@ -383,6 +383,22 @@
         <span id="dialZoneTag">WARM</span>
       </div>
       <div id="crowdStageBadge">3 &middot; JUMPING</div>
+      <div id="flowGauge" aria-label="Adrenaline Flow gauge"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="flowPrompt">FLOW READY · ENTER / BACK</div>
+    </div>
+
+    <!-- ADRENALINE FLOW (Band Relay) -->
+    <div id="flowPanel" class="hidden" aria-live="polite">
+      <div id="flowBanner">
+        <div id="flowTitle">BLAZE</div>
+        <div id="flowSub">DRUMMER TAKES THE FLOW · RELAY 1/4</div>
+        <div id="flowBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="flowSide">
+        <div class="flowBox"><span>Flow Bank</span><b id="flowBank">0</b></div>
+        <div class="flowBox"><span>Misses Left</span><div id="flowPips"></div></div>
+        <div class="flowBox"><span>Band Relay</span><div id="flowRelay"></div></div>
+      </div>
     </div>
 
     <div class="metal" id="judge"></div>
@@ -408,6 +424,11 @@
         <div><span>Ok</span><b id="rOk">0</b></div>
         <div><span>Missed</span><b id="rMiss">0</b></div>
         <div><span>Peak Crowd</span><b id="rCrowd">3 &middot; JUMPING</b></div>
+        <div><span>Notes</span><b id="rNotesPts">0</b></div>
+        <div><span>Holds</span><b id="rHoldPts">0</b></div>
+        <div><span>Flow Cashed</span><b id="rFlowCash">0</b></div>
+        <div><span>Flow Lost</span><b id="rFlowLost">0</b></div>
+        <div><span>Peaks</span><b id="rPeaks">0</b></div>
         <div><span>Grade</span><b id="rGrade">&mdash;</b></div>
         <div><span>Picks Earned</span><b id="rPicks">+0</b></div>
       </div>

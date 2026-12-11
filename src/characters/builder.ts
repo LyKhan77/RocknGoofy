@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {
   ART_PALETTE_TINTS,
-  BODY_PROPORTIONS,
   SKIN_PALETTE,
   type CharacterSpec,
 } from './characterSpec';
+import { buildDrumStickMesh } from '../instruments/drumKitBuilder';
 import { buildGuitarMesh } from '../instruments/guitarBuilder';
 import { DEFAULT_GUITAR_SPEC, type GuitarSpec } from '../instruments/guitarSpec';
 import {
@@ -84,8 +84,15 @@ export interface CharacterRigOptions {
 const SEATED_HIP_Y = 0.86;
 const SEATED_THIGH = 0.56;
 const SEATED_SHIN = 0.66;
-/** Instrument sits a little proud of the torso so fret/strum hands meet it (grid-searched with ARM_POSE_OFFSET). */
-const STRAP_FORWARD = 0.1;
+/** Gap from the chest/belly surface to the instrument origin (clears the instrument back plate). */
+const STRAP_GAP = 0.06;
+
+/** Strap mount in torso space: centred like the 0.3.0 mount, pushed out by chest depth and belly. */
+export function strapOffset(frame: BodyFrame): THREE.Vector3 {
+  const width = frame.shoulderHalfW / 0.48;
+  const height = frame.torsoLen / 0.84;
+  return new THREE.Vector3(0.04 * width, 0.24 * height, frame.chest[1] + frame.belly + STRAP_GAP);
+}
 
 /**
  * Unified CharacterSpec -> articulated Hybrid character rig (spec §5.2–5.3).
@@ -93,8 +100,12 @@ const STRAP_FORWARD = 0.1;
  * garments are offset shells of the same rings, merged per (pivot, layer, material).
  * animation.ts drives the same pelvis / torso / head / arms[].sh,el / legs[].hip,knee groups.
  */
+/** World-space mouth (front of the face) of a built rig; the head sphere sits 0.23 up the head pivot. */
+export function mouthPoint(rig: CharacterRig, out = new THREE.Vector3()): THREE.Vector3 {
+  return rig.head.localToWorld(out.set(0, 0.15, 0.22));
+}
+
 export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOptions = {}): CharacterRig {
-  const prop = BODY_PROPORTIONS[spec.body];
   const seated = Boolean(options.seated || spec.role === 'drummer');
   const isHero = spec.role !== 'crowd';
   const lod: CharacterLod = options.lod ?? 'hero';
@@ -268,6 +279,11 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
     hand.name = 'Hand';
     hand.position.set(0, -HAND_CENTER, 0);
     el.add(hand);
+    if (spec.role === 'drummer' && isHero) {
+      const stick = buildDrumStickMesh();
+      stick.rotation.x = 0.34; // rest: out of the fist, forward and a little down
+      hand.add(stick);
+    }
     arms.push({ sh, el });
   }
   emitGarmentMeshes();
@@ -281,14 +297,10 @@ export function buildCharacterRig(spec: CharacterSpec, options: CharacterRigOpti
       finish: { kind: 'solid', primary: isBass ? 4 : spec.top.color },
     };
     instrument = buildGuitarMesh(gSpec, 0.85, isBass);
-    // Strap mount follows the body (old torso-scaled mount point); the instrument itself keeps one real size
+    // Strap mount follows the body (chest depth + belly); the instrument itself keeps one real size
     strap = new THREE.Group();
     strap.name = 'Strap';
-    strap.position.set(
-      instrument.position.x * prop.width,
-      instrument.position.y * prop.height,
-      instrument.position.z * Math.max(0.85, prop.width * 0.92) + STRAP_FORWARD,
-    );
+    strap.position.copy(strapOffset(frame));
     instrument.position.set(0, 0, 0);
     strap.add(instrument);
     torso.add(strap);

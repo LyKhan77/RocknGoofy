@@ -97,9 +97,33 @@ function addTripodBase(
   }
 }
 
+export type DrumTarget = 'hihat' | 'snare' | 'tom1' | 'tom2' | 'floorTom' | 'crashL' | 'crashR' | 'ride';
+
 export interface DrumKitResult {
   group: THREE.Group;
   cymbals: THREE.Mesh[];
+  /** Stick strike points on each playing surface (kit space, children of group named DrumTarget_<id>). */
+  targets: Record<DrumTarget, THREE.Object3D>;
+}
+
+/** Drum stick length from the fist to the tip bead. */
+export const STICK_LEN = 0.42;
+
+/** One drum stick held at the origin and pointing down +Z; StickTip marks the bead. */
+export function buildDrumStickMesh(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'DrumStick';
+  const parts: MergePart[] = [];
+  addPart(parts, new THREE.CylinderGeometry(0.009, 0.014, STICK_LEN + 0.06, 8), 0, 0, (STICK_LEN - 0.06) / 2, Math.PI / 2);
+  addPart(parts, new THREE.SphereGeometry(0.013, 8, 6), 0, 0, STICK_LEN);
+  const mesh = new THREE.Mesh(mergeParts(parts), new THREE.MeshStandardMaterial({ color: 0xd9b77c, roughness: 0.55 }));
+  mesh.castShadow = true;
+  g.add(mesh);
+  const tip = new THREE.Object3D();
+  tip.name = 'StickTip';
+  tip.position.z = STICK_LEN;
+  g.add(tip);
+  return g;
 }
 
 /**
@@ -299,7 +323,30 @@ export function buildDrumKitMesh(): DrumKitResult {
     }
   });
 
-  return { group, cymbals };
+  // 8. Strike points: on each head / bow, pulled toward the throne (kit faces the drummer along +Z)
+  const throne = new THREE.Vector3(0, 0, 0.75);
+  const targets = {} as Record<DrumTarget, THREE.Object3D>;
+  const addTarget = (id: DrumTarget, x: number, y: number, z: number, reach: number): void => {
+    const p = new THREE.Vector3(x, y, z);
+    const toward = new THREE.Vector3(throne.x - x, 0, throne.z - z).normalize();
+    const o = new THREE.Object3D();
+    o.name = `DrumTarget_${id}`;
+    o.position.copy(p.addScaledVector(toward, reach));
+    group.add(o);
+    targets[id] = o;
+  };
+  const drumTop = (id: DrumTarget, px: number, py: number, pz: number, r: number, h: number, rx: number): void =>
+    addTarget(id, px, py + (h / 2) * Math.cos(rx), pz + (h / 2) * Math.sin(rx), r * 0.35);
+  drumTop('snare', -0.5, 0.82, 0.05, 0.34, 0.19, 0.1);
+  drumTop('tom1', -0.27, 1.24, -0.26, 0.28, 0.28, 0.42);
+  drumTop('tom2', 0.31, 1.25, -0.28, 0.31, 0.3, 0.42);
+  drumTop('floorTom', 0.92, 0.68, -0.06, 0.4, 0.48, 0.05);
+  addTarget('hihat', -1.04, 1.26, 0.05, 0.32 * 0.6);
+  addTarget('crashL', boomSpecs[0].cx, boomSpecs[0].cy + 0.01, boomSpecs[0].cz, boomSpecs[0].r * 0.6);
+  addTarget('crashR', boomSpecs[1].cx, boomSpecs[1].cy + 0.01, boomSpecs[1].cz, boomSpecs[1].r * 0.6);
+  addTarget('ride', boomSpecs[2].cx, boomSpecs[2].cy + 0.01, boomSpecs[2].cz, boomSpecs[2].r * 0.6);
+
+  return { group, cymbals, targets };
 }
 
 export function buildStandaloneDrumKitMesh(): THREE.Group {

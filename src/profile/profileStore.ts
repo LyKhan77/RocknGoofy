@@ -31,7 +31,7 @@ import {
 import { isQualityMode, readSavedQualityMode } from '../quality/qualityProfile';
 import { findGearItem, STARTER_UNLOCKS } from './catalog';
 
-export const PROFILE_SCHEMA_VERSION = 3;
+export const PROFILE_SCHEMA_VERSION = 4;
 const STORAGE_KEY = 'rockgoofy.profile.v2';
 
 export interface ProfileSettings {
@@ -49,13 +49,27 @@ export interface ProfileSettings {
   volumeVoice: number;
 }
 
+/** v3 best (keyed by "<file name>:<diff>"), kept read-only in legacyBests. */
 export interface ProfileBest {
   grade: string;
   score: number;
 }
 
+/** v4 best per chart identity and ruleset ("<chartId>@<rulesetVersion>"). */
+export interface ProfileBestV4 {
+  score: number;
+  grade: string;
+  accuracy: number;
+  maxCombo: number;
+  fullCombo: boolean;
+  flowCashed: number;
+  rankable: boolean;
+  /** Local date YYYY-MM-DD. */
+  at: string;
+}
+
 export interface Profile {
-  schemaVersion: 3;
+  schemaVersion: 4;
   photosensitivityAck: boolean;
   firstRunDone: boolean;
   guitarist: CharacterSpec;
@@ -68,7 +82,8 @@ export interface Profile {
   picks: number;
   unlocks: string[];
   settings: ProfileSettings;
-  bests: Record<string, ProfileBest>;
+  bests: Record<string, ProfileBestV4>;
+  legacyBests: Record<string, ProfileBest>;
 }
 
 function clampUnit(raw: unknown, fallback: number): number {
@@ -116,6 +131,7 @@ export function createDefaultProfile(): Profile {
       volumeVoice: 0.88,
     },
     bests: {},
+    legacyBests: {},
   };
 }
 
@@ -243,21 +259,9 @@ export function migrateProfile(raw: unknown): MigrationResult {
     }
   }
 
-  const bests: Record<string, ProfileBest> = {};
-  if (o.bests && typeof o.bests === 'object') {
-    for (const [k, v] of Object.entries(o.bests as Record<string, unknown>)) {
-      const entry = v as Record<string, unknown>;
-      if (
-        entry &&
-        typeof entry.grade === 'string' &&
-        typeof entry.score === 'number' &&
-        Number.isFinite(entry.score) &&
-        entry.score >= 0
-      ) {
-        bests[k] = { grade: entry.grade.slice(0, 4), score: Math.floor(entry.score) };
-      }
-    }
-  }
+  // v3 and older kept bests per file name; v4 moves them to legacyBests and keys new bests by chartId
+  const legacyBests = parseLegacyBests(ver <= 3 ? o.bests : o.legacyBests);
+  const bests = ver <= 3 ? {} : parseBestsV4(o.bests);
 
   const profile: Profile = {
     schemaVersion: PROFILE_SCHEMA_VERSION,
@@ -291,6 +295,7 @@ export function migrateProfile(raw: unknown): MigrationResult {
       volumeVoice: clampUnit(rawSettings.volumeVoice, 0.88),
     },
     bests,
+    legacyBests,
   };
 
   return { ok: true, profile, migratedFrom: ver < PROFILE_SCHEMA_VERSION ? ver : undefined };
@@ -359,16 +364,67 @@ export function unlockGearItem(
   return { ok: true };
 }
 
-export function recordSongResult(
-  profile: Profile,
-  songKey: string,
-  score: number,
-  grade: string,
-  picksEarned: number,
-): void {
-  profile.picks += Math.max(0, Math.floor(picksEarned));
-  const prev = profile.bests[songKey];
-  if (!prev || score > prev.score) {
-    profile.bests[songKey] = { grade, score: Math.floor(score) };
+function finiteAtLeast0(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0;
+}
+
+function parseLegacyBests(raw: unknown): Record<string, ProfileBest> {
+  const out: Record<string, ProfileBest> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const e = v as Record<string, unknown> | null;
+    if (e && typeof e === 'object' && typeof e.grade === 'string' && finiteAtLeast0(e.score)) {
+      out[k] = { grade: e.grade.slice(0, 4), score: Math.floor(e.score) };
+    }
   }
+  return out;
+}
+
+function parseBestsV4(raw: unknown): Record<string, ProfileBestV4> {
+  const out: Record<string, ProfileBestV4> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const e = v as Record<string, unknown> | null;
+    if (
+      e &&
+      typeof e === 'object' &&
+      finiteAtLeast0(e.score) &&
+      typeof e.grade === 'string' &&
+      finiteAtLeast0(e.accuracy) &&
+      e.accuracy <= 1 &&
+      finiteAtLeast0(e.maxCombo) &&
+      typeof e.rankable === 'boolean' &&
+      typeof e.at === 'string'
+    ) {
+      out[k] = {
+        score: Math.floor(e.score),
+        grade: e.grade.slice(0, 4),
+        accuracy: e.accuracy,
+        maxCombo: Math.floor(e.maxCombo),
+        fullCombo: Boolean(e.fullCombo),
+        flowCashed: finiteAtLeast0(e.flowCashed) ? Math.floor(e.flowCashed) : 0,
+        rankable: e.rankable,
+        at: e.at.slice(0, 10),
+      };
+    }
+  }
+  return out;
+}
+
+/** Key for a best: chart identity plus the scoring ruleset it was played under. */
+export function bestKey(chartId: string, rulesetVersion: string): string {
+  return `${chartId}@${rulesetVersion}`;
+}
+
+/** Store a run if it beats the best for that key; Picks are added either way. */
+export function recordRunResult(profile: Profile, key: string, rec: ProfileBestV4, picksEarned = 0): void {
+  profile.picks += Math.max(0, Math.floor(picksEarned));
+  const prev = profile.bests[key];
+  if (!prev || rec.score > prev.score) profile.bests[key] = { ...rec, score: Math.floor(rec.score) };
+}
+
+/** Best for a chart, falling back to the v3 best recorded under the old file-name key. */
+export function bestFor(profile: Profile, key: string, legacyKey: string): { score: number; grade: string } | null {
+  const b = profile.bests[key] ?? profile.legacyBests[legacyKey];
+  return b ? { score: b.score, grade: b.grade } : null;
 }

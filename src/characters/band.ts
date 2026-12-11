@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { C_BONE } from '../core/config';
 import type { EventBus } from '../core/eventBus';
+import { FLOW_ELEMENTS, type FlowStep } from '../core/flowElements';
 import type { GameState } from '../core/store';
-import { buildDrumKitMesh } from '../instruments/drumKitBuilder';
+import { buildDrumKitMesh, type DrumTarget } from '../instruments/drumKitBuilder';
 import type { GuitarSpec } from '../instruments/guitarSpec';
 import type { GarmentMaterialTier } from '../core/config';
-import { buildMicStandMesh } from '../instruments/micBuilder';
+import { buildMicStandMesh, type MicStandParts } from '../instruments/micBuilder';
 import {
+  createGripState,
   createGuitaristAnimState,
+  onPlayerHit,
   createMemberActionState,
   triggerGuitaristAction,
   triggerMemberAction,
@@ -16,11 +19,12 @@ import {
   updateVocalist,
   type BassistAction,
   type DrummerAction,
+  type GuitaristAction,
   type GuitaristAnimState,
   type MemberActionState,
   type VocalistAction,
 } from './animation';
-import { buildCharacterRig, type CharacterRig } from './builder';
+import { buildCharacterRig, mouthPoint, type CharacterRig } from './builder';
 import type { CharacterSpec } from './characterSpec';
 import type { BandLineup } from './lineup';
 
@@ -50,6 +54,13 @@ export class BandRig {
   private gtrAnim!: GuitaristAnimState;
   private readonly vocAnim: MemberActionState<VocalistAction> = createMemberActionState('sing');
   private readonly bassAnim: MemberActionState<BassistAction> = createMemberActionState('groove');
+  private readonly gtrGrip = createGripState();
+  private micStand: MicStandParts | null = null;
+  private flowStep: FlowStep | null = null;
+  private flowTimer = 0;
+  private micClip: THREE.Object3D | null = null;
+  private readonly kitTargets: Record<DrumTarget, THREE.Object3D>;
+  private readonly bassGrip = createGripState();
   private readonly drumAnim: MemberActionState<DrummerAction> = createMemberActionState('beat');
   private readonly cymbals: THREE.Mesh[] = [];
   private kitGroup: THREE.Group | null = null;
@@ -68,11 +79,8 @@ export class BandRig {
     this.scene = scene;
     scene.add(this.membersGroup);
 
-    const mic = buildMicStandMesh();
-    mic.position.set(-0.05, DECK_Y, -20.95);
-    scene.add(mic);
-
     const kit = buildDrumKitMesh();
+    this.kitTargets = kit.targets;
     kit.group.position.set(0, RISER_Y, -37.2);
     kit.group.rotation.y = Math.PI;
     scene.add(kit.group);
@@ -90,6 +98,24 @@ export class BandRig {
     this.wash.position.set(0, 9, -6);
     this.wash.target.position.set(0, -1.5, -30);
     scene.add(this.wash, this.wash.target);
+
+    // The guitarist frets the lane the player just hit; the bassist follows a lane behind
+    bus.on('fx:burst', ({ lane, count }) => {
+      if (count < 7) return; // hold sparkles are not new hits
+      onPlayerHit(this.gtrGrip, lane);
+      onPlayerHit(this.bassGrip, Math.max(0, lane - 1));
+    });
+
+    // Adrenaline Flow: the member whose turn it is performs a peak attraction every 4 s
+    bus.on('flow:start', ({ step }) => this.startFlow(step));
+    bus.on('flow:cash', () => (this.flowStep = null));
+    bus.on('flow:break', () => {
+      this.flowStep = null;
+      triggerGuitaristAction(this.gtrAnim, 'flinch', 0.48);
+    });
+    bus.on('flow:state', (f) => {
+      if (f.phase !== 'active') this.flowStep = null;
+    });
 
     // Wire gameplay reactions to explosive band choreography
     bus.on('hud:judge', ({ text }) => {
@@ -120,7 +146,62 @@ export class BandRig {
     this.setLineup(this.lineup, this.guitar);
   }
 
+  private startFlow(step: FlowStep): void {
+    this.flowStep = step;
+    this.flowTimer = 4;
+    this.flowAttraction(step);
+    const role = FLOW_ELEMENTS[step].spotlight;
+    if (role) this.onSpotlight?.(role, 3);
+  }
+
+  private flowAttraction(step: FlowStep): void {
+    if (step === 1) this.perform('drums', 'stickTwirl', 1.6);
+    else if (step === 2) this.perform('bass', 'groundStomp', 1.4);
+    else if (step === 3) this.perform('singer', 'micGrab', 2.4);
+    else if (step === 4) this.perform('gtr', 'kneelSolo', 2.2);
+    else for (const role of ['gtr', 'singer', 'bass', 'drums'] as const) this.perform(role, 'bandLeap', 1.2);
+  }
+
+  /** Trigger any member's action: role picks the member, action must be one of that member's actions. */
+  perform(role: BandSpotlightRole, action: string, durationSec: number): void {
+    if (role === 'gtr') triggerGuitaristAction(this.gtrAnim, action as GuitaristAction, durationSec);
+    else if (role === 'singer') triggerMemberAction(this.vocAnim, action as VocalistAction, durationSec);
+    else if (role === 'bass') triggerMemberAction(this.bassAnim, action as BassistAction, durationSec);
+    else triggerMemberAction(this.drumAnim, action as DrummerAction, durationSec);
+  }
+
+  /** Mic stand faces the singer with the capsule just in front of the mouth (rebuilt per singer). */
+  private placeMicStand(): void {
+    this.removeMicStand();
+    this.singer.root.updateMatrixWorld(true);
+    const mouth = mouthPoint(this.singer);
+    const parts = buildMicStandMesh({ capsuleY: mouth.y - DECK_Y });
+    const yaw = this.singer.root.rotation.y;
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    parts.stand.position.copy(mouth).addScaledVector(fwd, 0.08 + parts.reach).setY(DECK_Y);
+    parts.stand.rotation.y = yaw + Math.PI;
+    this.scene.add(parts.stand);
+    this.micStand = parts;
+    this.micClip = parts.stand.getObjectByName('MicClip') ?? null;
+  }
+
+  private removeMicStand(): void {
+    const parts = this.micStand;
+    if (!parts) return;
+    if (this.micClip && parts.mic.parent !== this.micClip) this.micClip.add(parts.mic);
+    this.scene.remove(parts.stand);
+    parts.stand.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose();
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+      }
+    });
+    this.micStand = null;
+    this.micClip = null;
+  }
+
   setLineup(lineup: BandLineup, guitar: GuitarSpec): void {
+    this.removeMicStand();
     this.lineup = lineup;
     this.guitar = guitar;
     const garmentTier = this.garmentTier;
@@ -134,6 +215,7 @@ export class BandRig {
     this.singer.root.position.set(0.3, DECK_Y, -21.5);
     this.singer.root.rotation.y = 0.04;
     this.singer.baseY = DECK_Y;
+    this.placeMicStand();
 
     this.buildGuitarist(lineup.guitarist);
 
@@ -143,7 +225,7 @@ export class BandRig {
     this.bassist.baseY = DECK_Y;
 
     this.drummer = buildCharacterRig(lineup.drummer, { seated: true, garmentTier, lod: this.lod() });
-    this.drummer.root.position.set(0, RISER_Y, -38.4);
+    this.drummer.root.position.set(0, RISER_Y, -37.95); // close enough for arm + stick to reach the kit
     this.drummer.baseY = RISER_Y;
 
     this.membersGroup.add(this.singer.root, this.gtr.root, this.bassist.root, this.drummer.root);
@@ -222,7 +304,13 @@ export class BandRig {
   update(t: number, dt: number, focus: THREE.Vector3, store: GameState): void {
     // Trigger signature band performance scenes on combo milestones (every 15 notes)
     // and rhythmic showcase intervals so the stage is constantly alive & explosive!
-    if (store.phase === 'play') {
+    if (this.flowStep !== null) {
+      this.flowTimer -= dt;
+      if (this.flowTimer <= 0) {
+        this.flowTimer = 4;
+        this.flowAttraction(this.flowStep);
+      }
+    } else if (store.phase === 'play') {
       const milestone = Math.floor(store.combo / 15);
       if (milestone > this.lastComboMilestone && milestone > 0) {
         this.lastComboMilestone = milestone;
@@ -235,10 +323,17 @@ export class BandRig {
       }
     }
 
-    updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim);
-    updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim);
-    updateVocalist(this.singer, t, store, dt, this.vocAnim);
-    updateDrummer(this.drummer, t, store, dt, this.drumAnim);
+    updateGuitaristOrBassist(this.gtr, t, dt, store, this.gtrAnim, undefined, this.gtrGrip);
+    updateGuitaristOrBassist(this.bassist, t, dt, store, undefined, this.bassAnim, this.bassGrip);
+    updateVocalist(
+      this.singer,
+      t,
+      store,
+      dt,
+      this.vocAnim,
+      this.micStand && this.micClip ? { mic: this.micStand.mic, clip: this.micClip } : undefined,
+    );
+    updateDrummer(this.drummer, t, store, dt, this.drumAnim, this.kitTargets);
 
     const hat = Math.max(0, Math.sin(t * 9.5));
     const crashBoost = this.drumAnim.action === 'doubleCrash' ? 0.24 : 0;

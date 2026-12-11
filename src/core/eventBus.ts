@@ -1,3 +1,5 @@
+import type { FlowSnapshot, ScoreBreakdown } from '../gameplay/scoring';
+import type { FlowStep } from './flowElements';
 import type { DifficultyName, KeyScheme, PadPreset, QualityMode } from './config';
 import type { Locale } from './i18n';
 
@@ -67,6 +69,8 @@ export interface AppEvents {
   /** Gamepad D-pad step (dx, dy) and A/confirm, emitted outside gameplay for menu grids. */
   'input:padNav': { dx: number; dy: number };
   'input:padConfirm': void;
+  /** SPECIAL pressed during play (Enter / pad Back): start Adrenaline Flow when READY. */
+  'input:special': void;
   'input:padBack': void;
   'action:resetGuitarist': void;
   'action:rotatePreview': { delta: number };
@@ -83,7 +87,16 @@ export interface AppEvents {
   'action:importProfile': { text: string };
   'gear:updated': { statusMessage?: string };
   'neckSkin:updated': { laneColors: readonly string[] };
-  'song:ended': { songKey: string; score: number; accRatio: number; cleared: boolean };
+  'song:ended': {
+    songKey: string;
+    score: number;
+    accRatio: number;
+    cleared: boolean;
+    chartId: string;
+    rulesetVersion: string;
+    breakdown: ScoreBreakdown;
+    rankable: boolean;
+  };
 
   // Accessibility & Photosensitivity
   'action:ackPhoto': { enableSafeMode: boolean };
@@ -111,6 +124,10 @@ export interface AppEvents {
   'hud:dirty': void;
   'hud:rage': { on: boolean };
   'hud:overdrive': { on: boolean };
+  'flow:state': FlowSnapshot;
+  'flow:start': { step: FlowStep };
+  'flow:cash': { amount: number; next: FlowStep };
+  'flow:break': { lost: number };
   'hud:ampBlown': { on: boolean };
   'hud:subtitle': { text: string };
   'hud:judge': { text: string; color: string };

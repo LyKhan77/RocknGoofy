@@ -4,6 +4,7 @@ import { getLocale, t, type I18nKey } from '../core/i18n';
 import type { GameState } from '../core/store';
 import { pushLoadingStep } from './loadingSteps';
 import { randomTip } from './tips';
+import { resultRows } from './resultRows';
 
 function el(id: string): HTMLElement {
   const node = document.getElementById(id);
@@ -106,6 +107,10 @@ export class ScreenManager {
     el('rGreat').textContent = String(S.counts.great);
     el('rOk').textContent = String(S.counts.ok);
     el('rMiss').textContent = String(S.counts.miss);
+    if (S.scoreBreakdown) {
+      const ids = ['rNotesPts', 'rHoldPts', 'rFlowCash', 'rFlowLost', 'rPeaks'];
+      resultRows(S.scoreBreakdown).forEach(([, value], i) => (el(ids[i]).textContent = value));
+    }
     const stage = peakCrowdStage ?? S.peakCrowdStage;
     el('rCrowd').textContent = t(`crowd.${stage}` as I18nKey);
     if (grade !== undefined) el('rGrade').textContent = grade;

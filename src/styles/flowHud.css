@@ -1,0 +1,181 @@
+/* Adrenaline Flow HUD: 16-cell gauge under the Amp dial; banner + bank / misses / relay while a Flow is active.
+   Element colours arrive as --flow-acc / --flow-core / --flow-hot (set by HudView from FLOW_ELEMENTS). */
+
+#flowGauge {
+  display: flex;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+#flowGauge i {
+  flex: 1;
+  height: 10px;
+  background: #2a2433;
+  border: 2px solid #000000;
+  transform: skewX(-12deg);
+}
+
+#flowGauge i.on {
+  background: var(--flow-acc, var(--volt));
+}
+
+#flowPrompt {
+  display: none;
+  margin-top: 6px;
+  font: 800 11px/1 var(--font-body);
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: var(--flow-acc, var(--volt));
+}
+
+#ampDialWrap.flowReady #flowPrompt {
+  display: block;
+}
+
+#ampDialWrap.flowReady #flowGauge i.on {
+  animation: flowPulse 0.8s ease-in-out infinite;
+}
+
+body.reduce-flashing #ampDialWrap.flowReady #flowGauge i.on {
+  animation: none;
+}
+
+@keyframes flowPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+#flowPanel.hidden {
+  display: none;
+}
+
+#flowBanner {
+  position: absolute;
+  left: 50%;
+  top: 96px;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+
+#flowTitle {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5.2vw, 64px);
+  line-height: 0.9;
+  color: var(--flow-acc);
+  text-shadow: 4px 4px 0 var(--flow-hot), 8px 8px 0 #000000;
+}
+
+#flowPanel.peak #flowTitle {
+  text-shadow: 3px 3px 0 #3ad7ff, 6px 6px 0 #ff5212, 9px 9px 0 #ff2e93, 12px 12px 0 #000000;
+}
+
+#flowSub {
+  margin-top: 6px;
+  font: 800 13px/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  color: var(--flow-core);
+  text-shadow: 2px 2px 0 #000000;
+}
+
+#flowBars {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 7px;
+}
+
+#flowBars i {
+  width: 30px;
+  height: 7px;
+  background: #2a2433;
+  border: 2px solid #000000;
+}
+
+#flowBars i.on {
+  background: var(--flow-acc);
+}
+
+#flowSide {
+  position: absolute;
+  right: 18px;
+  top: 232px;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flowBox {
+  padding: 7px 10px;
+  background: #000000;
+  border: var(--border-ink);
+  box-shadow: 5px 5px 0 var(--flow-acc);
+}
+
+.flowBox span {
+  display: block;
+  font: 800 11px/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c9c2d6;
+}
+
+#flowBank {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.05;
+  color: var(--flow-acc);
+}
+
+#flowPips {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+#flowPips b {
+  flex: 1;
+  height: 12px;
+  background: var(--flow-acc);
+  border: 2px solid #000000;
+  transform: skewX(-12deg);
+}
+
+#flowPips b.x {
+  background: #2a2433;
+  outline: 2px solid #ff3b3b;
+  outline-offset: -5px;
+}
+
+#flowRelay {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+#flowRelay span {
+  flex: 1;
+  padding: 4px 0;
+  text-align: center;
+  font: 800 11px/1 var(--font-body);
+  color: var(--relay-acc);
+  border: 2px solid var(--relay-acc);
+  opacity: 0.55;
+}
+
+#flowRelay span.done,
+#flowRelay span.current {
+  color: #000000;
+  background: var(--relay-acc);
+  opacity: 1;
+}
+
+#flowRelay span.current {
+  box-shadow: 0 3px 0 #ffffff;
+}

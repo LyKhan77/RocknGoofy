@@ -18,16 +18,23 @@ export interface HitOutcome {
   color: string;
 }
 
+/** Points and Amp meter units per grade (shared by live judging and the score reducer). */
+export const GRADE_SCORE: Record<HitGrade, { pts: number; meter: number }> = {
+  perfect: { pts: 100, meter: 4 },
+  great: { pts: 50, meter: 2 },
+  ok: { pts: 25, meter: 1 },
+};
+
 export function judgeOffset(absDeltaSec: number, diffName: DifficultyName): HitOutcome | null {
   const w = DIFF[diffName].window;
   if (absDeltaSec > WIN_OK * w) return null;
   if (absDeltaSec <= WIN_PERFECT * w) {
-    return { grade: 'perfect', pts: 100, meter: 4, label: 'PERFECT', color: '#f2f4f3' };
+    return { grade: 'perfect', ...GRADE_SCORE.perfect, label: 'PERFECT', color: '#f2f4f3' };
   }
   if (absDeltaSec <= WIN_GREAT * w) {
-    return { grade: 'great', pts: 50, meter: 2, label: 'GREAT', color: '#00d2ff' };
+    return { grade: 'great', ...GRADE_SCORE.great, label: 'GREAT', color: '#00d2ff' };
   }
-  return { grade: 'ok', pts: 25, meter: 1, label: 'OK', color: '#e5a93b' };
+  return { grade: 'ok', ...GRADE_SCORE.ok, label: 'OK', color: '#e5a93b' };
 }
 
 export function findBestNote(

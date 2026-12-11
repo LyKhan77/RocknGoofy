@@ -86,7 +86,7 @@ export async function runGlbExport(renderSheet: boolean): Promise<{
     },
     {
       name: 'mic-stand',
-      build: () => buildMicStandMesh(),
+      build: () => buildMicStandMesh({ capsuleY: 2.38 }).stand,
     },
     {
       name: 'character-kiki',
