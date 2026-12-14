@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–4 SELESAI ✅, Slice 5 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–5 SELESAI ✅, Slice 6 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -33,7 +33,7 @@
 | 2 VenueSpec v2 + layout | ✅ | `src/venue/venueSpec.ts`, `src/venue/layout.ts`, `tests/unit/venueLayout.test.ts`, `tests/unit/venue.test.ts` | `venueLayout.test.ts` 9/9 + `venue.test.ts` 2/2; suite 169/169; tsc 0 | 22 prop grounds; sightline 23 garis kamera bersih; slot crowd 1500+6000 & 36 palm valid | Prop grounds tampil sebagai kotak placeholder sampai Slice 6 |
 | 3 Tanah | ✅ | `src/venue/ground.ts`, `src/venue/stage.ts`, `public/assets/textures/ground/*`, `public/assets/manifest.json`, `tests/unit/ground.test.ts`, `tests/unit/venue.test.ts` | `ground.test.ts` 3/3, `venue.test.ts` 3/3; build + manifest OK (86 aset); screenshot `fg-t3/v3-*` | Tekstur 6 file = 787,529 byte; High wide 1,380 calls / 718k tri, Low wide 487 / 169k | Pita pasir pucat di horizon tertutup gunung di Slice 4 |
 | 4 Gunung + langit | ✅ | `src/venue/horizon.ts`, `src/venue/sky.ts`, `src/venue/ground.ts`, `src/render/renderer.ts`, `src/core/config.ts`, `tests/unit/horizon.test.ts` | `horizon.test.ts` 2/2; tsc 0; build OK; screenshot `fg-t4/v3-*` | 2 mesh gunung (256 segmen, 1 draw call per lapis) | Pasir jauh diredupkan (`APRON_TINT 0x33364a`, tanpa IBL) karena tampak pita pucat |
-| 5 Perimeter, palm, bianglala | ⏳ | | | | |
+| 5 Perimeter, palm, bianglala | ✅ | `src/venue/perimeter.ts`, `src/venue/sky.ts`, `tests/unit/perimeter.test.ts` | `perimeter.test.ts` 3/3; tsc 0; build OK; screenshot `fg-t5/*` | Pagar 1 draw call (~234 panel); kaki bianglala 1 draw call | Pasir di luar pagar tetap terbaca sebagai gurun bersinar bulan |
 | 6 Prop zona procedural | ⏳ | | | | |
 | 7 Geometri siluet crowd | ⏳ | | | | |
 | 8 Sistem crowd siluet | ⏳ | | | | |
@@ -80,11 +80,15 @@
 - [x] **4.2** `VenueSky(scene, profile, spec)` menambah horizon; dome dapat `uEmber 0xff7a3d` (band h 0.50–0.62, kekuatan 0.22, hanya arah −z); `C_HORIZON` `0x2a1520` → `0x3a1626`.
 - [x] **4.3** Cek visual 3 putaran: glow awal terlalu oranye (golden hour) → band disempitkan; pita pasir pucat di bawah gunung → apron `0x33364a` + `envMapIntensity 0`, tanah `0.12`. Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t4\v3-high-{wide,skyline,menu,crane}.png`.
 
-## Slice 5 — Perimeter, palm, tiang, bianglala *(BERIKUTNYA)*
-- [ ] `buildFence`, `wheelHubY`, `buildWheelLegs`, palm dari `palmSlots`, tiang dari `layout.masts`, glow jauh ke luar pagar.
+## Slice 5 — Perimeter, palm, tiang, bianglala *(SELESAI ✅)*
+- [x] **5.1** `buildFence` (panel 3.5 × 2.4 m + tiang, celah masuk |x| < 6 di z 100), `WHEEL_CLEARANCE = 3`, `wheelHubY`, `buildWheelLegs` (A-frame dua muka + balok alas). RED: modul tidak ada → GREEN 3/3.
+- [x] **5.2** `VenueSky`: bianglala di (62, hub y 17.8, 58) dengan R dari layout; palm dari `palmSlots(spec, 36, 11)` di `groundY`; tiang dari `layout.masts` (loop lampu mengikuti jumlah data); glow jauh x ±75, z 140.
+- [x] **5.3** Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t5\{high,low}-{reverse,skyline,menu,crane}.png` — bianglala berdiri di kanan-belakang, palm dan pagar menutup tepi.
+
+## Slice 6 — Prop zona procedural + placeholder hero *(BERIKUTNYA)*
+- [ ] `buildProceduralProp(kind, h, footprint)` untuk 12 kind baru; tanpa `THREE.Light`; emissive statis untuk prop `bright`.
 
 ## Slice 3–10
-- [ ] 6 Prop zona procedural + placeholder hero
 - [ ] 7 Geometri siluet crowd
 - [ ] 8 Sistem crowd siluet (GPU)
 - [ ] 9 6 prop hero GLB (Blender `bpy`)

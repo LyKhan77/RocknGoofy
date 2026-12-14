@@ -12,9 +12,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 Fase 6 (branch `feat/festival-grounds`): Festival Grounds.
 
 ### Changed
+- Bianglala kini berdiri di tanah dengan penyangga A-frame di sisi kanan-belakang lapangan. Palm berjajar di jalan masuk, kedua sisi, dan belakang panggung. Tiang lampu dan glow kota pindah ke dalam dan ke luar pagar, sehingga tidak ada lagi objek yang melayang di luar lantai.
 - Lantai baja diganti tanah festival: rumput aus, jalur tanah terinjak di area crowd dan antar-zona, serta pasir di tepi lapangan sampai jauh ke horizon. Teksturnya CC0 dari Poly Haven (total 788 KB) dan diredupkan agar cocok dengan suasana malam. Bila tekstur gagal dimuat, tanah tetap tampil dengan warna dasar.
 
 ### Added
+- Pagar perimeter bertirai gelap mengelilingi lapangan, dengan celah gerbang masuk di belakang penonton.
 - Dua lapis siluet gunung mengelilingi venue, paling tinggi di belakang panggung. Langit mendapat sisa senja magenta-jingga tipis di atas punggung gunung.
 - Param URL `?shot=<nama>` mengunci kamera pada satu shot (wide, pit, crowd, gtr, bass, drums, singer, crane, back, reverse, skyline) untuk screenshot dan pengukuran performa.
 

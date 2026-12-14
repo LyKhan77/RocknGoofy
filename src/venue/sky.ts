@@ -4,6 +4,8 @@ import type { GameState } from '../core/store';
 import { QUALITY_POOL_MAX } from '../quality/qualityProfile';
 import { getSparkTexture, mergeParts, type MergePart } from '../render/utils';
 import { buildHorizon } from './horizon';
+import { palmSlots } from './layout';
+import { buildFence, buildWheelLegs, wheelHubY } from './perimeter';
 import { FESTIVAL_VENUE_SPEC, type VenueSpec } from './venueSpec';
 
 interface DistantGlow {
@@ -78,6 +80,8 @@ export class VenueSky {
     sky.frustumCulled = false;
     scene.add(sky);
     scene.add(buildHorizon(spec.layout));
+    scene.add(buildFence(spec.layout));
+    scene.add(buildWheelLegs(spec.layout));
 
     // Stars pool (up to max 500)
     const maxStars = QUALITY_POOL_MAX.stars;
@@ -117,13 +121,13 @@ export class VenueSky {
     this.stars.renderOrder = 0;
     scene.add(this.stars);
 
-    const wheelBuilt = this.buildWheel(scene, sparkTex);
+    const wheelBuilt = this.buildWheel(scene, sparkTex, spec);
     this.wheel = wheelBuilt.wheel;
     this.wheelLamps = wheelBuilt.lamps;
     this.wheelCol = wheelBuilt.col;
     this.wheelBase = wheelBuilt.base;
 
-    const skylineBuilt = this.buildSkyline(scene, sparkTex);
+    const skylineBuilt = this.buildSkyline(scene, sparkTex, spec);
     this.palms = skylineBuilt.palms;
     this.towerLamps = skylineBuilt.towerLamps;
     this.towerCol = skylineBuilt.towerCol;
@@ -134,8 +138,9 @@ export class VenueSky {
   private buildWheel(
     scene: THREE.Scene,
     sparkTex: THREE.CanvasTexture,
+    spec: VenueSpec,
   ): { wheel: THREE.Group; lamps: THREE.Points; col: Float32Array; base: Float32Array } {
-    const R = 22;
+    const R = spec.layout.wheel.radius;
     const SPOKES = 24;
     const parts: MergePart[] = [];
     const M = new THREE.Matrix4();
@@ -177,7 +182,7 @@ export class VenueSky {
     }
 
     const wheel = new THREE.Group();
-    wheel.position.set(42, 8, 95);
+    wheel.position.set(spec.layout.wheel.x, wheelHubY(spec.layout), spec.layout.wheel.z);
     const frame = new THREE.Mesh(mergeParts(parts), new THREE.MeshBasicMaterial({ color: 0x05070c }));
     frame.frustumCulled = false;
     wheel.add(frame);
@@ -224,7 +229,9 @@ export class VenueSky {
   private buildSkyline(
     scene: THREE.Scene,
     sparkTex: THREE.CanvasTexture,
+    venue: VenueSpec,
   ): { palms: THREE.InstancedMesh; towerLamps: THREE.Points; towerCol: Float32Array } {
+    const l = venue.layout;
     const M = new THREE.Matrix4();
     const E = new THREE.Euler();
     const Qt = new THREE.Quaternion();
@@ -257,18 +264,11 @@ export class VenueSky {
       maxPalms,
     );
     palms.frustumCulled = false;
+    // palmSlots round-robins entry / left / right / back so low tiers still line every edge
+    const slots = palmSlots(venue, maxPalms, 11);
     for (let i = 0; i < maxPalms; i++) {
-      // Alternate field / flanking so lower palm counts keep both areas populated
-      let x: number;
-      let z: number;
-      if (i % 2 === 0) {
-        z = 30 + Math.random() * 70;
-        x = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 60);
-      } else {
-        z = -55 - Math.random() * 30;
-        x = (Math.random() < 0.5 ? -1 : 1) * (44 + Math.random() * 12);
-      }
-      P.set(x, -7.2, z);
+      const [x, z] = slots[i];
+      P.set(x, l.groundY, z);
       E.set(0, Math.random() * Math.PI * 2, 0);
       Qt.setFromEuler(E);
       const s = 0.8 + Math.random() * 0.6;
@@ -279,8 +279,8 @@ export class VenueSky {
     scene.add(palms);
 
     const spec: readonly [number, number, number][] = [
-      [-70, 0xff6a2a, 0.9],
-      [70, 0x2a7aff, 1.4],
+      [-75, 0xff6a2a, 0.9],
+      [75, 0x2a7aff, 1.4],
     ];
     for (const [x, hex, speed] of spec) {
       const mat = new THREE.MeshBasicMaterial({
@@ -293,7 +293,7 @@ export class VenueSky {
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(46, 26), mat);
-      mesh.position.set(x, 2, 70);
+      mesh.position.set(x, 2, 140); // town / camp glow beyond the perimeter fence
       mesh.renderOrder = 1;
       mesh.frustumCulled = false;
       scene.add(mesh);
@@ -302,16 +302,10 @@ export class VenueSky {
 
     const mastParts: MergePart[] = [];
     const mast = new THREE.CylinderGeometry(0.22, 0.34, 30, 5);
-    const lampPos = new Float32Array(4 * 3);
-    const lampCol = new Float32Array(4 * 3);
-    const spots: readonly [number, number][] = [
-      [-58, 55],
-      [58, 62],
-      [-34, 88],
-      [36, 78],
-    ];
-    for (let i = 0; i < 4; i++) {
-      const [x, z] = spots[i];
+    const lampPos = new Float32Array(l.masts.length * 3);
+    const lampCol = new Float32Array(l.masts.length * 3);
+    for (let i = 0; i < l.masts.length; i++) {
+      const [x, z] = l.masts[i];
       P.set(x, 7.8, z);
       E.set(0, 0, 0);
       Qt.setFromEuler(E);
@@ -386,7 +380,7 @@ export class VenueSky {
       (this.wheelLamps.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
 
       const tc = this.towerCol;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < tc.length / 3; i++) {
         const o = i * 3;
         const v = Math.sin(t * 1.4 + i * 1.9) > 0.72 ? 1.0 : 0.06;
         tc[o] = v;
