@@ -1,6 +1,6 @@
 # Cinematic Shots — Desain (Fase 6b)
 
-**Status:** draf, menunggu persetujuan user.
+**Status:** disetujui user 2026-12-14; rencana di `docs/superpowers/plans/2026-12-14-cinematic-shots.md`.
 **Branch:** `feat/cinematic-shots`, bertumpuk di atas `feat/festival-grounds` (butuh layout map baru).
 
 ## 1. Intent
@@ -90,10 +90,12 @@ Koordinat shot lama tidak diubah.
 
 ### 4.3 Variasi urutan
 
-- **Tidak ada kategori berulang.** Shot berikutnya tidak boleh berkategori sama dengan shot sebelumnya. Bag acak tetap dipakai, jadi setiap shot tetap muncul sekali per putaran. Kalau shot terdepan di bag sekategori dengan shot sebelumnya, ambil shot pertama di bag yang kategorinya berbeda. Kalau tidak ada, ambil shot terdepan.
+- **Tidak ada kategori berulang.** Shot berikutnya tidak boleh berkategori sama dengan shot sebelumnya. Bag acak tetap dipakai. Kalau shot terdepan di bag sekategori dengan shot sebelumnya, ambil shot pertama di bag yang kategorinya berbeda. Kalau tidak ada, bag diisi ulang dengan shuffle baru, lalu dicari lagi. Dengan begitu aturan ini tidak pernah dilanggar, walau satu-dua shot bisa tertunda ke putaran berikutnya.
+- **Tier.** Shot yang subjeknya hanya ada di tier tertentu memakai `minTier` dan tidak masuk bag di tier yang lebih rendah. Contohnya `food`: food truck dan lampu gantung baru muncul mulai Medium.
 - **Arah dibalik.** Setiap shot acak dimainkan dengan peluang 50% dari B ke A. Ini berlaku untuk semua jenis gerak: orbit berputar ke arah sebaliknya, crane turun, dolly-zoom keluar.
 - **Goyangan tangan per kategori.** Pengali sway dan shake yang ada: crowd 1,6×; band 1×; wide, air, dan grounds 0,4× (terasa seperti drone yang halus). `reduceShake` tetap mematikan shake dan memperkecil sway seperti sekarang.
 - **Pengecualian.** `spotlightRole` (cut gerakan andalan) dan `lock` (`?shot=`) tidak terkena aturan kategori dan tidak pernah dibalik. Keduanya tetap deterministik.
+- **`?shot=` mengulang gerak.** Saat waktunya habis, shot yang dikunci dimulai lagi dari awal. Dengan begitu orbit, crane, dan dolly-zoom bisa diperiksa, padahal sebelumnya kamera diam di titik A.
 
 ### 4.4 Uji dan verifikasi
 
