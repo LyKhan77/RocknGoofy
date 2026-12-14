@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–6 SELESAI ✅, Slice 7 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–7 SELESAI ✅, Slice 8 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -35,7 +35,7 @@
 | 4 Gunung + langit | ✅ | `src/venue/horizon.ts`, `src/venue/sky.ts`, `src/venue/ground.ts`, `src/render/renderer.ts`, `src/core/config.ts`, `tests/unit/horizon.test.ts` | `horizon.test.ts` 2/2; tsc 0; build OK; screenshot `fg-t4/v3-*` | 2 mesh gunung (256 segmen, 1 draw call per lapis) | Pasir jauh diredupkan (`APRON_TINT 0x33364a`, tanpa IBL) karena tampak pita pucat |
 | 5 Perimeter, palm, bianglala | ✅ | `src/venue/perimeter.ts`, `src/venue/sky.ts`, `tests/unit/perimeter.test.ts` | `perimeter.test.ts` 3/3; tsc 0; build OK; screenshot `fg-t5/*` | Pagar 1 draw call (~234 panel); kaki bianglala 1 draw call | Pasir di luar pagar tetap terbaca sebagai gurun bersinar bulan |
 | 6 Prop zona procedural | ✅ | `src/venue/groundsProps.ts`, `src/venue/props.ts`, `tests/unit/venueProps.test.ts` | `venueProps.test.ts` 24/24; tsc 0; build OK; screenshot `fg-t6/v2-*` | Draw call vs baseline: High reverse −14, wide +10, crowd −1; Low reverse 0, wide +3, crowd +7 | Versi pertama +139 call (High reverse) → batch per material |
-| 7 Geometri siluet crowd | ⏳ | | | | |
+| 7 Geometri siluet crowd | ✅ | `src/crowd/crowdBody.ts`, `tests/unit/crowdBody.test.ts` | `crowdBody.test.ts` 15/15; tsc 0 | Near 238 tri, far 48 tri (5 body type) | Visual dicek di Slice 8 saat dirender |
 | 8 Sistem crowd siluet | ⏳ | | | | |
 | 9 Prop hero GLB (Blender) | ⏳ | | | | |
 | 10 Verifikasi + rilis 0.5.0 | ⏳ | | | | |
@@ -91,10 +91,13 @@
 - [x] **6.3** Perf (fase menu, shot terkunci): High reverse 372 call / 532k tri, wide 1,349 / 724k, crowd 1,094 / 667k; Low reverse 119 / 70k, wide 496 / 175k, crowd 395 / 144k.
 - [x] **6.4** Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t6\v2-{high,low}-*.png`.
 
-## Slice 7 — Geometri siluet crowd *(BERIKUTNYA)*
-- [ ] `buildCrowdBody(type, lod)` dari `BODY_FRAMES`; target near ~200 tri, far ~40 tri (batas test 300 / 60).
+## Slice 7 — Geometri siluet crowd *(SELESAI ✅)*
+- [x] **7.1** `buildCrowdBody(type, lod)`: near = loft pelvis/torso/leher (radial 5), lengan atas+bawah+tangan dan paha+betis+sepatu (radial 4), kepala bola 6×4 + topi rambut; far = trunk loft radial 4 + 2 prisma kaki + kepala oktahedron. Atribut `aRegion` (kulit/atas/bawah/rambut) dan `aPart` (badan/lengan kiri/lengan kanan/kepala), pivot bahu dan leher di `userData.pivots`. RED: modul tidak ada → GREEN 15/15.
+- [x] **7.2** Tri per orang: near 238, far 48 (batas test 300 / 60). Estimasi tri crowd: High 1200×238 + 4000×48 ≈ 478k (lama ≈ 370k).
+
+## Slice 8 — Sistem crowd siluet *(BERIKUTNYA)*
+- [ ] `createCrowdMaterial`, `CrowdSystem(scene, profile, spec)` 10 `InstancedMesh`, animasi via uniform, pool `phones` dihapus.
 
 ## Slice 3–10
-- [ ] 8 Sistem crowd siluet (GPU)
 - [ ] 9 6 prop hero GLB (Blender `bpy`)
 - [ ] 10 Verifikasi perf/screenshot + rilis 0.5.0
