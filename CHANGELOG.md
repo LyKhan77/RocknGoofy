@@ -9,10 +9,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
-Fase 6 (branch `feat/festival-grounds`): Festival Grounds.
+## [0.5.0] - 2026-12-14
+
+Fase 6 (branch `feat/festival-grounds`): Festival Grounds. Menunggu review dan play-test user sebelum merge.
 
 ### Changed
 - Crowd tidak lagi berupa tabung: 7.500 penonton (Ultra) kini berbentuk siluet manusia dengan bahu, leher, pinggang, kaki, dan rambut. Proporsinya diambil dari 5 body type karakter band. Warna kaos, celana, dan kulit berbeda per orang. Lompat, headbang, dan angkat tangan dihitung di GPU mengikuti energi crowd, dan sebagian penonton berkerumun di dekat food truck serta instalasi seni.
+- Di tier Low, crowd siluet memakai 3 dari 5 body type sehingga tambahan draw call tetap dalam budget Low.
 - Bianglala kini berdiri di tanah dengan penyangga A-frame di sisi kanan-belakang lapangan. Palm berjajar di jalan masuk, kedua sisi, dan belakang panggung. Tiang lampu dan glow kota pindah ke dalam dan ke luar pagar, sehingga tidak ada lagi objek yang melayang di luar lantai.
 - Lantai baja diganti tanah festival: rumput aus, jalur tanah terinjak di area crowd dan antar-zona, serta pasir di tepi lapangan sampai jauh ke horizon. Teksturnya CC0 dari Poly Haven (total 788 KB) dan diredupkan agar cocok dengan suasana malam. Bila tekstur gagal dimuat, tanah tetap tampil dengan warna dasar.
 

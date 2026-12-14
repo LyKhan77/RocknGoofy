@@ -28,7 +28,10 @@ const BOTTOMS = [0x1b2233, 0x121212, 0x2a2418, 0x1a1a24] as const;
 const NO_PIVOTS: CrowdPivots = { shoulderL: [0, 0, 0], shoulderR: [0, 0, 0], neck: [0, 0, 0] };
 
 /** Instances per body-type mesh when `n` people are active: person i goes to mesh i % 5, slot ⌊i / 5⌋. */
-const countFor = (n: number, k: number): number => Math.max(0, Math.floor((n - k + BODY_TYPES.length - 1) / BODY_TYPES.length));
+const countFor = (n: number, k: number, types = BODY_TYPES.length): number =>
+  k < types ? Math.max(0, Math.floor((n - k + types - 1) / types)) : 0;
+/** Low tier draws only the first 3 near body types (2 fewer draw calls; spec §6.10 Low budget). */
+const LOW_NEAR_TYPES = 3;
 
 export class CrowdSystem {
   private readonly tierAGroup = new THREE.Group();
@@ -179,8 +182,9 @@ export class CrowdSystem {
 
     const nearN = Math.min(QUALITY_POOL_MAX.crowdInstanced, profile.crowd.instanced);
     const farN = Math.min(QUALITY_POOL_MAX.crowdFar, profile.crowd.far);
+    const nearTypes = profile.tier === 'low' ? LOW_NEAR_TYPES : BODY_TYPES.length;
     this.near.forEach((mesh, k) => {
-      mesh.count = countFor(nearN, k);
+      mesh.count = countFor(nearN, k, nearTypes);
       mesh.visible = mesh.count > 0;
     });
     this.far.forEach((mesh, k) => {

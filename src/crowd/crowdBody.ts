@@ -69,7 +69,8 @@ export function buildCrowdBody(type: BodyType, lod: CrowdLod): THREE.BufferGeome
       const legH = f.hipY - 0.1;
       pieces.push(piece(new THREE.CylinderGeometry(f.legR * 0.9, f.legR * 0.7, legH, 4, 1, true), sx * hipX, legH / 2, 0, bottom, body));
     }
-    pieces.push(piece(new THREE.OctahedronGeometry(headR), 0, headCy, 0, skin, body));
+    // round head read as hair from behind (menu / wide / crane look at the crowd's backs); an octahedron read as a pointed hat
+    pieces.push(piece(new THREE.SphereGeometry(headR, 4, 3), 0, headCy, 0, hair, body));
     const g = assemble(pieces);
     // seat the open-ended leg prisms exactly on y = 0
     g.computeBoundingBox();

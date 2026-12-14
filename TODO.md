@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–9 SELESAI ✅, Slice 10 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–10 SELESAI ✅, v0.5.0 — branch `feat/festival-grounds`, menunggu review akhir + play-test user)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -38,7 +38,7 @@
 | 7 Geometri siluet crowd | ✅ | `src/crowd/crowdBody.ts`, `tests/unit/crowdBody.test.ts` | `crowdBody.test.ts` 15/15; tsc 0 | Near 238 tri, far 48 tri (5 body type) | Visual dicek di Slice 8 saat dirender |
 | 8 Sistem crowd siluet | ✅ | `src/crowd/crowdMaterial.ts`, `src/crowd/crowd.ts`, `src/render/renderer.ts`, `tests/unit/crowd.test.ts` | `crowd.test.ts` 4/4; tsc 0; build OK; screenshot `fg-t8/v3-*` | Fase play High: crowd 1,118 call / 783k tri / 60 fps; reverse 391 / 644k / 60 fps; pit 1,375 / 840k / 60 fps; Low reverse 121 / 105k / 44.6 fps | FPS turun ke 42–46 di 3 detik pertama lagu (warm-up), lalu 57–60 |
 | 9 Prop hero GLB (Blender) | ✅ | `scripts/blender/*.py`, `public/assets/models/{food-truck,foh-tower,tour-bus,stage2-tent,art-amp-knob,art-pick-tower}.glb`, `public/assets/manifest.json`, `src/venue/{venueSpec,props,groundsProps,horizon,sky}.ts`, `tests/unit/{venue,horizon}.test.ts` | `venue.test.ts` 4/4; QC Blender 0 non-manifold; build + manifest OK (92 aset) | GLB 276–976 tri, 4.7–10 KB (total 42 KB). Draw call vs baseline (menu): High wide +20, reverse −11, crowd −4; Low wide +8, reverse +2; Medium wide −4; Ultra wide +20. Tri: High wide 853k, Ultra 1.07M, Medium 545k, Low 219k | Blender MCP tidak terhubung → Blender 5.2 headless via CLI |
-| 10 Verifikasi + rilis 0.5.0 | ⏳ | | | | |
+| 10 Verifikasi + rilis 0.5.0 | ✅ | `package.json`, `package-lock.json`, `CHANGELOG.md`, spec, `src/crowd/{crowd,crowdBody}.ts`, `tests/unit/crowd.test.ts` | tsc 0; unit 223/223 (36 file); build + manifest OK (92 aset); e2e 1/1 (27 s); 24 screenshot akhir | Semua tier dalam budget (tabel di bawah) | Ultra wide +17…+29 call (batas +30) bergantung jumlah rig Tier A yang tampil |
 
 ---
 
@@ -108,7 +108,32 @@
 - [x] **9.4** Draw call: batch per-(tier, material) masih +28…+32 di High wide → material GLB dipetakan ke palet procedural, lalu semua bagian statis tanpa tekstur digabung jadi 2 batch berwarna vertex (permukaan lit + glow unlit) yang dibangun ulang saat tier berubah; gunung 2 lapis jadi 1 mesh; kaki bianglala digabung ke mesh tiang. Hasil: High wide +20 (≤ 25), Low wide +8 (≤ 10), Ultra wide +20 (≤ 30).
 - [x] **9.5** Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t9\vc-high-{reverse,crowd,back}.png`.
 
-## Slice 10 — Verifikasi akhir + rilis 0.5.0 *(BERIKUTNYA)*
-- [ ] Suite penuh + e2e, perf 4 tier × 3 shot (play & menu), 24 screenshot akhir, waktu boot, rilis 0.5.0.
+## Slice 10 — Verifikasi akhir + rilis 0.5.0 *(SELESAI ✅)*
+- [x] **10.1** tsc 0; unit 223/223; build + manifest OK; e2e `--workers 1` 1/1.
+- [x] **10.2** Perf (fase menu, shot terkunci, 1280×720) vs baseline Slice 1:
+
+| Tier | Shot | Call (base → akhir) | Δ call (batas) | Tri akhir (batas) | FPS |
+|---|---|---|---|---|---|
+| Low | wide | 493 → 494–502 | +1…+9 (+10) | 216–220k (400k) | 144 |
+| Low | crowd | 388 → 391–394 | +3…+6 (+10) | 183–185k | 144 |
+| Low | reverse | 119 → 116–120 | −3…+1 (+10) | 106k | 144 |
+| Medium | wide | 1,020 → 1,014 | −6 (+18) | 564k (650k) | 144 |
+| Medium | crowd | 826 → 839 | +13 (+18) | 511k | 144 |
+| Medium | reverse | 308 → 313 | +5 (+18) | 402k | 144 |
+| High | wide | 1,339 → 1,344 | +5 (+25) | 876k (900k) | 142 |
+| High | crowd | 1,095 → 1,100 | +5 (+25) | 823k | 144 |
+| High | reverse | 386 → 379 | −7 (+25) | 696k | 144 |
+| Ultra | wide | 1,770 → 1,787 | +17 (+30) | 1.12M (1.2M) | 112 |
+| Ultra | crowd | 1,448 → 1,473 | +25 (+30) | 1.07M | 143 |
+| Ultra | reverse | 419 → 437 | +18 (+30) | 891k | 144 |
+
+- [x] **10.3** Fase play (Slice 8): High crowd/reverse/pit 60 fps (cap), 3 detik awal lagu turun ke 42–46 (warm-up shader); Low reverse 44.6 fps (target 30).
+- [x] **10.4** Waktu boot sampai "PRESS ANY KEY": navigasi pertama setelah build 1.1 s (High), berikutnya 0.75–1.2 s — tidak naik dibanding baseline (3.3 s pertama / 0.6–0.95 s cache).
+- [x] **10.5** Perbaikan saat verifikasi: Low memakai 3 body type near (test `draws only 3 near body types on Low` RED → GREEN) karena Low crowd sempat +11; kepala far crowd oktahedron (tampak topi lancip di shot menu) → bola 4×3 warna rambut (far 56 tri).
+- [x] **10.6** Screenshot akhir (24): `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-final\{high,low}-{wide,pit,crowd,gtr,bass,drums,singer,crane,back,reverse,skyline,menu}.png`.
+- [x] **10.7** Versi 0.5.0 (`package.json`, `package-lock.json`), CHANGELOG `[0.5.0] - 2026-12-14`, status spec diimplementasikan.
+- [ ] **10.8** Review akhir whole-branch.
+- [ ] **10.9** Play-test user: tampilan 12 shot, crowd, zona festival, performa di perangkatmu.
+- [ ] **10.10** Keputusan merge `feat/festival-grounds` → `main` lalu push (belum diminta).
 
 ## Slice 3–10

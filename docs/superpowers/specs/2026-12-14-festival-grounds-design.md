@@ -1,6 +1,6 @@
 # Festival Grounds — Desain (Fase 6)
 
-**Status:** draft, menunggu review user (2026-12-14). Branch `feat/festival-grounds`, target versi 0.5.0.
+**Status:** disetujui user 2026-12-14; diimplementasikan (v0.5.0, branch `feat/festival-grounds`), menunggu review dan play-test user.
 
 ## 1. Intent
 

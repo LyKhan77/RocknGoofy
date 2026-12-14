@@ -26,6 +26,17 @@ describe('crowd silhouettes', () => {
     expect([sum(scene, 'CrowdNear_'), sum(scene, 'CrowdFar_')]).toEqual([1200, 4000]);
   });
 
+  it('draws only 3 near body types on Low to stay inside its draw-call budget', () => {
+    const scene = new THREE.Scene();
+    new CrowdSystem(scene, QUALITY_PROFILES.low, S);
+    const visible: THREE.InstancedMesh[] = [];
+    scene.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh && o.name.startsWith('CrowdNear_') && o.visible && o.count > 0) visible.push(o);
+    });
+    expect(visible.length).toBe(3);
+    expect(visible.reduce((n, m) => n + m.count, 0)).toBe(300);
+  });
+
   it('uses 10 silhouette meshes and seats every instance inside the crowd area', () => {
     const scene = new THREE.Scene();
     new CrowdSystem(scene, QUALITY_PROFILES.ultra, S);
