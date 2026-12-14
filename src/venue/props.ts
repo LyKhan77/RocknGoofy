@@ -2,14 +2,58 @@ import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { QualityProfile, QualityTier } from '../core/config';
+import { mergeParts, type MergePart } from '../render/utils';
+import { buildGroundsProp, GROUNDS_MATERIALS } from './groundsProps';
+import { GROUNDS_KINDS } from './layout';
 import { isTierAtLeast, type PropKind, type VenuePropPlacement, type VenueSpec } from './venueSpec';
+
+/** Untextured static parts collapse into two vertex-coloured batches: lit surfaces and unlit glow. */
+const SURFACE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.2 });
+const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
+
+/** Merge parts and paint each part's vertices with its colour. */
+function mergeColored(items: readonly { part: MergePart; color: THREE.Color }[]): THREE.BufferGeometry {
+  const geo = mergeParts(items.map((i) => i.part));
+  const col = new Float32Array(geo.getAttribute('position').count * 3);
+  let o = 0;
+  for (const { part, color } of items) {
+    const n = part.geo.index ? part.geo.index.count : part.geo.getAttribute('position').count;
+    for (let k = 0; k < n; k++, o += 3) {
+      col[o] = color.r;
+      col[o + 1] = color.g;
+      col[o + 2] = color.b;
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+
+interface StaticPart {
+  tier: QualityTier;
+  mat: THREE.Material;
+  part: MergePart;
+}
+
+/** Record every mesh under `obj` (root space) as a static part gated by `tier`. */
+function collect(out: StaticPart[], obj: THREE.Object3D, tier: QualityTier): void {
+  obj.updateMatrixWorld(true);
+  obj.traverse((o) => {
+    if (o instanceof THREE.Mesh) out.push({ tier, mat: o.material as THREE.Material, part: { geo: o.geometry, matrix: o.matrixWorld.clone() } });
+  });
+}
 
 interface MountedProp {
   spec: VenuePropPlacement;
   slot: THREE.Group;
 }
 
-function buildProceduralProp(kind: PropKind, targetHeight: number): THREE.Group {
+export function buildProceduralProp(
+  kind: PropKind,
+  targetHeight: number,
+  footprint?: readonly [number, number],
+): THREE.Group {
+  const grounds = footprint ? buildGroundsProp(kind, targetHeight, footprint) : null;
+  if (grounds) return grounds;
   const g = new THREE.Group();
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x161221, roughness: 0.72, metalness: 0.35 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x7e90a8, roughness: 0.32, metalness: 0.85 });
@@ -92,19 +136,39 @@ function buildProceduralProp(kind: PropKind, targetHeight: number): THREE.Group 
 export class VenueProps {
   private readonly root = new THREE.Group();
   private readonly mounted: MountedProp[] = [];
+  /** Static grounds props, merged per material over every prop the current tier shows. */
+  private readonly statics: StaticPart[] = [];
+  private readonly batches: THREE.Mesh[] = [];
+  private tier: QualityTier;
+  /** Hero GLB materials by name: the procedural palette when known, else the first GLB copy. */
+  private readonly sharedMats = new Map<string, THREE.Material>();
   private readonly gltfLoader: GLTFLoader;
   private readonly templateCache = new Map<string, Promise<THREE.Object3D | null>>();
   /** Resolves once every GLB template has been swapped in (or failed to load); the boot screen waits on it. */
   readonly ready: Promise<void>;
 
   constructor(scene: THREE.Scene, spec: VenueSpec, initialTier: QualityTier) {
+    this.tier = initialTier;
     const draco = new DRACOLoader();
     draco.setDecoderPath('./draco/');
     this.gltfLoader = new GLTFLoader();
     this.gltfLoader.setDRACOLoader(draco);
 
     const loads: Promise<void>[] = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    const one = new THREE.Vector3(1, 1, 1);
     for (const p of spec.props) {
+      if (GROUNDS_KINDS.has(p.kind) && p.footprint && !p.glbUrl) {
+        const slotM = new THREE.Matrix4().compose(
+          new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
+          new THREE.Quaternion().setFromAxisAngle(up, p.rotY),
+          one,
+        );
+        const prop = buildProceduralProp(p.kind, p.targetHeight, p.footprint);
+        prop.applyMatrix4(slotM);
+        collect(this.statics, prop, p.minTier);
+        continue;
+      }
       const slot = new THREE.Group();
       slot.name = p.id;
       slot.position.set(p.pos[0], p.pos[1], p.pos[2]);
@@ -112,7 +176,7 @@ export class VenueProps {
       slot.visible = isTierAtLeast(initialTier, p.minTier);
 
       // Start with procedural prop (for procedural kinds) or light placeholder until GLB lands
-      const placeholder = buildProceduralProp(p.kind, p.targetHeight);
+      const placeholder = buildProceduralProp(p.kind, p.targetHeight, p.footprint);
       slot.add(placeholder);
       this.root.add(slot);
       this.mounted.push({ spec: p, slot });
@@ -136,12 +200,59 @@ export class VenueProps {
           });
           slot.clear();
           slot.add(clone);
+          if (GROUNDS_KINDS.has(p.kind)) {
+            clone.traverse((o) => {
+              if (!(o instanceof THREE.Mesh)) return;
+              const name = (o.material as THREE.Material).name;
+              if (!this.sharedMats.has(name)) this.sharedMats.set(name, GROUNDS_MATERIALS[name] ?? (o.material as THREE.Material));
+              o.material = this.sharedMats.get(name)!;
+            });
+            // static grounds prop: fold into the field-wide batches like the procedural ones
+            slot.updateMatrixWorld(true);
+            collect(this.statics, clone, p.minTier);
+            slot.clear();
+          }
         }));
       }
     }
-    this.ready = Promise.all(loads).then(() => {});
+    this.rebuildBatches();
+    this.ready = Promise.all(loads).then(() => this.rebuildBatches());
 
     scene.add(this.root);
+  }
+
+  /** One mesh per material over the static parts the current tier shows (rebuilt on tier change). */
+  private rebuildBatches(): void {
+    for (const b of this.batches) {
+      this.root.remove(b);
+      b.geometry.dispose();
+    }
+    this.batches.length = 0;
+    const textured = new Map<THREE.Material, MergePart[]>();
+    const surface: { part: MergePart; color: THREE.Color }[] = [];
+    const glow: { part: MergePart; color: THREE.Color }[] = [];
+    for (const s of this.statics) {
+      if (!isTierAtLeast(this.tier, s.tier)) continue;
+      const m = s.mat as THREE.MeshStandardMaterial;
+      if (m.map) {
+        textured.set(s.mat, [...(textured.get(s.mat) ?? []), s.part]);
+      } else if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0) {
+        glow.push({ part: s.part, color: m.emissive.clone().multiplyScalar(m.emissiveIntensity) });
+      } else {
+        surface.push({ part: s.part, color: (m.color ?? new THREE.Color(0x222222)).clone() });
+      }
+    }
+    const groups: [THREE.Material, THREE.BufferGeometry][] = [...textured].map(([mat, parts]) => [mat, mergeParts(parts)]);
+    if (surface.length) groups.push([SURFACE_MAT, mergeColored(surface)]);
+    if (glow.length) groups.push([GLOW_MAT, mergeColored(glow)]);
+    for (const [mat, geo] of groups) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = 'GroundsBatch';
+      mesh.castShadow = false; // field-wide batch: never culled, would redraw in every shadow pass
+      mesh.receiveShadow = true;
+      this.root.add(mesh);
+      this.batches.push(mesh);
+    }
   }
 
   private loadTemplate(url: string): Promise<THREE.Object3D | null> {
@@ -162,6 +273,10 @@ export class VenueProps {
   applyQuality(profile: QualityProfile): void {
     for (const m of this.mounted) {
       m.slot.visible = isTierAtLeast(profile.tier, m.spec.minTier);
+    }
+    if (profile.tier !== this.tier) {
+      this.tier = profile.tier;
+      this.rebuildBatches();
     }
   }
 }

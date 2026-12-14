@@ -108,6 +108,7 @@ export class VenueLights {
         opacity: 0.10,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
+        forceSinglePass: true, // additive: draw order is irrelevant, so skip three's per-frame two-pass program swap
         depthWrite: false,
       });
       const cone = new THREE.Mesh(geo, mat);
@@ -176,6 +177,7 @@ export class VenueLights {
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
+        forceSinglePass: true,
       });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.position.set(0, y, z);

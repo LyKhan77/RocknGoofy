@@ -7,7 +7,7 @@
       "file": "models/amp-stack.glb",
       "kind": "model",
       "triangles": 3790,
-      "bytes": 2951292,
+      "bytes": 289980,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx5tupn901a43aml13g5xhym",
@@ -18,7 +18,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -26,7 +27,7 @@
       "file": "models/speaker-tower.glb",
       "kind": "model",
       "triangles": 3754,
-      "bytes": 3006844,
+      "bytes": 239616,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx63uo7h02qs3iqt1ei5hxll",
@@ -37,7 +38,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -45,7 +47,7 @@
       "file": "models/pyro-canister.glb",
       "kind": "model",
       "triangles": 3704,
-      "bytes": 2179132,
+      "bytes": 160176,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx63vd8w02q63amldhmp20jm",
@@ -56,7 +58,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -64,7 +67,7 @@
       "file": "models/road-case.glb",
       "kind": "model",
       "triangles": 3748,
-      "bytes": 3265884,
+      "bytes": 371488,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx6421cx02ra3aml2bjzidz9",
@@ -75,7 +78,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -1368,6 +1372,228 @@
       "qc": {
         "passed": true,
         "checkedAt": "2026-12-02"
+      }
+    },
+    {
+      "id": "texture.ground.grass.diff",
+      "file": "textures/ground/grass_diff.jpg",
+      "kind": "texture",
+      "bytes": 165098,
+      "provenance": {
+        "source": "polyhaven",
+        "sourceUrl": "https://polyhaven.com/a/sparse_grass",
+        "prompt": "re-encoded from sparse_grass_diff_1k.jpg (1024 px q72)",
+        "date": "2026-12-14",
+        "license": "CC0",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14"
+      }
+    },
+    {
+      "id": "texture.ground.grass.nor",
+      "file": "textures/ground/grass_nor.jpg",
+      "kind": "texture",
+      "bytes": 97091,
+      "provenance": {
+        "source": "polyhaven",
+        "sourceUrl": "https://polyhaven.com/a/sparse_grass",
+        "prompt": "re-encoded from sparse_grass_nor_gl_1k.jpg (512 px q85)",
+        "date": "2026-12-14",
+        "license": "CC0",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14"
+      }
+    },
+    {
+      "id": "texture.ground.dirt.diff",
+      "file": "textures/ground/dirt_diff.jpg",
+      "kind": "texture",
+      "bytes": 239453,
+      "provenance": {
+        "source": "polyhaven",
+        "sourceUrl": "https://polyhaven.com/a/park_dirt",
+        "prompt": "re-encoded from park_dirt_diff_1k.jpg (1024 px q72)",
+        "date": "2026-12-14",
+        "license": "CC0",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14"
+      }
+    },
+    {
+      "id": "texture.ground.dirt.nor",
+      "file": "textures/ground/dirt_nor.jpg",
+      "kind": "texture",
+      "bytes": 58447,
+      "provenance": {
+        "source": "polyhaven",
+        "sourceUrl": "https://polyhaven.com/a/park_dirt",
+        "prompt": "re-encoded from park_dirt_nor_gl_1k.jpg (512 px q85)",
+        "date": "2026-12-14",
+        "license": "CC0",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14"
+      }
+    },
+    {
+      "id": "texture.ground.sand.diff",
+      "file": "textures/ground/sand_diff.jpg",
+      "kind": "texture",
+      "bytes": 156465,
+      "provenance": {
+        "source": "polyhaven",
+        "sourceUrl": "https://polyhaven.com/a/aerial_sand",
+        "prompt": "re-encoded from aerial_sand_diff_1k.jpg (1024 px q72)",
+        "date": "2026-12-14",
+        "license": "CC0",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14"
+      }
+    },
+    {
+      "id": "texture.ground.sand.nor",
+      "file": "textures/ground/sand_nor.jpg",
+      "kind": "texture",
+      "bytes": 70975,
+      "provenance": {
+        "source": "polyhaven",
+        "sourceUrl": "https://polyhaven.com/a/aerial_sand",
+        "prompt": "re-encoded from aerial_sand_nor_gl_1k.jpg (512 px q85)",
+        "date": "2026-12-14",
+        "license": "CC0",
+        "aiGenerated": false
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14"
+      }
+    },
+    {
+      "id": "prop.food-truck",
+      "file": "models/food-truck.glb",
+      "kind": "model",
+      "triangles": 276,
+      "bytes": 4848,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/food-truck.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.foh-tower",
+      "file": "models/foh-tower.glb",
+      "kind": "model",
+      "triangles": 344,
+      "bytes": 4764,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/foh-tower.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.tour-bus",
+      "file": "models/tour-bus.glb",
+      "kind": "model",
+      "triangles": 288,
+      "bytes": 4716,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/tour-bus.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.stage2-tent",
+      "file": "models/stage2-tent.glb",
+      "kind": "model",
+      "triangles": 976,
+      "bytes": 9984,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/stage2-tent.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.art-amp-knob",
+      "file": "models/art-amp-knob.glb",
+      "kind": "model",
+      "triangles": 812,
+      "bytes": 9960,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/art-amp-knob.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.art-pick-tower",
+      "file": "models/art-pick-tower.glb",
+      "kind": "model",
+      "triangles": 348,
+      "bytes": 8048,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/art-pick-tower.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
       }
     }
   ]

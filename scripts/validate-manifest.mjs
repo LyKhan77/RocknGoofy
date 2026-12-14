@@ -53,6 +53,10 @@ export function validateAssetsManifest() {
     if (item.kind === 'model' && (typeof item.triangles !== 'number' || item.triangles > 5000)) {
       throw new Error(`Model ${item.id} exceeds 5000-triangle QC budget (${item.triangles})`);
     }
+    const size = fs.statSync(fullPath).size;
+    if (typeof item.bytes === 'number' && item.bytes !== size) {
+      throw new Error(`Manifest bytes for ${item.id} (${item.bytes}) do not match ${item.file} (${size})`);
+    }
   }
 
   for (const diskRel of diskFiles) {

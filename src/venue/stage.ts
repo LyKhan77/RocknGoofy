@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { C_BONE, C_CRIMSON, LANE_COLORS, type QualityProfile } from '../core/config';
 import type { GameState } from '../core/store';
 import { mergeParts, type MergePart } from '../render/utils';
+import { VenueGround } from './ground';
 import { VenueProps } from './props';
 import { FESTIVAL_VENUE_SPEC, type VenueSpec } from './venueSpec';
 
@@ -10,6 +11,7 @@ export class VenueStage {
   private readonly ledCtx: CanvasRenderingContext2D;
   private readonly ledTex: THREE.CanvasTexture;
   private readonly props: VenueProps;
+  private readonly ground: VenueGround;
   private ledAccum = 0;
   private ledInterval = 1 / 15;
 
@@ -19,6 +21,7 @@ export class VenueStage {
     private readonly spec: VenueSpec = FESTIVAL_VENUE_SPEC,
   ) {
     const steel = this.steelTexture();
+    this.ground = new VenueGround(scene, this.spec.layout, profile.tier);
     this.buildStage(scene, steel);
     this.buildTruss(scene);
     this.ledMat = this.buildAmps(scene, steel);
@@ -86,18 +89,6 @@ export class VenueStage {
   }
 
   private buildStage(scene: THREE.Scene, steel: THREE.CanvasTexture): void {
-    const floorTex = steel.clone();
-    floorTex.needsUpdate = true;
-    floorTex.repeat.set(16, 16);
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ map: floorTex, color: 0x161c2e, roughness: 0.78, metalness: 0.35 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, -7.2, -20);
-    floor.receiveShadow = true;
-    scene.add(floor);
-
     const deckTex = steel.clone();
     deckTex.needsUpdate = true;
     deckTex.repeat.set(8, 4);
@@ -415,7 +406,7 @@ export class VenueStage {
 
   /** Boot waits on this so GLB props never pop in after the menu appears (ui-redesign spec §7.3). */
   get propsReady(): Promise<void> {
-    return this.props.ready;
+    return Promise.all([this.props.ready, this.ground.ready]).then(() => {});
   }
 
   applyQuality(profile: QualityProfile): void {

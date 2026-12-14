@@ -112,11 +112,13 @@ export class SceneHost {
     this.lights = new VenueLights(this.venueScene, store.quality);
     this.stage = new VenueStage(this.venueScene, store.quality, FESTIVAL_VENUE_SPEC);
     this.stage.applyQuality(store.quality);
-    this.sky = new VenueSky(this.venueScene, store.quality);
-    this.crowd = new CrowdSystem(this.venueScene, store.quality);
+    this.sky = new VenueSky(this.venueScene, store.quality, FESTIVAL_VENUE_SPEC);
+    this.crowd = new CrowdSystem(this.venueScene, store.quality, FESTIVAL_VENUE_SPEC);
     this.fx = new VenueFx(this.venueScene, bus, FESTIVAL_VENUE_SPEC);
     this.band = new BandRig(this.venueScene, lineup, guitar, bus);
     this.director = new Director();
+    const shot = typeof location !== 'undefined' ? /[?&]shot=([a-z]+)/.exec(location.search) : null;
+    if (shot) this.director.lock(shot[1]);
     this.band.setSpotlightListener((role, dur) => this.director.spotlightRole(role, dur));
     this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
 

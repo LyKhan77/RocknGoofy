@@ -14,7 +14,7 @@ describe('VenueSpec & Assets Manifest QC', () => {
     expect(isTierAtLeast('low', 'medium')).toBe(false);
     expect(isTierAtLeast('high', 'medium')).toBe(true);
     expect(isTierAtLeast('ultra', 'high')).toBe(true);
-    expect(validateVenueSpec({ schemaVersion: 2 })).toBeNull();
+    expect(validateVenueSpec({ schemaVersion: 1 })).toBeNull();
   });
 
   it('validates public/assets/manifest.json schema, QC pass flags, and model triangle budgets', () => {
@@ -29,5 +29,40 @@ describe('VenueSpec & Assets Manifest QC', () => {
         expect((a as { triangles: number }).triangles).toBeLessThanOrEqual(5000);
       }
     }
+  });
+
+  it('ships the six hero GLBs within budget and wires them into the spec', () => {
+    const hero = ['food-truck', 'foh-tower', 'tour-bus', 'stage2-tent', 'art-amp-knob', 'art-pick-tower'];
+    const entries = hero.map((k) => manifestRaw.assets.find((a) => a.id === `prop.${k}`) as unknown as { triangles: number; bytes: number } | undefined);
+    let total = 0;
+    for (const e of entries) {
+      expect(e).toBeDefined();
+      expect(e!.triangles).toBeLessThanOrEqual(3000);
+      expect(e!.bytes).toBeLessThanOrEqual(600_000);
+      total += e!.bytes;
+    }
+    expect(total).toBeLessThanOrEqual(3_600_000);
+    for (const p of FESTIVAL_VENUE_SPEC.props.filter((q) => hero.includes(q.kind))) {
+      expect(p.glbUrl, p.id).toBe(`./assets/models/${p.kind}.glb`);
+    }
+  });
+
+  it('keeps the four stage prop GLBs light enough for a fast first load', () => {
+    const stage = ['amp-stack', 'speaker-tower', 'road-case', 'pyro-canister'];
+    let total = 0;
+    // manifest bytes are checked against the real files by scripts/validate-manifest.mjs on every build
+    for (const k of stage) {
+      const bytes = (manifestRaw.assets.find((a) => a.id === `prop.${k}`) as unknown as { bytes: number }).bytes;
+      expect(bytes, k).toBeLessThanOrEqual(750_000);
+      total += bytes;
+    }
+    expect(total).toBeLessThanOrEqual(2_600_000);
+  });
+
+  it('ships CC0 ground textures within the 3 MB budget', () => {
+    const tex = manifestRaw.assets.filter((a) => a.kind === 'texture') as unknown as { bytes: number; provenance: { license: string } }[];
+    expect(tex.length).toBeGreaterThanOrEqual(6);
+    for (const t of tex) expect(t.provenance.license).toBe('CC0');
+    expect(tex.reduce((n, t) => n + t.bytes, 0)).toBeLessThanOrEqual(3_000_000);
   });
 });

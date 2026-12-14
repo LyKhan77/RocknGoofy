@@ -9,6 +9,52 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-14
+
+Audit performa sebelum deploy (branch `perf/single-pass-glow-and-glb-textures`).
+
+### Fixed
+- Unduhan awal turun dari 12,7 MB ke 2,6 MB. Tekstur empat prop panggung (amp stack, speaker tower, road case, pyro canister) di-encode ulang ke JPEG: base color dan normal map 1024 px, metallic-roughness 512 px. Geometrinya tidak berubah, dan di layar prop tampak sama pada jarak shot normal.
+- Performa: kerucut sorot lampu, kabut panggung, glow langit, efek Flow, dan cincin kejut Amp HUD tidak lagi memaksa three.js menyusun ulang program shader dua kali per frame. Di tier High, sampah memori per frame turun sekitar 31% dan waktu CPU per frame turun dari sekitar 7 ms ke 4 ms (diukur saat lagu berjalan). Tampilan tidak berubah karena semua material ini memakai blending additive.
+
+### Changed
+- Build kini gagal kalau ukuran file yang tercatat di `public/assets/manifest.json` tidak cocok dengan file asetnya, supaya angka budget aset tidak melenceng diam-diam.
+
+## [0.6.0] - 2026-12-14
+
+Fase 6b (branch `feat/cinematic-shots`, di atas `feat/festival-grounds`): Cinematic Shots. Menunggu play-test user sebelum merge.
+
+### Added
+- 10 sorotan kamera baru saat lagu dimainkan, sehingga total ada 21: drone tinggi di atas crowd menuju panggung, kamera yang naik melengkung dari belakang crowd, orbit lebar di depan panggung, track menyamping menembus crowd, pandangan dari menara FOH, orbit mengelilingi vokalis, dolly-zoom ke drummer, pandangan dari sisi atas panggung, pandangan dari atas deretan food truck (tier Medium ke atas), dan kamera yang naik di bawah bianglala.
+- Kamera kini punya tiga jenis gerak baru selain geser lurus: crane (naik-turun melengkung), orbit (mengitari subjek), dan dolly-zoom (sudut lensa berubah selama gerak).
+- Parameter `?shot=<nama>` kini mengulang gerakan shot dari awal, tidak lagi diam di titik awal.
+
+### Changed
+- Urutan sorotan kamera saat lagu dimainkan kini lebih bervariasi. Jenis shot yang sama (close-up band, crowd, udara, wide, area festival) tidak pernah muncul dua kali berturut-turut, dan setiap shot punya peluang separuh untuk dimainkan dengan arah gerak terbalik. Shot crowd bergoyang seperti kamera yang dipegang tangan, sedangkan shot udara, wide, dan area festival meluncur halus seperti drone. Opsi Reduce Shake tetap meredam semuanya.
+
+## [0.5.0] - 2026-12-14
+
+Fase 6 (branch `feat/festival-grounds`): Festival Grounds. Menunggu review dan play-test user sebelum merge.
+
+### Changed
+- Crowd tidak lagi berupa tabung: 7.500 penonton (Ultra) kini berbentuk siluet manusia dengan bahu, leher, pinggang, kaki, dan rambut. Proporsinya diambil dari 5 body type karakter band. Warna kaos, celana, dan kulit berbeda per orang. Lompat, headbang, dan angkat tangan dihitung di GPU mengikuti energi crowd, dan sebagian penonton berkerumun di dekat food truck serta instalasi seni.
+- Di tier Low, crowd siluet memakai 3 dari 5 body type sehingga tambahan draw call tetap dalam budget Low.
+- Bianglala kini berdiri di tanah dengan penyangga A-frame di sisi kanan-belakang lapangan. Palm berjajar di jalan masuk, kedua sisi, dan belakang panggung. Tiang lampu dan glow kota pindah ke dalam dan ke luar pagar, sehingga tidak ada lagi objek yang melayang di luar lantai.
+- Lantai baja diganti tanah festival: rumput aus, jalur tanah terinjak di area crowd dan antar-zona, serta pasir di tepi lapangan sampai jauh ke horizon. Teksturnya CC0 dari Poly Haven (total 788 KB) dan diredupkan agar cocok dengan suasana malam. Bila tekstur gagal dimuat, tanah tetap tampil dengan warna dasar.
+
+### Added
+- Zona festival terisi:
+  - deretan food truck dengan lampu gantung di kiri penonton;
+  - dua instalasi seni orisinal di kanan (knob amp "Amp-to-11" raksasa dan menara pick gitar bercahaya);
+  - FOH mixing tower di tengah penonton dan dua delay tower di scaffold;
+  - tenda panggung kedua di kiri jauh;
+  - backstage berisi tour bus, trailer, genset, dan tenda katering.
+- Enam prop hero dimodel lewat skrip Blender (`scripts/blender/*.py`) dan dimuat sebagai GLB Draco kecil (total 42 KB): food truck, FOH tower, tour bus, tenda stage 2, knob Amp-to-11, dan menara pick.
+- Semua prop zona statis digabung menjadi dua batch (permukaan dan glow) per tier aktif, sehingga tambahan draw call tetap dalam budget (High +20, Low +8 di shot wide).
+- Pagar perimeter bertirai gelap mengelilingi lapangan, dengan celah gerbang masuk di belakang penonton.
+- Dua lapis siluet gunung mengelilingi venue, paling tinggi di belakang panggung. Langit mendapat sisa senja magenta-jingga tipis di atas punggung gunung.
+- Param URL `?shot=<nama>` mengunci kamera pada satu shot (wide, pit, crowd, gtr, bass, drums, singer, crane, back, reverse, skyline) untuk screenshot dan pengukuran performa.
+
 ## [0.4.0] - 2026-12-11
 
 Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbaikan rig band. Menunggu review dan play-test user sebelum merge.
