@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–7 SELESAI ✅, Slice 8 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–8 SELESAI ✅, Slice 9 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -36,7 +36,7 @@
 | 5 Perimeter, palm, bianglala | ✅ | `src/venue/perimeter.ts`, `src/venue/sky.ts`, `tests/unit/perimeter.test.ts` | `perimeter.test.ts` 3/3; tsc 0; build OK; screenshot `fg-t5/*` | Pagar 1 draw call (~234 panel); kaki bianglala 1 draw call | Pasir di luar pagar tetap terbaca sebagai gurun bersinar bulan |
 | 6 Prop zona procedural | ✅ | `src/venue/groundsProps.ts`, `src/venue/props.ts`, `tests/unit/venueProps.test.ts` | `venueProps.test.ts` 24/24; tsc 0; build OK; screenshot `fg-t6/v2-*` | Draw call vs baseline: High reverse −14, wide +10, crowd −1; Low reverse 0, wide +3, crowd +7 | Versi pertama +139 call (High reverse) → batch per material |
 | 7 Geometri siluet crowd | ✅ | `src/crowd/crowdBody.ts`, `tests/unit/crowdBody.test.ts` | `crowdBody.test.ts` 15/15; tsc 0 | Near 238 tri, far 48 tri (5 body type) | Visual dicek di Slice 8 saat dirender |
-| 8 Sistem crowd siluet | ⏳ | | | | |
+| 8 Sistem crowd siluet | ✅ | `src/crowd/crowdMaterial.ts`, `src/crowd/crowd.ts`, `src/render/renderer.ts`, `tests/unit/crowd.test.ts` | `crowd.test.ts` 4/4; tsc 0; build OK; screenshot `fg-t8/v3-*` | Fase play High: crowd 1,118 call / 783k tri / 60 fps; reverse 391 / 644k / 60 fps; pit 1,375 / 840k / 60 fps; Low reverse 121 / 105k / 44.6 fps | FPS turun ke 42–46 di 3 detik pertama lagu (warm-up), lalu 57–60 |
 | 9 Prop hero GLB (Blender) | ⏳ | | | | |
 | 10 Verifikasi + rilis 0.5.0 | ⏳ | | | | |
 
@@ -95,9 +95,14 @@
 - [x] **7.1** `buildCrowdBody(type, lod)`: near = loft pelvis/torso/leher (radial 5), lengan atas+bawah+tangan dan paha+betis+sepatu (radial 4), kepala bola 6×4 + topi rambut; far = trunk loft radial 4 + 2 prisma kaki + kepala oktahedron. Atribut `aRegion` (kulit/atas/bawah/rambut) dan `aPart` (badan/lengan kiri/lengan kanan/kepala), pivot bahu dan leher di `userData.pivots`. RED: modul tidak ada → GREEN 15/15.
 - [x] **7.2** Tri per orang: near 238, far 48 (batas test 300 / 60). Estimasi tri crowd: High 1200×238 + 4000×48 ≈ 478k (lama ≈ 370k).
 
-## Slice 8 — Sistem crowd siluet *(BERIKUTNYA)*
-- [ ] `createCrowdMaterial`, `CrowdSystem(scene, profile, spec)` 10 `InstancedMesh`, animasi via uniform, pool `phones` dihapus.
+## Slice 8 — Sistem crowd siluet *(SELESAI ✅)*
+- [x] **8.1** `createCrowdMaterial(pivots, lod)`: warna per region dari atribut instance (`aTop`/`aBottom`/`aSkin`, rambut `0x14100c`), animasi vertex (lompat, headbang di pivot leher, angkat tangan di pivot bahu, surge), cache key per LOD.
+- [x] **8.2** `CrowdSystem(scene, profile, spec)`: 5 `CrowdNear_<type>` + 5 `CrowdFar_<type>`, slot dari `crowdSlots`, matriks statis (skala 0.68 × 0.92–1.08), `applyQuality` membagi jumlah ke 5 mesh, `update` hanya menulis uniform. Pool `phones` dan `selfCheck` dihapus. Tier A dan totem tetap. RED: modul `crowdMaterial` tidak ada → GREEN 4/4.
+- [x] **8.3** Warna disetel setelah screenshot: kaos = tint art bible × 0.025–0.055 (linear), celana × 0.6, kulit × 0.12 — versi pertama terlalu terang seperti siang.
+- [x] **8.4** Screenshot fase play: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t8\v3-{high-crowd,high-reverse,high-pit,low-reverse}.png`.
+
+## Slice 9 — Prop hero GLB (Blender) *(BERIKUTNYA)*
+- [ ] 6 GLB via skrip `bpy` (food truck, FOH, tour bus, tenda stage 2, knob Amp-to-11, menara pick), ≤ 3000 tri, ≤ 600 KB, Draco; manifest + `glbUrl`.
 
 ## Slice 3–10
-- [ ] 9 6 prop hero GLB (Blender `bpy`)
 - [ ] 10 Verifikasi perf/screenshot + rilis 0.5.0
