@@ -132,8 +132,17 @@
 - [x] **10.5** Perbaikan saat verifikasi: Low memakai 3 body type near (test `draws only 3 near body types on Low` RED → GREEN) karena Low crowd sempat +11; kepala far crowd oktahedron (tampak topi lancip di shot menu) → bola 4×3 warna rambut (far 56 tri).
 - [x] **10.6** Screenshot akhir (24): `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-final\{high,low}-{wide,pit,crowd,gtr,bass,drums,singer,crane,back,reverse,skyline,menu}.png`.
 - [x] **10.7** Versi 0.5.0 (`package.json`, `package-lock.json`), CHANGELOG `[0.5.0] - 2026-12-14`, status spec diimplementasikan.
-- [ ] **10.8** Review akhir whole-branch.
+- [x] **10.8** Review akhir whole-branch (self-review, tanpa subagent): tidak ada temuan Critical/Important; 7 minor dicatat di bawah.
 - [ ] **10.9** Play-test user: tampilan 12 shot, crowd, zona festival, performa di perangkatmu.
 - [ ] **10.10** Keputusan merge `feat/festival-grounds` → `main` lalu push (belum diminta).
 
 ## Slice 3–10
+
+## Minor ditunda (review akhir Fase 6)
+- Rebuild batch prop saat tier berubah di runtime (`VenueProps.rebuildBatches`) belum punya unit test; baru teruji lewat e2e pergantian kualitas (0 console error).
+- Totem/bendera masih di posisi sayap lama (x ±13.5–28, z −8…16); beberapa berdiri sedikit di luar tepi area crowd baru.
+- `crowdSlots` / `palmSlots` melempar error saat startup bila data `VenueSpec` diubah sampai tidak ada ruang (data sekarang aman dan teruji).
+- Draw call Ultra wide +17…+29, dekat batas +30, tergantung jumlah rig Tier A yang tampil.
+- Field `phones` di `QualityProfile` dan `QUALITY_POOL_MAX` tidak terpakai lagi setelah pool phones dihapus.
+- 3 detik awal lagu turun ke 42–46 fps di High (warm-up shader); belum ada baseline fase play untuk dibandingkan.
+- Pasir jauh di bawah gunung masih terlihat sebagai pita pucat tipis di layar terang (konstanta `APRON_TINT`).
