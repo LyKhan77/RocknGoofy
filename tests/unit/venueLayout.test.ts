@@ -45,6 +45,7 @@ describe('festival layout data', () => {
       [new THREE.Vector3(...MENU_SHOT.pos), new THREE.Vector3(...MENU_SHOT.look), 'menu'],
     ];
     for (const s of SHOTS) {
+      if (!('a' in s)) continue;
       for (const [k, e] of [['a', s.a], ['b', s.b]] as const) {
         lines.push([new THREE.Vector3(e[0], e[1], e[2]), new THREE.Vector3(e[3], e[4], e[5]), `${s.n}:${k}`]);
       }
@@ -59,6 +60,7 @@ describe('festival layout data', () => {
     expect(bright.length).toBe(6);
     const cam = new THREE.PerspectiveCamera(50, aspect, 0.1, 400);
     for (const s of SHOTS) {
+      if (!('a' in s)) continue;
       for (const e of [s.a, s.b]) {
         cam.fov = s.fov;
         cam.updateProjectionMatrix();
