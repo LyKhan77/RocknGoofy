@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Cinematic Shots *(FASE 6b — Task 1–4 SELESAI ✅, v0.6.0 — branch `feat/cinematic-shots`, menunggu review akhir + play-test user)*
+# TODO.md — Rock-n-Goofy: Cinematic Shots *(FASE 6b — Task 1–4 SELESAI ✅, v0.6.0 — sudah di-merge ke `feat/festival-grounds`, menunggu play-test user + keputusan merge ke `main`)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
