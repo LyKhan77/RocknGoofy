@@ -29,8 +29,37 @@ describe('director menu shot', () => {
     expect(cam.fov).toBe(MENU_SHOT.fov);
   });
 
-  it('exports the 11 shots', () => {
-    expect(SHOTS.map((s) => s.n)).toEqual(['wide', 'pit', 'crowd', 'gtr', 'bass', 'drums', 'singer', 'crane', 'back', 'reverse', 'skyline']);
+  it('exports the 21 shots', () => {
+    const fresh = ['drone', 'rise', 'circle', 'sweep', 'foh', 'halo', 'vertigo', 'wings', 'food', 'wheel'];
+    expect(SHOTS.map((s) => s.n)).toEqual(['wide', 'pit', 'crowd', 'gtr', 'bass', 'drums', 'singer', 'crane', 'back', 'reverse', 'skyline', ...fresh]);
+    expect(new Set(SHOTS.map((s) => s.n)).size).toBe(SHOTS.length);
+    SHOTS.forEach((s) => expect(s.n).toMatch(/^[a-z]+$/));
+    const by = (n: string): ShotDef => SHOTS.find((s) => s.n === n)!;
+    expect(fresh.map((n) => by(n).k)).toEqual(['air', 'air', 'wide', 'crowd', 'crowd', 'band', 'band', 'band', 'grounds', 'grounds']);
+    expect(by('food').minTier).toBe('medium');
+    expect('orbit' in by('circle') && 'orbit' in by('halo')).toBe(true);
+    for (const n of ['rise', 'wheel']) expect((by(n) as { arc?: number }).arc ?? 0, n).toBeGreaterThan(0);
+    expect(by('vertigo').fovB).toBeDefined();
+  });
+
+  it('does not leak the dolly-zoom fov', () => {
+    const director = new Director();
+    const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
+    const store = { phase: 'play', reduceShake: true, strobe: 0, bassLevel: 0, quality: { tier: 'ultra' } } as unknown as GameState;
+    director.lock('vertigo');
+    let widest = 0;
+    for (let i = 0; i < 40; i++) {
+      director.update(0.1, cam, store);
+      widest = Math.max(widest, cam.fov);
+    }
+    expect(director.shotName).toBe('vertigo');
+    expect(widest).toBeGreaterThan(30);
+    director.lock('wide');
+    director.update(0.016, cam, store);
+    expect(cam.fov).toBe(56);
+    director.lock(null);
+    director.update(0.016, cam, { ...store, phase: 'menu' } as GameState);
+    expect(cam.fov).toBe(MENU_SHOT.fov);
   });
 });
 
