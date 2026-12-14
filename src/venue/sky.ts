@@ -290,6 +290,7 @@ export class VenueSky {
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
+        forceSinglePass: true, // additive: draw order is irrelevant, so skip three's per-frame two-pass program swap
       });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(46, 26), mat);
       mesh.position.set(x, 2, 140); // town / camp glow beyond the perimeter fence

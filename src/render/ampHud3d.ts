@@ -417,6 +417,7 @@ export class AmpHud3D {
       opacity: 0,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      forceSinglePass: true, // additive: draw order is irrelevant, so skip three's per-frame two-pass program swap
     });
     this.shockRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.88, 28), this.shockMat);
     this.shockRing.position.set(0, 0.15, -0.35);

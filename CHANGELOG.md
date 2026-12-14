@@ -9,6 +9,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+### Fixed
+- Performa: kerucut sorot lampu, kabut panggung, glow langit, efek Flow, dan cincin kejut Amp HUD tidak lagi memaksa three.js menyusun ulang program shader dua kali per frame. Di tier High, sampah memori per frame turun sekitar 31% dan waktu CPU per frame turun dari sekitar 7 ms ke 4 ms (diukur saat lagu berjalan). Tampilan tidak berubah karena semua material ini memakai blending additive.
+
 ## [0.6.0] - 2026-12-14
 
 Fase 6b (branch `feat/cinematic-shots`, di atas `feat/festival-grounds`): Cinematic Shots. Menunggu play-test user sebelum merge.

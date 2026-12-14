@@ -88,7 +88,7 @@ export class FlowFx {
     this.root.name = 'FlowFx';
     parent.add(this.root);
     const mat = (opacity: number) =>
-      new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
     this.mats = { flames: mat(0.85), seams: mat(0.7), rings: mat(0.55), bolts: mat(0.9) };
 
     const flameGeo = new THREE.ConeGeometry(0.16, 1, 5);
