@@ -9,6 +9,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
+Fase 6b (branch `feat/cinematic-shots`, di atas `feat/festival-grounds`): Cinematic Shots. Menunggu play-test user sebelum merge.
+
 ### Added
 - 10 sorotan kamera baru saat lagu dimainkan, sehingga total ada 21: drone tinggi di atas crowd menuju panggung, kamera yang naik melengkung dari belakang crowd, orbit lebar di depan panggung, track menyamping menembus crowd, pandangan dari menara FOH, orbit mengelilingi vokalis, dolly-zoom ke drummer, pandangan dari sisi atas panggung, pandangan dari atas deretan food truck (tier Medium ke atas), dan kamera yang naik di bawah bianglala.
 - Kamera kini punya tiga jenis gerak baru selain geser lurus: crane (naik-turun melengkung), orbit (mengitari subjek), dan dolly-zoom (sudut lensa berubah selama gerak).

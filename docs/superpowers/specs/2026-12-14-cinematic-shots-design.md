@@ -1,6 +1,6 @@
 # Cinematic Shots — Desain (Fase 6b)
 
-**Status:** disetujui user 2026-12-14; rencana di `docs/superpowers/plans/2026-12-14-cinematic-shots.md`.
+**Status:** disetujui user 2026-12-14; diimplementasikan (v0.6.0, branch `feat/cinematic-shots`), menunggu play-test user. Rencana: `docs/superpowers/plans/2026-12-14-cinematic-shots.md`.
 **Branch:** `feat/cinematic-shots`, bertumpuk di atas `feat/festival-grounds` (butuh layout map baru).
 
 ## 1. Intent
