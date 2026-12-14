@@ -9,6 +9,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+Fase 6 (branch `feat/festival-grounds`): Festival Grounds.
+
+### Changed
+- Lantai baja diganti tanah festival: rumput aus, jalur tanah terinjak di area crowd dan antar-zona, serta pasir di tepi lapangan sampai jauh ke horizon. Teksturnya CC0 dari Poly Haven (total 788 KB) dan diredupkan agar cocok dengan suasana malam. Bila tekstur gagal dimuat, tanah tetap tampil dengan warna dasar.
+
+### Added
+- Param URL `?shot=<nama>` mengunci kamera pada satu shot (wide, pit, crowd, gtr, bass, drums, singer, crane, back, reverse, skyline) untuk screenshot dan pengukuran performa.
+
 ## [0.4.0] - 2026-12-11
 
 Fase 5 (branch `feat/adrenaline-flow`): Adrenaline Flow, fondasi scoring, perbaikan rig band. Menunggu review dan play-test user sebelum merge.

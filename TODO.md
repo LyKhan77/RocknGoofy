@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–2 SELESAI ✅, Slice 3 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–3 SELESAI ✅, Slice 4 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|
 | 1 Kunci shot + baseline | ✅ | `src/render/director.ts`, `src/render/renderer.ts`, `tests/unit/director.test.ts` | `director.test.ts` 3/3; build OK; 24 screenshot baseline | Lihat tabel baseline di bawah | Budget tri scene sudah ketat: Ultra wide 916k dari 1.2M |
 | 2 VenueSpec v2 + layout | ✅ | `src/venue/venueSpec.ts`, `src/venue/layout.ts`, `tests/unit/venueLayout.test.ts`, `tests/unit/venue.test.ts` | `venueLayout.test.ts` 9/9 + `venue.test.ts` 2/2; suite 169/169; tsc 0 | 22 prop grounds; sightline 23 garis kamera bersih; slot crowd 1500+6000 & 36 palm valid | Prop grounds tampil sebagai kotak placeholder sampai Slice 6 |
-| 3 Tanah | ⏳ | | | | |
+| 3 Tanah | ✅ | `src/venue/ground.ts`, `src/venue/stage.ts`, `public/assets/textures/ground/*`, `public/assets/manifest.json`, `tests/unit/ground.test.ts`, `tests/unit/venue.test.ts` | `ground.test.ts` 3/3, `venue.test.ts` 3/3; build + manifest OK (86 aset); screenshot `fg-t3/v3-*` | Tekstur 6 file = 787,529 byte; High wide 1,380 calls / 718k tri, Low wide 487 / 169k | Pita pasir pucat di horizon tertutup gunung di Slice 4 |
 | 4 Gunung + langit | ⏳ | | | | |
 | 5 Perimeter, palm, bianglala | ⏳ | | | | |
 | 6 Prop zona procedural | ⏳ | | | | |
@@ -70,11 +70,15 @@
 - [x] **2.2** `src/venue/layout.ts`: `GROUNDS_KINDS`, `propBox`, `insideField`, `crowdHalfWidth`, `insideCrowdArea`, `segmentHitsBox`, `crowdSlots`, `palmSlots`.
 - [x] **2.3** Posisi digeser karena test objek terang (21:9, shot `crowd`): `art-knob` (44, 6) → (44, 16); `lights-1/2/3` z 7/21/35 → 13/27/41; jalur instalasi berakhir di (39, 16).
 
-## Slice 3 — Tanah *(BERIKUTNYA)*
-- [ ] Tekstur CC0 ≤ 3 MB, `groundWeights`/`buildGroundMask`, `VenueGround` dengan fallback warna; lantai baja dihapus.
+## Slice 3 — Tanah *(SELESAI ✅)*
+- [x] **3.1** Tekstur CC0 Poly Haven: `sparse_grass`, `park_dirt`, `aerial_sand` (1k asli 5.85 MB) di-encode ulang: diffuse 1024 px q72, normal 512 px q85 → `public/assets/textures/ground/{grass,dirt,sand}_{diff,nor}.jpg` total 787,529 byte; 6 entri manifest `kind: texture`, license CC0.
+- [x] **3.2** `groundWeights`, `buildGroundMask` (256², R rumput / G tanah / B pasir), `VenueGround` (mesh `Ground` + `GroundApron` r 235, fallback warna dasar, Low tanpa normal map). Lantai baja dihapus; `propsReady` menunggu tanah. RED: modul `ground` tidak ada + manifest 0 tekstur → GREEN.
+- [x] **3.3** Cek visual: versi pertama terlalu terang (siang) → tint malam `0x767c96` + `envMapIntensity 0.3`. Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t3\v3-{high-crane,high-crowd,high-reverse,low-wide}.png`.
+
+## Slice 4 — Gunung + langit senja *(BERIKUTNYA)*
+- [ ] `ridgeHeights`, `buildHorizon`, band ember di dome, `C_HORIZON`.
 
 ## Slice 3–10
-- [ ] 4 Gunung + band senja
 - [ ] 5 Pagar, palm, tiang, bianglala di tanah, glow jauh
 - [ ] 6 Prop zona procedural + placeholder hero
 - [ ] 7 Geometri siluet crowd

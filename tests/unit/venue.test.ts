@@ -30,4 +30,11 @@ describe('VenueSpec & Assets Manifest QC', () => {
       }
     }
   });
+
+  it('ships CC0 ground textures within the 3 MB budget', () => {
+    const tex = manifestRaw.assets.filter((a) => a.kind === 'texture') as unknown as { bytes: number; provenance: { license: string } }[];
+    expect(tex.length).toBeGreaterThanOrEqual(6);
+    for (const t of tex) expect(t.provenance.license).toBe('CC0');
+    expect(tex.reduce((n, t) => n + t.bytes, 0)).toBeLessThanOrEqual(3_000_000);
+  });
 });
