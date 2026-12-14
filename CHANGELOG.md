@@ -16,6 +16,13 @@ Fase 6 (branch `feat/festival-grounds`): Festival Grounds.
 - Lantai baja diganti tanah festival: rumput aus, jalur tanah terinjak di area crowd dan antar-zona, serta pasir di tepi lapangan sampai jauh ke horizon. Teksturnya CC0 dari Poly Haven (total 788 KB) dan diredupkan agar cocok dengan suasana malam. Bila tekstur gagal dimuat, tanah tetap tampil dengan warna dasar.
 
 ### Added
+- Zona festival terisi:
+  - deretan food truck dengan lampu gantung di kiri penonton;
+  - dua instalasi seni orisinal di kanan (knob amp "Amp-to-11" raksasa dan menara pick gitar bercahaya);
+  - FOH mixing tower di tengah penonton dan dua delay tower di scaffold;
+  - tenda panggung kedua di kiri jauh;
+  - backstage berisi tour bus, trailer, genset, dan tenda katering.
+- Prop zona digabung per material sehingga jumlah draw call tetap dalam budget tiap tier.
 - Pagar perimeter bertirai gelap mengelilingi lapangan, dengan celah gerbang masuk di belakang penonton.
 - Dua lapis siluet gunung mengelilingi venue, paling tinggi di belakang panggung. Langit mendapat sisa senja magenta-jingga tipis di atas punggung gunung.
 - Param URL `?shot=<nama>` mengunci kamera pada satu shot (wide, pit, crowd, gtr, bass, drums, singer, crane, back, reverse, skyline) untuk screenshot dan pengukuran performa.

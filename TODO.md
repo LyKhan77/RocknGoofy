@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–5 SELESAI ✅, Slice 6 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–6 SELESAI ✅, Slice 7 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -34,7 +34,7 @@
 | 3 Tanah | ✅ | `src/venue/ground.ts`, `src/venue/stage.ts`, `public/assets/textures/ground/*`, `public/assets/manifest.json`, `tests/unit/ground.test.ts`, `tests/unit/venue.test.ts` | `ground.test.ts` 3/3, `venue.test.ts` 3/3; build + manifest OK (86 aset); screenshot `fg-t3/v3-*` | Tekstur 6 file = 787,529 byte; High wide 1,380 calls / 718k tri, Low wide 487 / 169k | Pita pasir pucat di horizon tertutup gunung di Slice 4 |
 | 4 Gunung + langit | ✅ | `src/venue/horizon.ts`, `src/venue/sky.ts`, `src/venue/ground.ts`, `src/render/renderer.ts`, `src/core/config.ts`, `tests/unit/horizon.test.ts` | `horizon.test.ts` 2/2; tsc 0; build OK; screenshot `fg-t4/v3-*` | 2 mesh gunung (256 segmen, 1 draw call per lapis) | Pasir jauh diredupkan (`APRON_TINT 0x33364a`, tanpa IBL) karena tampak pita pucat |
 | 5 Perimeter, palm, bianglala | ✅ | `src/venue/perimeter.ts`, `src/venue/sky.ts`, `tests/unit/perimeter.test.ts` | `perimeter.test.ts` 3/3; tsc 0; build OK; screenshot `fg-t5/*` | Pagar 1 draw call (~234 panel); kaki bianglala 1 draw call | Pasir di luar pagar tetap terbaca sebagai gurun bersinar bulan |
-| 6 Prop zona procedural | ⏳ | | | | |
+| 6 Prop zona procedural | ✅ | `src/venue/groundsProps.ts`, `src/venue/props.ts`, `tests/unit/venueProps.test.ts` | `venueProps.test.ts` 24/24; tsc 0; build OK; screenshot `fg-t6/v2-*` | Draw call vs baseline: High reverse −14, wide +10, crowd −1; Low reverse 0, wide +3, crowd +7 | Versi pertama +139 call (High reverse) → batch per material |
 | 7 Geometri siluet crowd | ⏳ | | | | |
 | 8 Sistem crowd siluet | ⏳ | | | | |
 | 9 Prop hero GLB (Blender) | ⏳ | | | | |
@@ -85,11 +85,16 @@
 - [x] **5.2** `VenueSky`: bianglala di (62, hub y 17.8, 58) dengan R dari layout; palm dari `palmSlots(spec, 36, 11)` di `groundY`; tiang dari `layout.masts` (loop lampu mengikuti jumlah data); glow jauh x ±75, z 140.
 - [x] **5.3** Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t5\{high,low}-{reverse,skyline,menu,crane}.png` — bianglala berdiri di kanan-belakang, palm dan pagar menutup tepi.
 
-## Slice 6 — Prop zona procedural + placeholder hero *(BERIKUTNYA)*
-- [ ] `buildProceduralProp(kind, h, footprint)` untuk 12 kind baru; tanpa `THREE.Light`; emissive statis untuk prop `bright`.
+## Slice 6 — Prop zona procedural + placeholder hero *(SELESAI ✅)*
+- [x] **6.1** `buildProceduralProp(kind, h, footprint)` diekspor; 12 kind baru di `src/venue/groundsProps.ts` (food truck, lampu gantung, knob Amp-to-11, menara pick, FOH, scaffold, delay tower, tenda stage 2, tour bus, trailer, genset, tenda katering), pas footprint × tinggi, digabung per material; tanpa `THREE.Light`, emissive statis. RED: `buildProceduralProp` bukan export → GREEN 24/24.
+- [x] **6.2** `VenueProps`: prop grounds tanpa `glbUrl` digabung per (minTier, material) ke mesh `GroundsBatch` (`castShadow` off), visibilitas mengikuti tier.
+- [x] **6.3** Perf (fase menu, shot terkunci): High reverse 372 call / 532k tri, wide 1,349 / 724k, crowd 1,094 / 667k; Low reverse 119 / 70k, wide 496 / 175k, crowd 395 / 144k.
+- [x] **6.4** Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t6\v2-{high,low}-*.png`.
+
+## Slice 7 — Geometri siluet crowd *(BERIKUTNYA)*
+- [ ] `buildCrowdBody(type, lod)` dari `BODY_FRAMES`; target near ~200 tri, far ~40 tri (batas test 300 / 60).
 
 ## Slice 3–10
-- [ ] 7 Geometri siluet crowd
 - [ ] 8 Sistem crowd siluet (GPU)
 - [ ] 9 6 prop hero GLB (Blender `bpy`)
 - [ ] 10 Verifikasi perf/screenshot + rilis 0.5.0

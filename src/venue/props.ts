@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { QualityProfile, QualityTier } from '../core/config';
+import { mergeParts, type MergePart } from '../render/utils';
+import { buildGroundsProp } from './groundsProps';
+import { GROUNDS_KINDS } from './layout';
 import { isTierAtLeast, type PropKind, type VenuePropPlacement, type VenueSpec } from './venueSpec';
 
 interface MountedProp {
@@ -9,7 +12,13 @@ interface MountedProp {
   slot: THREE.Group;
 }
 
-function buildProceduralProp(kind: PropKind, targetHeight: number): THREE.Group {
+export function buildProceduralProp(
+  kind: PropKind,
+  targetHeight: number,
+  footprint?: readonly [number, number],
+): THREE.Group {
+  const grounds = footprint ? buildGroundsProp(kind, targetHeight, footprint) : null;
+  if (grounds) return grounds;
   const g = new THREE.Group();
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x161221, roughness: 0.72, metalness: 0.35 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x7e90a8, roughness: 0.32, metalness: 0.85 });
@@ -92,6 +101,8 @@ function buildProceduralProp(kind: PropKind, targetHeight: number): THREE.Group 
 export class VenueProps {
   private readonly root = new THREE.Group();
   private readonly mounted: MountedProp[] = [];
+  /** Static grounds props merged per (minTier, material) to keep draw calls flat. */
+  private readonly batches: THREE.Mesh[] = [];
   private readonly gltfLoader: GLTFLoader;
   private readonly templateCache = new Map<string, Promise<THREE.Object3D | null>>();
   /** Resolves once every GLB template has been swapped in (or failed to load); the boot screen waits on it. */
@@ -104,7 +115,27 @@ export class VenueProps {
     this.gltfLoader.setDRACOLoader(draco);
 
     const loads: Promise<void>[] = [];
+    const buckets = new Map<string, { tier: QualityTier; mat: THREE.Material; parts: MergePart[] }>();
+    const up = new THREE.Vector3(0, 1, 0);
+    const one = new THREE.Vector3(1, 1, 1);
     for (const p of spec.props) {
+      if (GROUNDS_KINDS.has(p.kind) && p.footprint && !p.glbUrl) {
+        const slotM = new THREE.Matrix4().compose(
+          new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
+          new THREE.Quaternion().setFromAxisAngle(up, p.rotY),
+          one,
+        );
+        buildProceduralProp(p.kind, p.targetHeight, p.footprint).traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const mat = o.material as THREE.Material;
+          const key = p.minTier + '|' + mat.uuid;
+          const b = buckets.get(key) ?? { tier: p.minTier, mat, parts: [] };
+          o.updateMatrix();
+          b.parts.push({ geo: o.geometry, matrix: slotM.clone().multiply(o.matrix) });
+          buckets.set(key, b);
+        });
+        continue;
+      }
       const slot = new THREE.Group();
       slot.name = p.id;
       slot.position.set(p.pos[0], p.pos[1], p.pos[2]);
@@ -112,7 +143,7 @@ export class VenueProps {
       slot.visible = isTierAtLeast(initialTier, p.minTier);
 
       // Start with procedural prop (for procedural kinds) or light placeholder until GLB lands
-      const placeholder = buildProceduralProp(p.kind, p.targetHeight);
+      const placeholder = buildProceduralProp(p.kind, p.targetHeight, p.footprint);
       slot.add(placeholder);
       this.root.add(slot);
       this.mounted.push({ spec: p, slot });
@@ -139,6 +170,16 @@ export class VenueProps {
         }));
       }
     }
+    for (const b of buckets.values()) {
+      const mesh = new THREE.Mesh(mergeParts(b.parts), b.mat);
+      mesh.name = 'GroundsBatch';
+      mesh.userData.minTier = b.tier;
+      mesh.castShadow = false; // field-wide batch: never culled, would redraw in every shadow pass
+      mesh.receiveShadow = true;
+      mesh.visible = isTierAtLeast(initialTier, b.tier);
+      this.root.add(mesh);
+      this.batches.push(mesh);
+    }
     this.ready = Promise.all(loads).then(() => {});
 
     scene.add(this.root);
@@ -163,5 +204,6 @@ export class VenueProps {
     for (const m of this.mounted) {
       m.slot.visible = isTierAtLeast(profile.tier, m.spec.minTier);
     }
+    for (const b of this.batches) b.visible = isTierAtLeast(profile.tier, b.userData.minTier as QualityTier);
   }
 }
