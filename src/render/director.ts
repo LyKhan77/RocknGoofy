@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GameState } from '../core/store';
 
-interface ShotDef {
+export interface ShotDef {
   n: string;
   fov: number;
   a: readonly [number, number, number, number, number, number];
@@ -9,7 +9,7 @@ interface ShotDef {
   d: readonly [number, number];
 }
 
-const SHOTS: readonly ShotDef[] = [
+export const SHOTS: readonly ShotDef[] = [
   { n: 'wide',    fov: 56, a: [  4.5,  6.5, 18.0, -2.2,  3.0, -30.0], b: [  2.5,  5.0, 12.5, -2.6,  2.2, -32.0], d: [5.0, 8.0] },
   { n: 'pit',     fov: 68, a: [ -6.0, -4.6,  3.5,  1.8,  1.6, -26.0], b: [ -3.5, -4.0,  1.0,  3.4,  2.2, -28.0], d: [3.0, 5.0] },
   { n: 'crowd',   fov: 64, a: [-17.0, -2.8,  9.0,  5.0, -4.4,  -1.0], b: [ 12.0, -2.2,  6.5, -6.0, -4.8,  -1.0], d: [4.0, 7.0] },
@@ -48,12 +48,24 @@ export class Director {
   private readonly look = new THREE.Vector3();
   private pendingRole: string | null = null;
   private pendingDur = 0;
+  private locked = -1;
   readonly focus = new THREE.Vector3(0, -1, -26);
 
   /** Queue a synced hero camera cut for a band member performing an explosive signature move. */
   spotlightRole(role: 'gtr' | 'singer' | 'bass' | 'drums', durationSec = 2.8): void {
     this.pendingRole = role;
     this.pendingDur = durationSec;
+  }
+
+  /** Pin the camera on one named shot in every phase (verification aid for `?shot=`); null releases it. */
+  lock(name: string | null): void {
+    if (name === null) {
+      this.locked = -1;
+      this.i = -1;
+      return;
+    }
+    const idx = SHOTS.findIndex((s) => s.n === name);
+    if (idx >= 0) this.locked = idx;
   }
 
   next(camera: THREE.PerspectiveCamera, force?: number, customDur?: number): void {
@@ -88,7 +100,9 @@ export class Director {
   }
 
   update(dt: number, camera: THREE.PerspectiveCamera, store: GameState): void {
-    if (store.phase === 'menu') {
+    if (this.locked >= 0) {
+      if (this.i !== this.locked) this.next(camera, this.locked, Infinity);
+    } else if (store.phase === 'menu') {
       if (camera.fov !== MENU_SHOT.fov) {
         camera.fov = MENU_SHOT.fov;
         camera.updateProjectionMatrix();
@@ -98,7 +112,7 @@ export class Director {
       this.i = -1; // leaving the menu cuts straight to a fresh shot (restores its fov)
       return;
     }
-    if (this.pendingRole && store.phase === 'play') {
+    if (this.pendingRole && store.phase === 'play' && this.locked < 0) {
       const idx = SHOTS.findIndex((s) => s.n === this.pendingRole);
       const dur = this.pendingDur;
       this.pendingRole = null;

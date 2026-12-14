@@ -117,6 +117,8 @@ export class SceneHost {
     this.fx = new VenueFx(this.venueScene, bus, FESTIVAL_VENUE_SPEC);
     this.band = new BandRig(this.venueScene, lineup, guitar, bus);
     this.director = new Director();
+    const shot = typeof location !== 'undefined' ? /[?&]shot=([a-z]+)/.exec(location.search) : null;
+    if (shot) this.director.lock(shot[1]);
     this.band.setSpotlightListener((role, dur) => this.director.spotlightRole(role, dur));
     this.post = new PostProcessor(this.renderer, store.quality, this.currentRenderScale);
 
