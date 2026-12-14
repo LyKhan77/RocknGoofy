@@ -7,7 +7,7 @@
       "file": "models/amp-stack.glb",
       "kind": "model",
       "triangles": 3790,
-      "bytes": 2951292,
+      "bytes": 289980,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx5tupn901a43aml13g5xhym",
@@ -18,7 +18,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -26,7 +27,7 @@
       "file": "models/speaker-tower.glb",
       "kind": "model",
       "triangles": 3754,
-      "bytes": 3006844,
+      "bytes": 239616,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx63uo7h02qs3iqt1ei5hxll",
@@ -37,7 +38,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -45,7 +47,7 @@
       "file": "models/pyro-canister.glb",
       "kind": "model",
       "triangles": 3704,
-      "bytes": 2179132,
+      "bytes": 160176,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx63vd8w02q63amldhmp20jm",
@@ -56,7 +58,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {
@@ -64,7 +67,7 @@
       "file": "models/road-case.glb",
       "kind": "model",
       "triangles": 3748,
-      "bytes": 3265884,
+      "bytes": 371488,
       "provenance": {
         "source": "genex-model+mapic-concept",
         "generationId": "cmx6421cx02ra3aml2bjzidz9",
@@ -75,7 +78,8 @@
       },
       "qc": {
         "passed": true,
-        "checkedAt": "2026-12-02"
+        "checkedAt": "2026-12-14",
+        "note": "textures re-encoded to JPEG (base/normal 1024, metallic-roughness 512) for first-load size"
       }
     },
     {

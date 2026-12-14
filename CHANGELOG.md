@@ -9,8 +9,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-14
+
+Audit performa sebelum deploy (branch `perf/single-pass-glow-and-glb-textures`).
+
 ### Fixed
+- Unduhan awal turun dari 12,7 MB ke 2,6 MB. Tekstur empat prop panggung (amp stack, speaker tower, road case, pyro canister) di-encode ulang ke JPEG: base color dan normal map 1024 px, metallic-roughness 512 px. Geometrinya tidak berubah, dan di layar prop tampak sama pada jarak shot normal.
 - Performa: kerucut sorot lampu, kabut panggung, glow langit, efek Flow, dan cincin kejut Amp HUD tidak lagi memaksa three.js menyusun ulang program shader dua kali per frame. Di tier High, sampah memori per frame turun sekitar 31% dan waktu CPU per frame turun dari sekitar 7 ms ke 4 ms (diukur saat lagu berjalan). Tampilan tidak berubah karena semua material ini memakai blending additive.
+
+### Changed
+- Build kini gagal kalau ukuran file yang tercatat di `public/assets/manifest.json` tidak cocok dengan file asetnya, supaya angka budget aset tidak melenceng diam-diam.
 
 ## [0.6.0] - 2026-12-14
 

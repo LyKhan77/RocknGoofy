@@ -47,6 +47,18 @@ describe('VenueSpec & Assets Manifest QC', () => {
     }
   });
 
+  it('keeps the four stage prop GLBs light enough for a fast first load', () => {
+    const stage = ['amp-stack', 'speaker-tower', 'road-case', 'pyro-canister'];
+    let total = 0;
+    // manifest bytes are checked against the real files by scripts/validate-manifest.mjs on every build
+    for (const k of stage) {
+      const bytes = (manifestRaw.assets.find((a) => a.id === `prop.${k}`) as unknown as { bytes: number }).bytes;
+      expect(bytes, k).toBeLessThanOrEqual(750_000);
+      total += bytes;
+    }
+    expect(total).toBeLessThanOrEqual(2_600_000);
+  });
+
   it('ships CC0 ground textures within the 3 MB budget', () => {
     const tex = manifestRaw.assets.filter((a) => a.kind === 'texture') as unknown as { bytes: number; provenance: { license: string } }[];
     expect(tex.length).toBeGreaterThanOrEqual(6);
