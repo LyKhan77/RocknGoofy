@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { MENU_SHOT, SHOTS } from '../../src/render/director';
+import { MENU_SHOT, SHOTS, shotPose, type ShotDef, type ShotPose } from '../../src/render/director';
+import { wheelHubY } from '../../src/venue/perimeter';
 import {
   crowdHalfWidth,
   crowdSlots,
@@ -18,6 +19,10 @@ const grounds = S.props.filter((p) => GROUNDS_KINDS.has(p.kind));
 const boxes = grounds.map((p) => propBox(p)!);
 const inCluster = (x: number, z: number): boolean =>
   L.crowdClusters.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) <= r + 1e-6);
+/** Five eased-progress samples along each shot's move; reversed play visits the same poses. */
+const E = [0, 0.25, 0.5, 0.75, 1];
+const samples = (s: ShotDef): ShotPose[] =>
+  E.map((e) => shotPose(s, e, false, { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 0 }));
 
 describe('festival layout data', () => {
   it('is schema v2 with a layout', () => {
@@ -44,33 +49,50 @@ describe('festival layout data', () => {
     const lines: [THREE.Vector3, THREE.Vector3, string][] = [
       [new THREE.Vector3(...MENU_SHOT.pos), new THREE.Vector3(...MENU_SHOT.look), 'menu'],
     ];
-    for (const s of SHOTS) {
-      for (const [k, e] of [['a', s.a], ['b', s.b]] as const) {
-        lines.push([new THREE.Vector3(e[0], e[1], e[2]), new THREE.Vector3(e[3], e[4], e[5]), `${s.n}:${k}`]);
-      }
-    }
+    for (const s of SHOTS) samples(s).forEach((p, j) => lines.push([p.pos, p.look, `${s.n}@${E[j]}`]));
     for (const [a, b, n] of lines) {
       boxes.forEach((box, i) => expect(segmentHitsBox(a, b, box), `${n} × ${grounds[i].id}`).toBe(false));
     }
   });
 
-  it.each([16 / 9, 21 / 9, 4 / 3])('keeps bright props out of the highway area at aspect %f', (aspect) => {
+  it.each([16 / 9, 21 / 9, 4 / 3])('keeps bright props and the wheel hub out of the highway area at aspect %f', (aspect) => {
     const bright = grounds.filter((p) => p.bright);
     expect(bright.length).toBe(6);
+    const points = [
+      ...bright.map((p) => [p.id, new THREE.Vector3(p.pos[0], p.pos[1] + p.targetHeight / 2, p.pos[2])] as const),
+      ['wheel-hub', new THREE.Vector3(L.wheel.x, wheelHubY(L), L.wheel.z)] as const,
+    ];
     const cam = new THREE.PerspectiveCamera(50, aspect, 0.1, 400);
     for (const s of SHOTS) {
-      for (const e of [s.a, s.b]) {
-        cam.fov = s.fov;
+      samples(s).forEach((pose, j) => {
+        cam.fov = pose.fov;
         cam.updateProjectionMatrix();
-        cam.position.set(e[0], e[1], e[2]);
-        cam.lookAt(e[3], e[4], e[5]);
+        cam.position.copy(pose.pos);
+        cam.lookAt(pose.look);
         cam.updateMatrixWorld();
-        for (const p of bright) {
-          const v = new THREE.Vector3(p.pos[0], p.pos[1] + p.targetHeight / 2, p.pos[2]).project(cam);
+        for (const [id, w] of points) {
+          const v = w.clone().project(cam);
           const behindHighway = v.z > -1 && v.z < 1 && Math.abs(v.x) < 0.35 && v.y < 0.6;
-          expect(behindHighway, `${s.n} × ${p.id}`).toBe(false);
+          expect(behindHighway, `${s.n}@${E[j]} × ${id}`).toBe(false);
         }
-      }
+      });
+    }
+  });
+
+  it('keeps every camera pose clear of ground, deck, crowd, props, palms, masts and the wheel', () => {
+    const near = boxes.map((b) => b.clone().expandByScalar(1));
+    const palms = palmSlots(S, 36, 11);
+    for (const s of SHOTS) {
+      samples(s).forEach(({ pos: { x, y, z } }, j) => {
+        const at = `${s.n}@${E[j]}`;
+        expect(insideField(L, x, z), at).toBe(true);
+        expect(y, at).toBeGreaterThanOrEqual(L.groundY + 1);
+        if (insideCrowdArea(L, x, z)) expect(y, `${at} over crowd`).toBeGreaterThanOrEqual(L.groundY + 2.4);
+        if (Math.abs(x) <= 22 && z >= -43 && z <= -17) expect(y, `${at} over deck`).toBeGreaterThanOrEqual(-1.2);
+        near.forEach((b, i) => expect(b.containsPoint(new THREE.Vector3(x, y, z)), `${at} in ${grounds[i].id}`).toBe(false));
+        for (const [px, pz] of [...palms, ...L.masts]) expect(Math.hypot(x - px, z - pz), `${at} at ${px},${pz}`).toBeGreaterThanOrEqual(2);
+        if (Math.abs(x - L.wheel.x) <= L.wheel.radius + 3) expect(Math.abs(z - L.wheel.z), `${at} in wheel`).toBeGreaterThanOrEqual(4);
+      });
     }
   });
 });
