@@ -9,6 +9,9 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan v
 
 ## [Unreleased]
 
+### Changed
+- Urutan sorotan kamera saat lagu dimainkan kini lebih bervariasi. Jenis shot yang sama (close-up band, crowd, udara, wide, area festival) tidak pernah muncul dua kali berturut-turut, dan setiap shot punya peluang separuh untuk dimainkan dengan arah gerak terbalik. Shot crowd bergoyang seperti kamera yang dipegang tangan, sedangkan shot udara, wide, dan area festival meluncur halus seperti drone. Opsi Reduce Shake tetap meredam semuanya.
+
 ## [0.5.0] - 2026-12-14
 
 Fase 6 (branch `feat/festival-grounds`): Festival Grounds. Menunggu review dan play-test user sebelum merge.

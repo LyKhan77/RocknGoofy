@@ -110,3 +110,74 @@ describe('shotPose', () => {
     expect(back).toBeLessThan(0.5);
   });
 });
+
+describe('director variety', () => {
+  const cam = (): THREE.PerspectiveCamera => new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
+  const play = (tier: string, reduceShake = false): GameState =>
+    ({ phase: 'play', reduceShake, strobe: 0, bassLevel: 0, quality: { tier } }) as unknown as GameState;
+  const cat = (n: string | null): string | undefined => SHOTS.find((s) => s.n === n)?.k;
+  const cuts = (tier: string, n: number): { names: string[]; revs: boolean[]; bagMax: number } => {
+    const director = new Director();
+    const c = cam();
+    director.update(0.016, c, play(tier));
+    const names: string[] = [];
+    const revs: boolean[] = [];
+    let bagMax = 0;
+    for (let i = 0; i < n; i++) {
+      director.next(c);
+      names.push(director.shotName ?? '');
+      revs.push(director.reversed);
+      bagMax = Math.max(bagMax, (director as unknown as { bag: number[] }).bag.length);
+    }
+    return { names, revs, bagMax };
+  };
+
+  it('never cuts to the same category twice, shows every shot and reverses about half', () => {
+    const { names, revs } = cuts('ultra', 1000);
+    for (let i = 1; i < names.length; i++) expect(cat(names[i]), `${names[i - 1]} -> ${names[i]}`).not.toBe(cat(names[i - 1]));
+    for (const s of SHOTS) expect(names.filter((n) => n === s.n).length, s.n).toBeGreaterThanOrEqual(20);
+    expect(revs.filter(Boolean).length).toBeGreaterThanOrEqual(300);
+    expect(revs.filter((r) => !r).length).toBeGreaterThanOrEqual(300);
+  });
+
+  it('skips shots above the current tier and keeps the bag bounded', () => {
+    const { names, bagMax } = cuts('low', 1000);
+    const gated = SHOTS.filter((s) => s.minTier && s.minTier !== 'low').map((s) => s.n);
+    expect(names.some((n) => gated.includes(n))).toBe(false);
+    expect(bagMax).toBeLessThanOrEqual(2 * SHOTS.length);
+  });
+
+  it('never reverses spotlight or locked shots', () => {
+    const director = new Director();
+    const c = cam();
+    director.update(0.016, c, play('ultra'));
+    for (let i = 0; i < 40; i++) {
+      director.spotlightRole('gtr');
+      director.update(0.016, c, play('ultra'));
+      expect(director.shotName).toBe('gtr');
+      expect(director.reversed).toBe(false);
+    }
+    director.lock('pit');
+    for (let i = 0; i < 40; i++) {
+      director.update(0.5, c, play('ultra'));
+      expect(director.reversed).toBe(false);
+    }
+  });
+
+  const sway = (name: string, reduceShake: boolean): number => {
+    const director = new Director();
+    const c = cam();
+    director.lock(name);
+    let dev = 0;
+    for (let i = 0; i < 120; i++) {
+      director.update(0.05, c, play('ultra', reduceShake));
+      dev = Math.max(dev, c.position.distanceTo(director.pose.pos));
+    }
+    return dev;
+  };
+
+  it('sways crowd shots like a handheld camera and air/wide shots like a drone', () => {
+    expect(sway('crowd', false)).toBeGreaterThan(2 * sway('wide', false));
+    expect(sway('crowd', true)).toBeLessThan(0.1);
+  });
+});

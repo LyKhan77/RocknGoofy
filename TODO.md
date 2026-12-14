@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Cinematic Shots *(FASE 6b — Task 1/4 SELESAI, branch `feat/cinematic-shots`)*
+# TODO.md — Rock-n-Goofy: Cinematic Shots *(FASE 6b — Task 2/4 SELESAI, branch `feat/cinematic-shots`)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -31,7 +31,7 @@
 | Task | Status | File Diubah | Bukti Verifikasi | Metrik/Temuan | Catatan/Risiko |
 |---|---|---|---|---|---|
 | 1 Pose murni + jenis gerak | ✅ | `src/render/director.ts`, `tests/unit/director.test.ts`, `tests/unit/venueLayout.test.ts` | RED: `shotPose is not a function` (7 test) → GREEN `director.test.ts` + `venueLayout.test.ts` 19/19; tsc 0 | Gerak line identik dengan rumus lama (test regresi 11 shot) | `?shot=` kini mengulang gerak shot, tidak lagi diam di titik A |
-| 2 Variasi urutan | ⏳ | | | | |
+| 2 Variasi urutan | ✅ | `src/render/director.ts`, `tests/unit/director.test.ts`, `CHANGELOG.md` | RED: `shotName` undefined, sway crowd = wide (3 test) → GREEN `director.test.ts` 14/14; tsc 0 | 1.000 cut: 0 kategori berulang, tiap shot ≥ 20×, arah terbalik ≥ 300× dan normal ≥ 300×; bag ≤ 2× jumlah shot di Low | Test tier Low baru bermakna setelah `food` (minTier medium) ada di Task 3 |
 | 3 10 shot baru + test keselamatan | ⏳ | | | | |
 | 4 Perf + rilis 0.6.0 | ⏳ | | | | |
 
@@ -44,14 +44,14 @@
 - [x] **1.3** `Director.pose` publik (pose murni sebelum sway); fov kamera ditulis tiap frame dari pose.
 - [x] **1.4** Lock (`?shot=`) mengulang shot dari awal tiap kali durasinya habis.
 
-## Task 2 — Variasi urutan *(BERIKUTNYA)*
+## Task 2 — Variasi urutan *(SELESAI ✅)*
 
-- [ ] **2.1** Bag menolak kategori yang sama dengan shot sebelumnya; refill bila sisa bag sekategori.
-- [ ] **2.2** Filter `minTier` dari `store.quality.tier`.
-- [ ] **2.3** 50% arah terbalik (bukan untuk `spotlightRole`/`lock`).
-- [ ] **2.4** Sway/shake per kategori: crowd 1.6, band 1, wide/air/grounds 0.4; `reduceShake` tetap 0.03.
+- [x] **2.1** Bag menolak kategori yang sama dengan shot sebelumnya; refill bila sisa bag sekategori.
+- [x] **2.2** Filter `minTier` dari `store.quality.tier`.
+- [x] **2.3** 50% arah terbalik (bukan untuk `spotlightRole`/`lock`).
+- [x] **2.4** Sway/shake per kategori: crowd 1.6, band 1, wide/air/grounds 0.4; `reduceShake` tetap 0.03.
 
-## Task 3 — 10 shot baru + test keselamatan
+## Task 3 — 10 shot baru + test keselamatan *(BERIKUTNYA)*
 
 - [ ] **3.1** Test keselamatan sampel 5 titik (sightline, prop terang + hub bianglala, clearance tanah/dek/crowd/prop/palm/mast/bianglala).
 - [ ] **3.2** `drone`, `rise`, `circle`, `sweep`, `foh`, `halo`, `vertigo`, `wings`, `food`, `wheel`.

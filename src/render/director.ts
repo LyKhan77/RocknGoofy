@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { QualityTier } from '../core/config';
 import type { GameState } from '../core/store';
+import { isTierAtLeast } from '../venue/venueSpec';
 
 export type ShotCat = 'wide' | 'band' | 'crowd' | 'air' | 'grounds';
 type Pose6 = readonly [number, number, number, number, number, number];
@@ -52,6 +53,9 @@ export const SHOTS: readonly ShotDef[] = [
 
 const DEG = Math.PI / 180;
 
+/** Handheld sway/shake multiplier: crowd shots feel hand-held, air/wide/grounds glide like a drone. */
+const SWAY: Record<ShotCat, number> = { crowd: 1.6, band: 1, wide: 0.4, air: 0.4, grounds: 0.4 };
+
 /** Pure camera pose of shot `s` at eased progress `e` (reverse plays b → a). */
 export function shotPose(s: ShotDef, e: number, reverse: boolean, out: ShotPose): ShotPose {
   const t = reverse ? 1 - e : e;
@@ -92,6 +96,7 @@ export class Director {
   private grace = 0;
   private bag: number[] = [];
   private rev = false;
+  private tier: QualityTier = 'low';
   private readonly look = new THREE.Vector3();
   private pendingRole: string | null = null;
   private pendingDur = 0;
@@ -99,6 +104,14 @@ export class Director {
   readonly focus = new THREE.Vector3(0, -1, -26);
   /** Pure shot pose of the last frame, before sway and shake. */
   readonly pose: ShotPose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 };
+
+  get shotName(): string | null {
+    return this.i >= 0 ? SHOTS[this.i].n : null;
+  }
+
+  get reversed(): boolean {
+    return this.rev;
+  }
 
   /** Queue a synced hero camera cut for a band member performing an explosive signature move. */
   spotlightRole(role: 'gtr' | 'singer' | 'bass' | 'drums', durationSec = 2.8): void {
@@ -121,21 +134,24 @@ export class Director {
     if (force !== undefined) {
       this.i = force;
     } else {
-      if (!this.bag.length) {
-        this.bag = SHOTS.map((_, k) => k);
-        for (let k = this.bag.length - 1; k > 0; k--) {
-          const j = (Math.random() * (k + 1)) | 0;
-          const tmp = this.bag[k];
-          this.bag[k] = this.bag[j];
-          this.bag[j] = tmp;
+      const ok = (x: number): boolean => isTierAtLeast(this.tier, SHOTS[x].minTier ?? 'low');
+      const prev = this.i >= 0 ? SHOTS[this.i].k : null;
+      const fresh = (x: number): boolean => SHOTS[x].k !== prev;
+      this.bag = this.bag.filter(ok);
+      let j = this.bag.findIndex(fresh);
+      if (j < 0) {
+        // only same-category shots left: queue a new shuffled round behind them
+        const round = SHOTS.map((_, k) => k).filter(ok);
+        for (let k = round.length - 1; k > 0; k--) {
+          const r = (Math.random() * (k + 1)) | 0;
+          [round[k], round[r]] = [round[r], round[k]];
         }
-        if (this.bag[0] === this.i) {
-          const first = this.bag.shift();
-          if (first !== undefined) this.bag.push(first);
-        }
+        this.bag.push(...round);
+        j = this.bag.findIndex(fresh);
       }
-      this.i = this.bag.shift() ?? 0;
+      this.i = this.bag.splice(Math.max(0, j), 1)[0];
     }
+    this.rev = force === undefined && Math.random() < 0.5;
 
     const s = SHOTS[this.i];
     this.dur = customDur ?? s.d[0] + Math.random() * (s.d[1] - s.d[0]);
@@ -149,6 +165,7 @@ export class Director {
   }
 
   update(dt: number, camera: THREE.PerspectiveCamera, store: GameState): void {
+    this.tier = store.quality.tier;
     if (this.locked >= 0) {
       if (this.i !== this.locked || this.left <= 0) this.next(camera, this.locked);
     } else if (store.phase === 'menu') {
@@ -181,8 +198,9 @@ export class Director {
       camera.fov = p.fov;
       camera.updateProjectionMatrix();
     }
-    const sh = store.reduceShake ? 0 : (store.phase === 'play' ? store.bassLevel : 0.18) * 0.14;
-    const swayAmt = store.reduceShake ? 0.03 : 1;
+    const hand = SWAY[SHOTS[this.i].k];
+    const sh = store.reduceShake ? 0 : (store.phase === 'play' ? store.bassLevel : 0.18) * 0.14 * hand;
+    const swayAmt = store.reduceShake ? 0.03 : hand;
     camera.position.set(
       p.pos.x + Math.sin(this.t * 1.7) * 0.14 * swayAmt + Math.sin(this.t * 12.3) * sh,
       p.pos.y + Math.cos(this.t * 1.3) * 0.10 * swayAmt + Math.cos(this.t * 10.7) * sh,
