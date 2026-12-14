@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1 SELESAI ✅, Slice 2 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–2 SELESAI ✅, Slice 3 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -30,7 +30,7 @@
 | Slice | Status | File Diubah | Bukti Verifikasi | Metrik/Temuan | Catatan/Risiko |
 |---|---|---|---|---|---|
 | 1 Kunci shot + baseline | ✅ | `src/render/director.ts`, `src/render/renderer.ts`, `tests/unit/director.test.ts` | `director.test.ts` 3/3; build OK; 24 screenshot baseline | Lihat tabel baseline di bawah | Budget tri scene sudah ketat: Ultra wide 916k dari 1.2M |
-| 2 VenueSpec v2 + layout | ⏳ | | | | |
+| 2 VenueSpec v2 + layout | ✅ | `src/venue/venueSpec.ts`, `src/venue/layout.ts`, `tests/unit/venueLayout.test.ts`, `tests/unit/venue.test.ts` | `venueLayout.test.ts` 9/9 + `venue.test.ts` 2/2; suite 169/169; tsc 0 | 22 prop grounds; sightline 23 garis kamera bersih; slot crowd 1500+6000 & 36 palm valid | Prop grounds tampil sebagai kotak placeholder sampai Slice 6 |
 | 3 Tanah | ⏳ | | | | |
 | 4 Gunung + langit | ⏳ | | | | |
 | 5 Perimeter, palm, bianglala | ⏳ | | | | |
@@ -65,11 +65,15 @@
 - [x] **1.3** Waktu boot sampai "PRESS ANY KEY": navigasi pertama setelah build 3.3 s (High) / 1.9 s (Low); navigasi berikutnya (cache) 0.6–0.95 s.
 - [x] **1.4** Screenshot baseline (24): `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-baseline\{high,low}-{wide,pit,crowd,gtr,bass,drums,singer,crane,back,reverse,skyline,menu}.png`. Temuan: lantai baja datar, crowd tabung hitam rata, bianglala dan palm siluet di horizon tanpa tanah di bawahnya.
 
-## Slice 2 — VenueSpec v2 + helper layout *(BERIKUTNYA)*
-- [ ] `layout.ts` + `FESTIVAL_VENUE_SPEC` v2; test `venueLayout.test.ts` (data, sightline 12 kamera, objek terang × 3 aspect, slot crowd/palm).
+## Slice 2 — VenueSpec v2 + helper layout *(SELESAI ✅)*
+- [x] **2.1** `FESTIVAL_VENUE_SPEC` `schemaVersion: 2` + `layout` (field ±110 × z −100…100, apron 235, area crowd z −10.5…75 lebar ±18→±30, 3 cluster, 5 jalur, bianglala (62, 58) R 22, 4 tiang, gunung r 245/278); 22 prop grounds dengan footprint. RED: modul `layout` tidak ada → GREEN.
+- [x] **2.2** `src/venue/layout.ts`: `GROUNDS_KINDS`, `propBox`, `insideField`, `crowdHalfWidth`, `insideCrowdArea`, `segmentHitsBox`, `crowdSlots`, `palmSlots`.
+- [x] **2.3** Posisi digeser karena test objek terang (21:9, shot `crowd`): `art-knob` (44, 6) → (44, 16); `lights-1/2/3` z 7/21/35 → 13/27/41; jalur instalasi berakhir di (39, 16).
+
+## Slice 3 — Tanah *(BERIKUTNYA)*
+- [ ] Tekstur CC0 ≤ 3 MB, `groundWeights`/`buildGroundMask`, `VenueGround` dengan fallback warna; lantai baja dihapus.
 
 ## Slice 3–10
-- [ ] 3 Tanah (tekstur CC0 ≤ 3 MB, fallback warna)
 - [ ] 4 Gunung + band senja
 - [ ] 5 Pagar, palm, tiang, bianglala di tanah, glow jauh
 - [ ] 6 Prop zona procedural + placeholder hero

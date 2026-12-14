@@ -7,7 +7,19 @@ export type PropKind =
   | 'road-case'
   | 'monitor-wedge'
   | 'banner-pole'
-  | 'confetti-cannon';
+  | 'confetti-cannon'
+  | 'food-truck'
+  | 'string-lights'
+  | 'art-amp-knob'
+  | 'art-pick-tower'
+  | 'foh-tower'
+  | 'scaffold'
+  | 'delay-tower'
+  | 'stage2-tent'
+  | 'tour-bus'
+  | 'trailer'
+  | 'genset'
+  | 'catering-tent';
 
 export interface VenuePropPlacement {
   readonly id: string;
@@ -17,10 +29,42 @@ export interface VenuePropPlacement {
   readonly rotY: number;
   readonly targetHeight: number;
   readonly minTier: QualityTier;
+  /** [width along local X, depth along local Z] in metres; grounds props only. */
+  readonly footprint?: readonly [number, number];
+  /** Emissive eye-catcher that must stay out of the screen area behind the highway. */
+  readonly bright?: boolean;
+}
+
+/** Festival grounds layout (spec 2026-12-14 §6.8). All positions are world metres. */
+export interface VenueLayout {
+  readonly groundY: number;
+  readonly field: { readonly halfX: number; readonly zMin: number; readonly zMax: number };
+  readonly apronRadius: number;
+  readonly crowdArea: {
+    readonly zMin: number;
+    readonly zSplit: number;
+    readonly zMax: number;
+    readonly halfWNear: number;
+    readonly halfWFar: number;
+  };
+  /** [x, z, radius] discs of small audience groups outside the main area (far LOD). */
+  readonly crowdClusters: readonly (readonly [number, number, number])[];
+  readonly clusterShare: number;
+  /** Trampled dirt paths as [x1, z1, x2, z2] segments. */
+  readonly paths: readonly (readonly [number, number, number, number])[];
+  readonly pathWidth: number;
+  readonly wheel: { readonly x: number; readonly z: number; readonly radius: number };
+  readonly masts: readonly (readonly [number, number])[];
+  readonly mountains: {
+    readonly seed: number;
+    readonly radii: readonly [number, number];
+    readonly minH: number;
+    readonly maxH: number;
+  };
 }
 
 export interface VenueSpec {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly id: string;
   readonly name: string;
   readonly bannerTitle: string;
@@ -29,6 +73,7 @@ export interface VenueSpec {
   readonly pyroNozzles: readonly (readonly [number, number, number])[];
   readonly confettiCannons: readonly (readonly [number, number, number])[];
   readonly props: readonly VenuePropPlacement[];
+  readonly layout: VenueLayout;
 }
 
 const TIER_RANK: Record<QualityTier, number> = { low: 0, medium: 1, high: 2, ultra: 3 };
@@ -38,7 +83,7 @@ export function isTierAtLeast(current: QualityTier, minTier: QualityTier): boole
 }
 
 export const FESTIVAL_VENUE_SPEC: VenueSpec = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'festival',
   name: 'Festival Main Stage',
   bannerTitle: 'ROCK & GOOFY!!!',
@@ -85,13 +130,50 @@ export const FESTIVAL_VENUE_SPEC: VenueSpec = {
     { id: 'confetti-r', kind: 'confetti-cannon', pos: [12.5, -2.2, -18.2], rotY: -0.25, targetHeight: 1.35, minTier: 'medium' },
     { id: 'banner-l', kind: 'banner-pole', pos: [-22.4, -7.2, -14.5], rotY: 0.24, targetHeight: 13.0, minTier: 'medium' },
     { id: 'banner-r', kind: 'banner-pole', pos: [22.4, -7.2, -14.5], rotY: -0.24, targetHeight: 13.0, minTier: 'medium' },
+    // Festival grounds (spec 2026-12-14 §6.1): food row, art, FOH, delay towers, stage 2, backstage wings
+    { id: 'food-1', kind: 'food-truck', pos: [-44, -7.2, 0], rotY: Math.PI / 2, targetHeight: 3.4, footprint: [7, 3], minTier: 'medium' },
+    { id: 'food-2', kind: 'food-truck', pos: [-46, -7.2, 14], rotY: Math.PI / 2, targetHeight: 3.4, footprint: [7, 3], minTier: 'medium' },
+    { id: 'food-3', kind: 'food-truck', pos: [-44, -7.2, 28], rotY: Math.PI / 2, targetHeight: 3.4, footprint: [7, 3], minTier: 'medium' },
+    { id: 'food-4', kind: 'food-truck', pos: [-47, -7.2, 41], rotY: Math.PI / 2, targetHeight: 3.4, footprint: [7, 3], minTier: 'high' },
+    { id: 'lights-1', kind: 'string-lights', pos: [-38, -7.2, 13], rotY: 0, targetHeight: 5, footprint: [1, 12], minTier: 'medium', bright: true },
+    { id: 'lights-2', kind: 'string-lights', pos: [-38, -7.2, 27], rotY: 0, targetHeight: 5, footprint: [1, 12], minTier: 'medium', bright: true },
+    { id: 'lights-3', kind: 'string-lights', pos: [-38, -7.2, 41], rotY: 0, targetHeight: 5, footprint: [1, 12], minTier: 'medium', bright: true },
+    { id: 'art-knob', kind: 'art-amp-knob', pos: [44, -7.2, 16], rotY: -Math.PI / 2, targetHeight: 9, footprint: [8, 8], minTier: 'medium', bright: true },
+    { id: 'art-pick', kind: 'art-pick-tower', pos: [48, -7.2, 30], rotY: 0, targetHeight: 16, footprint: [6, 6], minTier: 'medium', bright: true },
+    { id: 'foh', kind: 'foh-tower', pos: [10, -7.2, 35], rotY: Math.PI, targetHeight: 8, footprint: [6, 5], minTier: 'low' },
+    { id: 'scaffold-l', kind: 'scaffold', pos: [-22, -7.2, 25], rotY: 0, targetHeight: 4, footprint: [3, 3], minTier: 'low' },
+    { id: 'scaffold-r', kind: 'scaffold', pos: [22, -7.2, 25], rotY: 0, targetHeight: 4, footprint: [3, 3], minTier: 'low' },
+    { id: 'delay-l', kind: 'delay-tower', pos: [-22, -3.2, 25], rotY: 0, targetHeight: 8, footprint: [2.4, 2.4], minTier: 'low', glbUrl: './assets/models/speaker-tower.glb' },
+    { id: 'delay-r', kind: 'delay-tower', pos: [22, -3.2, 25], rotY: 0, targetHeight: 8, footprint: [2.4, 2.4], minTier: 'low', glbUrl: './assets/models/speaker-tower.glb' },
+    { id: 'tent2', kind: 'stage2-tent', pos: [-82, -7.2, 48], rotY: Math.PI / 2, targetHeight: 14, footprint: [26, 20], minTier: 'medium', bright: true },
+    { id: 'bus-1', kind: 'tour-bus', pos: [-34, -7.2, -58], rotY: 0, targetHeight: 3.8, footprint: [3, 13], minTier: 'high' },
+    { id: 'bus-2', kind: 'tour-bus', pos: [36, -7.2, -60], rotY: 0, targetHeight: 3.8, footprint: [3, 13], minTier: 'high' },
+    { id: 'trailer-1', kind: 'trailer', pos: [-44, -7.2, -42], rotY: 0, targetHeight: 3.6, footprint: [3, 10], minTier: 'high' },
+    { id: 'trailer-2', kind: 'trailer', pos: [44, -7.2, -46], rotY: 0, targetHeight: 3.6, footprint: [3, 10], minTier: 'high' },
+    { id: 'genset-1', kind: 'genset', pos: [-28, -7.2, -50], rotY: 0, targetHeight: 2.4, footprint: [2.5, 4], minTier: 'high' },
+    { id: 'genset-2', kind: 'genset', pos: [28, -7.2, -52], rotY: 0, targetHeight: 2.4, footprint: [2.5, 4], minTier: 'high' },
+    { id: 'catering', kind: 'catering-tent', pos: [-48, -7.2, -72], rotY: 0, targetHeight: 4, footprint: [10, 8], minTier: 'high' },
   ],
+  layout: {
+    groundY: -7.2,
+    field: { halfX: 110, zMin: -100, zMax: 100 },
+    apronRadius: 235,
+    crowdArea: { zMin: -10.5, zSplit: 18, zMax: 75, halfWNear: 18, halfWFar: 30 },
+    crowdClusters: [[-33, 6, 4], [-33, 26, 4], [33, 18, 4]],
+    clusterShare: 0.06,
+    paths: [[-20, 14, -42, 14], [-22, 42, -70, 46], [22, 14, 39, 16], [24, 46, 52, 52], [0, 75, 0, 100]],
+    pathWidth: 6,
+    wheel: { x: 62, z: 58, radius: 22 },
+    masts: [[-70, 62], [72, 70], [-46, 92], [46, 92]],
+    mountains: { seed: 0x5eed, radii: [245, 278], minH: 10, maxH: 46 },
+  },
 };
 
 export function validateVenueSpec(raw: unknown): VenueSpec | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
-  if (o.schemaVersion !== 1) return null;
+  if (o.schemaVersion !== 2) return null;
+  if (!o.layout || typeof o.layout !== 'object') return null;
   if (typeof o.id !== 'string' || typeof o.name !== 'string') return null;
   if (!Array.isArray(o.props) || !Array.isArray(o.pyroNozzles)) return null;
   return o as unknown as VenueSpec;

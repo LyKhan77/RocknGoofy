@@ -14,7 +14,7 @@ describe('VenueSpec & Assets Manifest QC', () => {
     expect(isTierAtLeast('low', 'medium')).toBe(false);
     expect(isTierAtLeast('high', 'medium')).toBe(true);
     expect(isTierAtLeast('ultra', 'high')).toBe(true);
-    expect(validateVenueSpec({ schemaVersion: 2 })).toBeNull();
+    expect(validateVenueSpec({ schemaVersion: 1 })).toBeNull();
   });
 
   it('validates public/assets/manifest.json schema, QC pass flags, and model triangle budgets', () => {
