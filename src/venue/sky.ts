@@ -3,6 +3,8 @@ import { C_DUSK, C_HORIZON, C_ZENITH, type QualityProfile } from '../core/config
 import type { GameState } from '../core/store';
 import { QUALITY_POOL_MAX } from '../quality/qualityProfile';
 import { getSparkTexture, mergeParts, type MergePart } from '../render/utils';
+import { buildHorizon } from './horizon';
+import { FESTIVAL_VENUE_SPEC, type VenueSpec } from './venueSpec';
 
 interface DistantGlow {
   mesh: THREE.Mesh;
@@ -31,7 +33,7 @@ export class VenueSky {
   private updateEvery: 1 | 2 | 3 = 1;
   private uploadTick = 0;
 
-  constructor(scene: THREE.Scene, profile: QualityProfile) {
+  constructor(scene: THREE.Scene, profile: QualityProfile, spec: VenueSpec = FESTIVAL_VENUE_SPEC) {
     const sparkTex = getSparkTexture();
 
     // Sky dome
@@ -44,6 +46,7 @@ export class VenueSky {
         uDusk: { value: new THREE.Color(C_DUSK) },
         uHorizon: { value: new THREE.Color(C_HORIZON) },
         uGlow: { value: 1.0 },
+        uEmber: { value: new THREE.Color(0xff7a3d) },
       },
       vertexShader: [
         'varying vec3 vDir;',
@@ -55,6 +58,7 @@ export class VenueSky {
       fragmentShader: [
         'uniform vec3 uZenith, uDusk, uHorizon;',
         'uniform float uGlow;',
+        'uniform vec3 uEmber;',
         'varying vec3 vDir;',
         'void main(){',
         '  float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);',
@@ -62,6 +66,9 @@ export class VenueSky {
         '  c = mix(c, uZenith, smoothstep(0.62, 0.95, h));',
         '  float lobe = max(0.0, -vDir.z) * pow(max(0.0, 1.0 - abs(vDir.y) * 2.2), 3.0);',
         '  c += uHorizon * lobe * 1.9 * uGlow;',
+        // thin dusk ember band just above the mountain line, behind the stage only
+        '  float band = smoothstep(0.50, 0.555, h) * (1.0 - smoothstep(0.555, 0.62, h));',
+        '  c += uEmber * band * pow(max(0.0, -vDir.z), 2.0) * 0.22 * uGlow;',
         '  gl_FragColor = vec4(c, 1.0);',
         '}',
       ].join('\n'),
@@ -70,6 +77,7 @@ export class VenueSky {
     sky.renderOrder = -1;
     sky.frustumCulled = false;
     scene.add(sky);
+    scene.add(buildHorizon(spec.layout));
 
     // Stars pool (up to max 500)
     const maxStars = QUALITY_POOL_MAX.stars;

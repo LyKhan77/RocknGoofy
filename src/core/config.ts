@@ -4,7 +4,7 @@ export const C_BONE    = 0xf2f4f3;
 export const C_STEEL   = 0x467599;
 export const LANE_COLORS: readonly number[] = [0x467599, 0xba1200, 0xf2f4f3, 0xe5a93b, 0x00d2ff];
 export const C_DUSK    = 0x131a2e;
-export const C_HORIZON = 0x2a1520;
+export const C_HORIZON = 0x3a1626;
 export const C_ZENITH  = 0x090d18;
 
 export const LANE_X: readonly number[] = [-3.2, -1.6, 0, 1.6, 3.2];

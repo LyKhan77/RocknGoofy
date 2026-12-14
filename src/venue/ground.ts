@@ -12,7 +12,9 @@ const ROUGHNESS = [0.95, 0.9, 0.85] as const;
 /** Moonlit multiplier on loaded textures so daylight albedo sits in the night palette. */
 const NIGHT_TINT = 0x767c96;
 /** Grazing-angle IBL glare washed the far sand white; ground takes little environment light. */
-const ENV_INTENSITY = 0.3;
+const ENV_INTENSITY = 0.12;
+/** Far sand under the mountains reads as a pale band unless it is dimmer and glare-free. */
+const APRON_TINT = 0x33364a;
 const TILE_M = 6;
 const MASK_SIZE = 256;
 const NOISE_CELL = 9;
@@ -184,7 +186,7 @@ export class VenueGround {
     field.receiveShadow = true;
     scene.add(field);
 
-    const apronMat = new THREE.MeshStandardMaterial({ color: BASE_COLORS[2], roughness: ROUGHNESS[2], metalness: 0, envMapIntensity: ENV_INTENSITY });
+    const apronMat = new THREE.MeshStandardMaterial({ color: BASE_COLORS[2], roughness: ROUGHNESS[2], metalness: 0, envMapIntensity: 0 });
     const apron = new THREE.Mesh(new THREE.CircleGeometry(l.apronRadius, 48), apronMat);
     apron.name = 'GroundApron';
     apron.rotation.x = -Math.PI / 2;
@@ -217,7 +219,7 @@ export class VenueGround {
           d.repeat.set(apronRepeat, apronRepeat);
           d.needsUpdate = true;
           apronMat.map = d;
-          apronMat.color.set(NIGHT_TINT);
+          apronMat.color.set(APRON_TINT);
         }
         if (nor) {
           const n = nor.clone();

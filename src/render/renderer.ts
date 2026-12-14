@@ -112,7 +112,7 @@ export class SceneHost {
     this.lights = new VenueLights(this.venueScene, store.quality);
     this.stage = new VenueStage(this.venueScene, store.quality, FESTIVAL_VENUE_SPEC);
     this.stage.applyQuality(store.quality);
-    this.sky = new VenueSky(this.venueScene, store.quality);
+    this.sky = new VenueSky(this.venueScene, store.quality, FESTIVAL_VENUE_SPEC);
     this.crowd = new CrowdSystem(this.venueScene, store.quality);
     this.fx = new VenueFx(this.venueScene, bus, FESTIVAL_VENUE_SPEC);
     this.band = new BandRig(this.venueScene, lineup, guitar, bus);
