@@ -31,6 +31,22 @@ describe('VenueSpec & Assets Manifest QC', () => {
     }
   });
 
+  it('ships the six hero GLBs within budget and wires them into the spec', () => {
+    const hero = ['food-truck', 'foh-tower', 'tour-bus', 'stage2-tent', 'art-amp-knob', 'art-pick-tower'];
+    const entries = hero.map((k) => manifestRaw.assets.find((a) => a.id === `prop.${k}`) as unknown as { triangles: number; bytes: number } | undefined);
+    let total = 0;
+    for (const e of entries) {
+      expect(e).toBeDefined();
+      expect(e!.triangles).toBeLessThanOrEqual(3000);
+      expect(e!.bytes).toBeLessThanOrEqual(600_000);
+      total += e!.bytes;
+    }
+    expect(total).toBeLessThanOrEqual(3_600_000);
+    for (const p of FESTIVAL_VENUE_SPEC.props.filter((q) => hero.includes(q.kind))) {
+      expect(p.glbUrl, p.id).toBe(`./assets/models/${p.kind}.glb`);
+    }
+  });
+
   it('ships CC0 ground textures within the 3 MB budget', () => {
     const tex = manifestRaw.assets.filter((a) => a.kind === 'texture') as unknown as { bytes: number; provenance: { license: string } }[];
     expect(tex.length).toBeGreaterThanOrEqual(6);

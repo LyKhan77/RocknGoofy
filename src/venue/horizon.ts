@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRng } from '../core/rng';
 import type { VenueLayout } from './venueSpec';
 
@@ -82,8 +83,10 @@ export function buildHorizon(l: VenueLayout): THREE.Group {
     LAYER_COLORS[1].base,
     LAYER_COLORS[1].top,
   );
-  front.name = 'MountainsFront';
-  back.name = 'MountainsBack';
-  g.add(back, front);
+  // both ranges share one unfogged vertex-colour material: draw them as one mesh
+  const merged = new THREE.Mesh(mergeGeometries([back.geometry, front.geometry])!, front.material);
+  merged.name = 'Mountains';
+  merged.frustumCulled = false;
+  g.add(merged);
   return g;
 }

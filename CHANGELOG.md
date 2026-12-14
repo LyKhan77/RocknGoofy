@@ -23,7 +23,8 @@ Fase 6 (branch `feat/festival-grounds`): Festival Grounds.
   - FOH mixing tower di tengah penonton dan dua delay tower di scaffold;
   - tenda panggung kedua di kiri jauh;
   - backstage berisi tour bus, trailer, genset, dan tenda katering.
-- Prop zona digabung per material sehingga jumlah draw call tetap dalam budget tiap tier.
+- Enam prop hero dimodel lewat skrip Blender (`scripts/blender/*.py`) dan dimuat sebagai GLB Draco kecil (total 42 KB): food truck, FOH tower, tour bus, tenda stage 2, knob Amp-to-11, dan menara pick.
+- Semua prop zona statis digabung menjadi dua batch (permukaan dan glow) per tier aktif, sehingga tambahan draw call tetap dalam budget (High +20, Low +8 di shot wide).
 - Pagar perimeter bertirai gelap mengelilingi lapangan, dengan celah gerbang masuk di belakang penonton.
 - Dua lapis siluet gunung mengelilingi venue, paling tinggi di belakang panggung. Langit mendapat sisa senja magenta-jingga tipis di atas punggung gunung.
 - Param URL `?shot=<nama>` mengunci kamera pada satu shot (wide, pit, crowd, gtr, bass, drums, singer, crane, back, reverse, skyline) untuk screenshot dan pengukuran performa.

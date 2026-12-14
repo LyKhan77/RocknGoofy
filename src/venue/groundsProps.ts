@@ -27,6 +27,27 @@ const M = {
   dimCyan: glow(0x19e3ff, 0.35),
 };
 
+/**
+ * Hero GLB material names (scripts/blender) mapped onto this palette, so GLB and procedural grounds props
+ * share materials and merge into the same field-wide batches.
+ */
+export const GROUNDS_MATERIALS: Readonly<Record<string, THREE.Material>> = {
+  steel: M.steel,
+  dark: M.dark,
+  metal: M.dark,
+  body: M.body,
+  'knob-body': M.tyre,
+  canvas: M.canvas,
+  glass: M.glass,
+  'glow-cyan': M.cyan,
+  'glow-magenta': M.magenta,
+  'glow-siren': M.magenta,
+  'glow-warm': M.warm,
+  'glow-volt': M.volt,
+  'glow-blaze': M.sky,
+  'glow-quake': M.orange,
+};
+
 type Part = THREE.Mesh;
 const box = (m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number): Part => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);

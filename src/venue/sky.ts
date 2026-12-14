@@ -81,7 +81,6 @@ export class VenueSky {
     scene.add(sky);
     scene.add(buildHorizon(spec.layout));
     scene.add(buildFence(spec.layout));
-    scene.add(buildWheelLegs(spec.layout));
 
     // Stars pool (up to max 500)
     const maxStars = QUALITY_POOL_MAX.stars;
@@ -316,6 +315,8 @@ export class VenueSky {
       lampPos[o + 1] = 22.8;
       lampPos[o + 2] = z;
     }
+    // wheel A-frames share the masts' silhouette material: one draw call for both
+    mastParts.push({ geo: buildWheelLegs(l).geometry, matrix: new THREE.Matrix4() });
     const masts = new THREE.Mesh(mergeParts(mastParts), new THREE.MeshBasicMaterial({ color: 0x04060a }));
     masts.frustumCulled = false;
     scene.add(masts);

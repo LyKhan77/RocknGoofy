@@ -1,4 +1,4 @@
-# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–8 SELESAI ✅, Slice 9 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
+# TODO.md — Rock-n-Goofy: Festival Grounds *(FASE 6 — Slice 1–9 SELESAI ✅, Slice 10 BERIKUTNYA — branch `feat/festival-grounds`, target versi 0.5.0)*
 
 > **ATURAN WAJIB OVERWRITE (EXPLICIT AGENT INSTRUCTION):**
 > 1. **JANGAN** hanya menempelkan catatan tambahan atau membiarkan dokumen ini basi.
@@ -37,7 +37,7 @@
 | 6 Prop zona procedural | ✅ | `src/venue/groundsProps.ts`, `src/venue/props.ts`, `tests/unit/venueProps.test.ts` | `venueProps.test.ts` 24/24; tsc 0; build OK; screenshot `fg-t6/v2-*` | Draw call vs baseline: High reverse −14, wide +10, crowd −1; Low reverse 0, wide +3, crowd +7 | Versi pertama +139 call (High reverse) → batch per material |
 | 7 Geometri siluet crowd | ✅ | `src/crowd/crowdBody.ts`, `tests/unit/crowdBody.test.ts` | `crowdBody.test.ts` 15/15; tsc 0 | Near 238 tri, far 48 tri (5 body type) | Visual dicek di Slice 8 saat dirender |
 | 8 Sistem crowd siluet | ✅ | `src/crowd/crowdMaterial.ts`, `src/crowd/crowd.ts`, `src/render/renderer.ts`, `tests/unit/crowd.test.ts` | `crowd.test.ts` 4/4; tsc 0; build OK; screenshot `fg-t8/v3-*` | Fase play High: crowd 1,118 call / 783k tri / 60 fps; reverse 391 / 644k / 60 fps; pit 1,375 / 840k / 60 fps; Low reverse 121 / 105k / 44.6 fps | FPS turun ke 42–46 di 3 detik pertama lagu (warm-up), lalu 57–60 |
-| 9 Prop hero GLB (Blender) | ⏳ | | | | |
+| 9 Prop hero GLB (Blender) | ✅ | `scripts/blender/*.py`, `public/assets/models/{food-truck,foh-tower,tour-bus,stage2-tent,art-amp-knob,art-pick-tower}.glb`, `public/assets/manifest.json`, `src/venue/{venueSpec,props,groundsProps,horizon,sky}.ts`, `tests/unit/{venue,horizon}.test.ts` | `venue.test.ts` 4/4; QC Blender 0 non-manifold; build + manifest OK (92 aset) | GLB 276–976 tri, 4.7–10 KB (total 42 KB). Draw call vs baseline (menu): High wide +20, reverse −11, crowd −4; Low wide +8, reverse +2; Medium wide −4; Ultra wide +20. Tri: High wide 853k, Ultra 1.07M, Medium 545k, Low 219k | Blender MCP tidak terhubung → Blender 5.2 headless via CLI |
 | 10 Verifikasi + rilis 0.5.0 | ⏳ | | | | |
 
 ---
@@ -101,8 +101,14 @@
 - [x] **8.3** Warna disetel setelah screenshot: kaos = tint art bible × 0.025–0.055 (linear), celana × 0.6, kulit × 0.12 — versi pertama terlalu terang seperti siang.
 - [x] **8.4** Screenshot fase play: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t8\v3-{high-crowd,high-reverse,high-pit,low-reverse}.png`.
 
-## Slice 9 — Prop hero GLB (Blender) *(BERIKUTNYA)*
-- [ ] 6 GLB via skrip `bpy` (food truck, FOH, tour bus, tenda stage 2, knob Amp-to-11, menara pick), ≤ 3000 tri, ≤ 600 KB, Draco; manifest + `glbUrl`.
+## Slice 9 — Prop hero GLB (Blender) *(SELESAI ✅)*
+- [x] **9.1** Blender MCP tidak terhubung (Blender tertutup, addon versi lama) → skrip dijalankan headless: `blender -b --factory-startup --python scripts/blender/<kind>.py -- <out.glb> <thumb.png>`. `scripts/blender/_common.py`: mesh shell tertutup, origin di alas, depan −Y Blender (= +Z glTF), QC (tri, non-manifold, ukuran), ekspor Draco, thumbnail Workbench.
+- [x] **9.2** QC: food-truck 276 tri / 4,848 B; foh-tower 344 / 4,764; tour-bus 288 / 4,716; stage2-tent 976 / 9,984; art-amp-knob 812 / 9,960; art-pick-tower 348 / 8,048 — semua 0 non-manifold, ukuran ≤ 10% dari footprint × tinggi. Thumbnail: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t9\<kind>.png`.
+- [x] **9.3** Manifest 6 entri `prop.<kind>` (provenance `claude-bpy-script`, license Project original); `glbUrl` di 10 penempatan hero. RED (entri belum ada) → GREEN.
+- [x] **9.4** Draw call: batch per-(tier, material) masih +28…+32 di High wide → material GLB dipetakan ke palet procedural, lalu semua bagian statis tanpa tekstur digabung jadi 2 batch berwarna vertex (permukaan lit + glow unlit) yang dibangun ulang saat tier berubah; gunung 2 lapis jadi 1 mesh; kaki bianglala digabung ke mesh tiang. Hasil: High wide +20 (≤ 25), Low wide +8 (≤ 10), Ultra wide +20 (≤ 30).
+- [x] **9.5** Screenshot: `C:\Users\Lee\AppData\Local\Temp\claude\s\237545634311\scratchpad\fg-t9\vc-high-{reverse,crowd,back}.png`.
+
+## Slice 10 — Verifikasi akhir + rilis 0.5.0 *(BERIKUTNYA)*
+- [ ] Suite penuh + e2e, perf 4 tier × 3 shot (play & menu), 24 screenshot akhir, waktu boot, rilis 0.5.0.
 
 ## Slice 3–10
-- [ ] 10 Verifikasi perf/screenshot + rilis 0.5.0

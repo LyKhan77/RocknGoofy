@@ -39,7 +39,7 @@ describe('horizon mountains', () => {
         minY = Math.min(minY, p.y);
       }
     });
-    expect(meshes).toBe(2);
+    expect(meshes).toBe(1); // both ranges merged into one draw call
     expect(minY).toBeLessThanOrEqual(L.groundY);
   });
 });

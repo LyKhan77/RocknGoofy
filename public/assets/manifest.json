@@ -1477,6 +1477,120 @@
         "passed": true,
         "checkedAt": "2026-12-14"
       }
+    },
+    {
+      "id": "prop.food-truck",
+      "file": "models/food-truck.glb",
+      "kind": "model",
+      "triangles": 276,
+      "bytes": 4848,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/food-truck.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.foh-tower",
+      "file": "models/foh-tower.glb",
+      "kind": "model",
+      "triangles": 344,
+      "bytes": 4764,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/foh-tower.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.tour-bus",
+      "file": "models/tour-bus.glb",
+      "kind": "model",
+      "triangles": 288,
+      "bytes": 4716,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/tour-bus.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.stage2-tent",
+      "file": "models/stage2-tent.glb",
+      "kind": "model",
+      "triangles": 976,
+      "bytes": 9984,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/stage2-tent.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.art-amp-knob",
+      "file": "models/art-amp-knob.glb",
+      "kind": "model",
+      "triangles": 812,
+      "bytes": 9960,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/art-amp-knob.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
+    },
+    {
+      "id": "prop.art-pick-tower",
+      "file": "models/art-pick-tower.glb",
+      "kind": "model",
+      "triangles": 348,
+      "bytes": 8048,
+      "provenance": {
+        "source": "claude-bpy-script",
+        "prompt": "scripts/blender/art-pick-tower.py",
+        "date": "2026-12-14",
+        "license": "Project original",
+        "aiGenerated": true
+      },
+      "qc": {
+        "passed": true,
+        "checkedAt": "2026-12-14",
+        "nonManifoldEdges": 0
+      }
     }
   ]
 }
